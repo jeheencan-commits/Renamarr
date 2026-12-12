@@ -15,7 +15,7 @@ def rename_noreplace(src: Path, dst: Path) -> None:
     dst = Path(dst)
     if src.is_symlink():
         raise OSError(errno.ELOOP, "Symbolic links are not renamed", str(src))
-    if src.parent.stat().st_dev != dst.parent.stat().st_dev:
+    if src.stat(follow_symlinks=False).st_dev != dst.parent.stat().st_dev:
         raise OSError(errno.EXDEV, "Cross-filesystem renames are not permitted", str(src))
 
     if os.name == "nt":
