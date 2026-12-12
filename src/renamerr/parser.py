@@ -111,7 +111,8 @@ def parse_filename(filename: str) -> ParsedFilename:
         elif numeric and DATE_TOKEN_RE.fullmatch(numeric.group(1)):
             date_token = numeric.group(1)
             warnings.append(
-                "Date-like numeric token follows the episode number; compare it with the metadata air date."
+                "Date-like numeric token follows the episode number; "
+                "compare it with the metadata air date."
             )
             remainder = remainder[numeric.end():].lstrip(" ._-")
         elif numeric:
