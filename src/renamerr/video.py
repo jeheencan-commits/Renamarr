@@ -13,7 +13,7 @@ from renamerr.tokens import (
     find_release_start,
     is_date_token,
     normalise_title,
-    parse_date_token,
+    parse_date_candidates,
     tokenize_filename,
 )
 
@@ -80,9 +80,7 @@ def _consume_episode_suffix(remainder: str, parsed: ParsedName) -> str:
             parsed.year = int(token)
         elif is_date_token(token):
             parsed.date_token = token
-            candidate = parse_date_token(token)
-            if candidate is not None:
-                parsed.date_candidates.append(candidate)
+            parsed.date_candidates.extend(parse_date_candidates(token))
             parsed.flags.add("date_token_unresolved")
             parsed.warnings.append(
                 f"Date-like numeric token follows the episode number: {token}; "
