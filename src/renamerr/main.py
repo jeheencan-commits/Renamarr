@@ -56,17 +56,20 @@ class SearchSignals(QObject):
 class TMDbSearchWorker(QRunnable):
     """Run a TMDb search away from the GUI thread."""
 
-    def __init__(self, token: str, parsed: ParsedFilename) -> None:
+    def __init__(
+        self, token: str, parsed: ParsedFilename, query_title: str | None = None
+    ) -> None:
         super().__init__()
         self.token = token
         self.parsed = parsed
+        self.query_title = query_title or parsed.title
         self.signals = SearchSignals()
 
     def run(self) -> None:
         try:
             with TMDbProvider(self.token) as provider:
                 candidates = provider.search(
-                    self.parsed.media_type, self.parsed.title, self.parsed.year
+                    self.parsed.media_type, self.query_title, self.parsed.year
                 )
             self.signals.results.emit(candidates)
         except Exception as exc:
@@ -256,10 +259,14 @@ class MainWindow(QMainWindow):
         self.search_button = QPushButton("Search TMDb for selected file")
         self.search_button.setEnabled(False)
         self.search_button.clicked.connect(self.search_selected_file)
+        self.search_again_button = QPushButton("Search again…")
+        self.search_again_button.setEnabled(False)
+        self.search_again_button.clicked.connect(self.search_again_selected_file)
         controls.addWidget(self.folder_label, 1)
         controls.addWidget(self.choose_button)
         controls.addWidget(self.scan_button)
         controls.addWidget(self.search_button)
+        controls.addWidget(self.search_again_button)
         layout.addLayout(controls)
 
         self.table = QTableWidget(0, 8)
@@ -394,6 +401,7 @@ class MainWindow(QMainWindow):
             and self._movie_worker is None
         )
         self.search_button.setEnabled(enabled)
+        self.search_again_button.setEnabled(enabled)
 
     def _get_token(self) -> str | None:
         token = self._tmdb_token or get_tmdb_token()
@@ -410,13 +418,35 @@ class MainWindow(QMainWindow):
         parsed = self._parsed_by_row.get(row)
         if parsed is None or parsed.media_type not in {"movie", "tv"}:
             return
+        self._start_tmdb_search(parsed, parsed.title)
+
+    def search_again_selected_file(self) -> None:
+        rows = self.table.selectionModel().selectedRows()
+        if not rows:
+            return
+        parsed = self._parsed_by_row.get(rows[0].row())
+        if parsed is None or parsed.media_type not in {"movie", "tv"}:
+            return
+        query, accepted = QInputDialog.getText(
+            self,
+            "Search TMDb again",
+            "Enter a different title to search for:",
+            QLineEdit.EchoMode.Normal,
+            parsed.title,
+        )
+        if accepted and query.strip():
+            self._start_tmdb_search(parsed, query.strip())
+
+    def _start_tmdb_search(self, parsed: ParsedFilename, query_title: str) -> None:
         token = self._get_token()
         if not token:
             return
-
-        worker = TMDbSearchWorker(token, parsed)
+        rows = self.table.selectionModel().selectedRows()
+        if not rows:
+            return
+        media_path = self._files[rows[0].row()].path
+        worker = TMDbSearchWorker(token, parsed, query_title)
         self._search_worker = worker
-        media_path = self._files[row].path
         worker.signals.results.connect(
             lambda candidates, item=parsed, source=media_path:
                 self._show_candidates(item, candidates, source)
@@ -424,7 +454,8 @@ class MainWindow(QMainWindow):
         worker.signals.error.connect(self._show_search_error)
         worker.signals.finished.connect(self._search_finished)
         self.search_button.setEnabled(False)
-        self.status_label.setText(f"Searching TMDb for “{parsed.title}”…")
+        self.search_again_button.setEnabled(False)
+        self.status_label.setText(f"Searching TMDb for “{query_title}”…")
         QThreadPool.globalInstance().start(worker)
 
     def _get_correction_store(self) -> CorrectionStore:
