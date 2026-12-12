@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from renamerr.main import MainWindow, QMessageBox
-from renamerr.metadata import EpisodeDetails, MediaCandidate, SeasonDetails
+from renamerr.metadata import EpisodeDetails, MediaCandidate, MovieDetails, SeasonDetails
 from renamerr.parser import parse_filename
 
 
@@ -277,3 +277,56 @@ def test_conflicting_date_token_keeps_file_in_review_state(
     )
 
 
+
+
+def test_movie_metadata_match_is_shown_without_marking_review(
+    qtbot, monkeypatch, tmp_path: Path
+) -> None:
+    filename = "Snowpiercer (2013).mkv"
+    (tmp_path / filename).write_bytes(b"movie")
+    window = MainWindow()
+    qtbot.addWidget(window)
+    window.folder_label.setText(str(tmp_path))
+    window.scan_selected_folder()
+    parsed = window._parsed_by_row[0]
+    details = MovieDetails(
+        "TMDb", 99, "Snowpiercer", "2013-08-01",
+        overview="A train travels through a frozen world.",
+    )
+    messages: list[str] = []
+    monkeypatch.setattr(
+        QMessageBox, "information", lambda *args: messages.append(args[2])
+    )
+
+    window._show_movie_details(parsed, details)
+
+    assert "The detected movie title matches TMDb" in messages[0]
+    assert "TMDb release year: 2013" in messages[0]
+    assert window.table.item(0, 7).text() == "OK"
+
+
+def test_movie_title_or_year_conflict_requires_review(
+    qtbot, monkeypatch, tmp_path: Path
+) -> None:
+    filename = "Alfie (1966).mkv"
+    (tmp_path / filename).write_bytes(b"movie")
+    window = MainWindow()
+    qtbot.addWidget(window)
+    window.folder_label.setText(str(tmp_path))
+    window.scan_selected_folder()
+    parsed = window._parsed_by_row[0]
+    details = MovieDetails("TMDb", 100, "Alfie", "2004-10-22")
+    messages: list[str] = []
+    monkeypatch.setattr(
+        QMessageBox, "information", lambda *args: messages.append(args[2])
+    )
+
+    window._show_movie_details(parsed, details)
+
+    assert "differs from TMDb release year 2004" in messages[0]
+    assert "REVIEW REQUIRED" in messages[0]
+    assert window.table.item(0, 7).text() == "Review"
+    assert any(
+        "Filename year 1966 differs from TMDb release year 2004" in warning
+        for warning in window._parsed_by_row[0].warnings
+    )
