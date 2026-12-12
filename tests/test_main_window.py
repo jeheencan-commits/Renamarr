@@ -27,4 +27,6 @@ def test_window_shows_movie_and_episode_interpretations(qtbot, tmp_path: Path) -
     assert window.table.item(episode_row, 3).text() == "Ride or Die"
     assert window.table.item(episode_row, 5).text() == "S01E03"
     assert window.table.item(episode_row, 6).text() == "Strangers on a Train"
+    window.table.selectRow(movie_row)
+    assert window.search_button.isEnabled()
     assert "No files changed" in window.status_label.text()
