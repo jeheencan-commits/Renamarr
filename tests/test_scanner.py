@@ -21,7 +21,7 @@ def test_scan_folder_finds_media_recursively(tmp_path: Path) -> None:
     found = scan_folder(tmp_path)
 
     assert [item.path.name for item in found] == ["Part 01.m4b", "Film.mkv", "readme.txt"]
-    assert [item.kind for item in found] == ["Audio", "Video", "Other"]
+    assert [item.kind for item in found] == ["Audio", "Other", "Other"]
     assert [item.size_bytes for item in found] == [5, 5, 9]
 
 
@@ -108,3 +108,12 @@ def test_extension_and_filename_classifier_uses_only_identity_clues() -> None:
     assert classify_kind(Path("notes.txt")) == Kind.OTHER
     assert classify_kind(Path("anything.mkv"), "movie") == Kind.MOVIE
     assert classify_kind(Path("anything.mkv"), "tv") == Kind.EPISODE
+
+
+def test_unresolved_video_is_other_and_explicit_selector_wins(tmp_path: Path) -> None:
+    source = tmp_path / "Untitled.mkv"
+    source.write_bytes(b"video")
+    assert scan_folder(tmp_path)[0].kind == "Other"
+    assert classify_kind(source) == Kind.OTHER
+    assert classify_kind(source, "movie") == Kind.MOVIE
+    assert classify_kind(source, "tv") == Kind.EPISODE
