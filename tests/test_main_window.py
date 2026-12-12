@@ -330,3 +330,22 @@ def test_movie_title_or_year_conflict_requires_review(
         "Filename year 1966 differs from TMDb release year 2004" in warning
         for warning in window._parsed_by_row[0].warnings
     )
+
+
+def test_dotted_date_token_is_verified_using_iso_display_date(
+    qtbot, monkeypatch
+) -> None:
+    window = MainWindow()
+    qtbot.addWidget(window)
+    parsed = parse_filename("Signal.S02E13.2016.03.04.HDTV.H264.1080p")
+    details = EpisodeDetails(
+        "TMDb", 42, 2, 13, "The Thirteenth Episode", "2016-03-04"
+    )
+    messages: list[str] = []
+    monkeypatch.setattr(
+        QMessageBox, "information", lambda *args: messages.append(args[2])
+    )
+
+    window._show_episode_details(parsed, details)
+
+    assert "matches TMDb air date 2016-03-04" in messages[0]
