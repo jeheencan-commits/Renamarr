@@ -297,7 +297,7 @@ def parse_video_filename(filename: str) -> ParsedName:
             return anime
 
     return _parse_movie(
-        stem,
+        stem_without_group,
         filename,
         tokens.release_text,
         tokens.truncated,
