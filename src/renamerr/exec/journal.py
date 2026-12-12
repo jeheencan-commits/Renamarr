@@ -20,6 +20,7 @@ class Journal:
     ) -> None:
         self.database = database or Database()
         self.backup_dir = Path(backup_dir) if backup_dir else data_dir() / "batches"
+        self.backup_error: str | None = None
         self.database.initialize()
 
     def create_batch(self, operations: list[PlanOp], label: str = "Renamerr batch") -> str:
@@ -89,7 +90,10 @@ class Journal:
             )
             if cursor.rowcount != 1:
                 raise KeyError(f"Journal operation {batch_id}/{seq} does not exist.")
-        self._refresh_backup(batch_id)
+        try:
+            self._refresh_backup(batch_id)
+        except Exception as exc:
+            self.backup_error = str(exc)
 
     def mark_batch(self, batch_id: str, state: str) -> None:
         with self.database.connection() as connection:
@@ -98,7 +102,10 @@ class Journal:
             )
             if cursor.rowcount != 1:
                 raise KeyError(f"Journal batch {batch_id} does not exist.")
-        self._refresh_backup(batch_id)
+        try:
+            self._refresh_backup(batch_id)
+        except Exception as exc:
+            self.backup_error = str(exc)
 
     def _refresh_backup(self, batch_id: str) -> None:
         with self.database.connection() as connection:
@@ -127,9 +134,12 @@ class Journal:
             ],
         }
         self.backup_dir.mkdir(parents=True, exist_ok=True)
-        (self.backup_dir / f"{batch_id}.json").write_text(
+        backup = self.backup_dir / f"{batch_id}.json"
+        temporary = backup.with_suffix(".json.tmp")
+        temporary.write_text(
             json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
         )
+        temporary.replace(backup)
 
     def get_batch(self, batch_id: str) -> dict[str, object] | None:
         with self.database.connection() as connection:
