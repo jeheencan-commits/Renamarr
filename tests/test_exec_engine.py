@@ -428,9 +428,7 @@ def test_validator_reports_read_only_destination_folder(tmp_path: Path) -> None:
         unique_by=str.casefold,
     )
 )
-def test_planner_never_emits_duplicate_destinations(
-    tmp_path: Path, names: list[str]
-) -> None:
+def test_planner_never_emits_duplicate_destinations(names: list[str]) -> None:
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         nodes = []
