@@ -54,7 +54,7 @@ class Journal:
             ),
             encoding="utf-8",
         )
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             connection.execute(
                 "INSERT INTO batches(id, created_at, label, state) VALUES (?, ?, ?, ?)",
                 (batch_id, created_at, label, "applying"),
@@ -77,7 +77,7 @@ class Journal:
         return batch_id
 
     def mark_operation(self, batch_id: str, seq: int, state: str) -> None:
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             cursor = connection.execute(
                 "UPDATE ops SET state = ? WHERE batch_id = ? AND seq = ?",
                 (state, batch_id, seq),
@@ -87,7 +87,7 @@ class Journal:
         self._refresh_backup(batch_id)
 
     def mark_batch(self, batch_id: str, state: str) -> None:
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             cursor = connection.execute(
                 "UPDATE batches SET state = ? WHERE id = ?", (state, batch_id)
             )
@@ -96,7 +96,7 @@ class Journal:
         self._refresh_backup(batch_id)
 
     def _refresh_backup(self, batch_id: str) -> None:
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             batch = connection.execute(
                 "SELECT * FROM batches WHERE id = ?", (batch_id,)
             ).fetchone()
@@ -126,28 +126,28 @@ class Journal:
         )
 
     def get_batch(self, batch_id: str) -> dict[str, object] | None:
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             row = connection.execute(
                 "SELECT * FROM batches WHERE id = ?", (batch_id,)
             ).fetchone()
         return dict(row) if row else None
 
     def list_batches(self) -> list[dict[str, object]]:
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             rows = connection.execute(
                 "SELECT * FROM batches ORDER BY created_at DESC, id DESC"
             ).fetchall()
         return [dict(row) for row in rows]
 
     def list_operations(self, batch_id: str) -> list[dict[str, object]]:
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             rows = connection.execute(
                 "SELECT * FROM ops WHERE batch_id = ? ORDER BY seq", (batch_id,)
             ).fetchall()
         return [dict(row) for row in rows]
 
     def batches_in_state(self, state: str) -> list[dict[str, object]]:
-        with self.database.connect() as connection:
+        with self.database.connection() as connection:
             rows = connection.execute(
                 "SELECT * FROM batches WHERE state = ? ORDER BY created_at", (state,)
             ).fetchall()
