@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx
 
-from renamerr.metadata import MediaCandidate, rank_candidates
+from renamerr.metadata import EpisodeDetails, MediaCandidate, rank_candidates
 
 
 class MetadataProviderError(RuntimeError):
@@ -104,6 +104,54 @@ class TMDbProvider:
                 )
             )
         return rank_candidates(title, year, candidates)
+
+    def get_episode(
+        self, series_id: int, season_number: int, episode_number: int
+    ) -> EpisodeDetails:
+        """Fetch one exact TV episode after a user has selected its series."""
+        if series_id <= 0 or season_number < 0 or episode_number <= 0:
+            raise ValueError("A valid series, season, and episode number are required.")
+        try:
+            response = self._client.get(
+                f"{self.BASE_URL}/tv/{series_id}/season/{season_number}/episode/"
+                f"{episode_number}",
+                headers=self._headers,
+            )
+            response.raise_for_status()
+            payload: Any = response.json()
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 404:
+                raise MetadataProviderError(
+                    "TMDb does not list that season and episode for the selected series."
+                ) from exc
+            raise MetadataProviderError(_friendly_error(exc)) from exc
+        except (httpx.HTTPError, ValueError) as exc:
+            raise MetadataProviderError(_friendly_error(exc)) from exc
+
+        if (
+            not isinstance(payload, dict)
+            or payload.get("season_number") != season_number
+            or payload.get("episode_number") != episode_number
+            or not isinstance(payload.get("name"), str)
+            or not payload["name"].strip()
+        ):
+            raise MetadataProviderError("TMDb returned unexpected episode details.")
+
+        still = payload.get("still_path")
+        return EpisodeDetails(
+            provider="TMDb",
+            series_id=series_id,
+            season_number=season_number,
+            episode_number=episode_number,
+            name=payload["name"].strip(),
+            air_date=_optional_string(payload.get("air_date")),
+            overview=_optional_string(payload.get("overview")) or "",
+            still_path=(
+                f"{self.IMAGE_BASE_URL}{still}"
+                if isinstance(still, str) and still
+                else None
+            ),
+        )
 
 
 def _year_from_date(value: object) -> int | None:
