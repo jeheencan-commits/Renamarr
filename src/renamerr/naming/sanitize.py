@@ -26,7 +26,10 @@ def _normalize(value: str, style: NamingStyle) -> str:
         .replace("…", "...")
     )
     value = re.sub(r"\s+", " ", value).strip(" .")
-    return "".join(char for char in value if char not in ILLEGAL)
+    return "".join(
+        char for char in value
+        if char not in ILLEGAL and unicodedata.category(char) != "Cc"
+    )
 
 
 def _truncate_utf8(value: str, byte_limit: int) -> str:
