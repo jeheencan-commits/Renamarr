@@ -24,7 +24,7 @@ class Journal:
 
     def create_batch(self, operations: list[PlanOp], label: str = "Renamerr batch") -> str:
         batch_id = uuid4().hex
-        created_at = int(time.time())
+        created_at = time.time_ns()
         records = [
             {
                 "seq": operation.seq,
@@ -35,6 +35,7 @@ class Journal:
                 "state": "pending",
                 "group_id": operation.group_id,
                 "reasons": operation.reasons,
+                "result": operation.result,
             }
             for operation in operations
         ]
@@ -62,25 +63,28 @@ class Journal:
             connection.executemany(
                 """
                 INSERT INTO ops(
-                    batch_id, seq, op, src, dst, is_dir, state, group_id, reasons
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    batch_id, seq, op, src, dst, is_dir, state, group_id, reasons, result
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 [
                     (
                         batch_id, record["seq"], record["op"], record["src"],
                         record["dst"], int(record["is_dir"]), "pending",
                         record["group_id"], json.dumps(record["reasons"]),
+                        json.dumps(record["result"]),
                     )
                     for record in records
                 ],
             )
         return batch_id
 
-    def mark_operation(self, batch_id: str, seq: int, state: str) -> None:
+    def mark_operation(
+        self, batch_id: str, seq: int, state: str, result: dict[str, object] | None = None
+    ) -> None:
         with self.database.connection() as connection:
             cursor = connection.execute(
-                "UPDATE ops SET state = ? WHERE batch_id = ? AND seq = ?",
-                (state, batch_id, seq),
+                "UPDATE ops SET state = ?, result = COALESCE(?, result) WHERE batch_id = ? AND seq = ?",
+                (state, json.dumps(result) if result is not None else None, batch_id, seq),
             )
             if cursor.rowcount != 1:
                 raise KeyError(f"Journal operation {batch_id}/{seq} does not exist.")
@@ -116,6 +120,7 @@ class Journal:
                     "dst": row["dst"], "is_dir": bool(row["is_dir"]),
                     "state": row["state"], "group_id": row["group_id"],
                     "reasons": json.loads(row["reasons"]),
+                    "result": json.loads(row["result"]),
                 }
                 for row in rows
             ],
