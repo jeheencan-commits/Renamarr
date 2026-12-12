@@ -7,6 +7,7 @@ import time
 import unicodedata
 from collections.abc import Mapping
 from pathlib import Path
+from stat import stat_result
 
 from renamerr.models import FileNode, Finding, Plan, PlanOp
 
@@ -39,6 +40,7 @@ def validate_operation(
     source_snapshot: FileNode | None = None,
     planned_sources: set[str] | None = None,
     now_ns: int | None = None,
+    source_will_be_created: bool = False,
 ) -> list[Finding]:
     """Validate one operation immediately before it is applied."""
     findings: list[Finding] = []
@@ -57,30 +59,40 @@ def validate_operation(
             )
 
     if operation.op in {"rename", "move"}:
-        if src is None or not os.path.lexists(src):
-            findings.append(_finding("E_MISSING", "error", src, "The source no longer exists."))
+        if src is None:
+            findings.append(_finding("E_MISSING", "error", None, "The source path is missing."))
             return findings
-        if src.is_symlink():
-            findings.append(_finding("E_SYMLINK", "error", src, "Symbolic links are not renamed."))
-            return findings
-        try:
-            current = src.stat(follow_symlinks=False)
-        except OSError as exc:
-            findings.append(_finding("E_MISSING", "error", src, str(exc)))
-            return findings
-        if source_snapshot is not None and (
+
+        current: stat_result | None = None
+        if not source_will_be_created:
+            if not os.path.lexists(src):
+                findings.append(_finding("E_MISSING", "error", src, "The source no longer exists."))
+                return findings
+            if src.is_symlink():
+                findings.append(
+                    _finding("E_SYMLINK", "error", src, "Symbolic links are not renamed.")
+                )
+                return findings
+            try:
+                current = src.stat(follow_symlinks=False)
+            except OSError as exc:
+                findings.append(_finding("E_MISSING", "error", src, str(exc)))
+                return findings
+
+        if current is not None and source_snapshot is not None and (
             current.st_size != source_snapshot.size
             or current.st_mtime_ns != source_snapshot.mtime_ns
             or current.st_ino != source_snapshot.inode
+            or current.st_dev != source_snapshot.dev
         ):
             findings.append(
                 _finding("E_STALE", "error", src, "The source changed after it was scanned.")
             )
-        if current.st_dev != (source_snapshot.dev if source_snapshot else current.st_dev):
-            findings.append(
-                _finding("E_STALE", "error", src, "The source filesystem changed after scanning.")
-            )
-        if current.st_mtime_ns <= now_ns and now_ns - current.st_mtime_ns < RECENT_WINDOW_NS:
+        if (
+            current is not None
+            and current.st_mtime_ns <= now_ns
+            and now_ns - current.st_mtime_ns < RECENT_WINDOW_NS
+        ):
             findings.append(
                 _finding("W_RECENT", "warning", src, "This file changed in the last 60 seconds.")
             )
@@ -91,6 +103,7 @@ def validate_operation(
             findings.append(
                 _finding("E_EXISTS", "error", dst, "The destination already exists.")
             )
+
         parent = _nearest_existing(dst.parent)
         if parent is None or not parent.is_dir() or not os.access(parent, os.W_OK):
             findings.append(
@@ -101,7 +114,15 @@ def validate_operation(
             )
         else:
             try:
-                if current.st_dev != parent.stat().st_dev:
+                source_parent = _nearest_existing(src.parent)
+                source_device = (
+                    current.st_dev
+                    if current is not None
+                    else source_parent.stat().st_dev
+                    if source_parent is not None
+                    else parent.stat().st_dev
+                )
+                if source_device != parent.stat().st_dev:
                     findings.append(
                         _finding(
                             "E_CROSS_DEVICE", "error", dst,
@@ -110,14 +131,36 @@ def validate_operation(
                     )
             except OSError as exc:
                 findings.append(_finding("E_NO_PERM", "error", parent, str(exc)))
+
     elif operation.op == "mkdir":
         if dst is None:
             findings.append(_finding("E_DEST", "error", None, "A folder destination is missing."))
+        else:
+            if os.path.lexists(dst) and (dst.is_symlink() or not dst.is_dir()):
+                findings.append(
+                    _finding(
+                        "E_EXISTS", "error", dst,
+                        "A non-folder already occupies the destination.",
+                    )
+                )
+            parent = _nearest_existing(dst.parent)
+            if parent is None or not parent.is_dir() or not os.access(parent, os.W_OK):
+                findings.append(
+                    _finding(
+                        "E_NO_PERM", "error", dst.parent,
+                        "The destination folder is not writable.",
+                    )
+                )
+
     elif operation.op == "rmdir":
-        if src is None or not src.is_dir():
-            findings.append(_finding("E_MISSING", "error", src, "The folder to remove is missing."))
+        if src is None or src.is_symlink() or not src.is_dir():
+            findings.append(
+                _finding("E_MISSING", "error", src, "The folder to remove is missing.")
+            )
     else:
-        findings.append(_finding("E_OPERATION", "error", src, f"Unknown operation: {operation.op}"))
+        findings.append(
+            _finding("E_OPERATION", "error", src, f"Unknown operation: {operation.op}")
+        )
     return findings
 
 
@@ -132,7 +175,12 @@ def validate_plan(
     findings = list(plan.conflicts)
     sources = {_key(op.src) for op in plan.ops if op.src is not None}
     destinations: dict[str, PlanOp] = {}
+    produced: set[str] = set()
+
     for operation in plan.ops:
+        source_will_be_created = (
+            operation.src is not None and _key(operation.src) in produced
+        )
         if operation.dst is not None:
             key = _key(operation.dst)
             if key in destinations:
@@ -150,6 +198,9 @@ def validate_plan(
                 source_snapshot=snapshots.get(operation.src) if operation.src else None,
                 planned_sources=sources,
                 now_ns=now_ns,
+                source_will_be_created=source_will_be_created,
             )
         )
+        if operation.dst is not None:
+            produced.add(_key(operation.dst))
     return findings
