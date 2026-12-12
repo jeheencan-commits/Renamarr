@@ -198,9 +198,8 @@ def _parse_episode(
     title_text = remainder[:release_start] if release_start is not None else remainder
     episode_title = normalise_title(title_text)
     parsed.episode_title = episode_title or None
-    if parsed.episode_title is None:
+    if parsed.episode_title is None and truncated:
         parsed.flags.add("episode_title_missing")
-        parsed.warnings.append("Filename episode title is missing.")
     _add_truncation(parsed, truncated)
     return parsed
 
