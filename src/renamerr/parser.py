@@ -75,10 +75,12 @@ def parse_filename(filename: str) -> ParsedFilename:
         seasonless = match is not None
 
     if match is not None:
-        series = _clean_title(stem[: match.start()])
-        # Regex match starts at the separator before S/E; the title is before it.
-        if not series:
-            series = _clean_title(stem[: match.start()].lstrip(" ._-"))
+        series_prefix = stem[: match.start()]
+        series_year_match = YEAR_RE.search(series_prefix)
+        series_year = int(series_year_match.group(1)) if series_year_match else None
+        if series_year_match:
+            series_prefix = series_prefix[:series_year_match.start()]
+        series = _clean_title(series_prefix)
         marker_end = match.end()
         season = None if seasonless else int(match.group("season"))
         episode = int(match.group("episode"))
@@ -111,6 +113,7 @@ def parse_filename(filename: str) -> ParsedFilename:
         return ParsedFilename(
             media_type="tv",
             title=series,
+            year=series_year,
             season=season,
             episode=episode,
             episode_end=episode_end,
