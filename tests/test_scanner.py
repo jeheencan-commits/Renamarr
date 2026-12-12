@@ -77,12 +77,16 @@ def test_scanner_attaches_matching_subtitle_sidecars(tmp_path: Path) -> None:
     (tmp_path / "Film (2024).mkv").write_bytes(b"video")
     (tmp_path / "Film (2024).en.forced.srt").write_text("subtitle")
     (tmp_path / "Film (2024).forced.srt").write_text("subtitle")
+    (tmp_path / "Film (2024).srt").write_text("subtitle")
+    (tmp_path / "Film (2024).idx").write_text("subtitle index")
     (tmp_path / "Unrelated.en.srt").write_text("subtitle")
     found = scan_folder(tmp_path)
     assert [(item.path.name, item.kind) for item in found] == [
         ("Film (2024).en.forced.srt", "Subtitle"),
         ("Film (2024).forced.srt", "Subtitle"),
+        ("Film (2024).idx", "Subtitle"),
         ("Film (2024).mkv", "Video"),
+        ("Film (2024).srt", "Subtitle"),
         ("Unrelated.en.srt", "Other"),
     ]
 
