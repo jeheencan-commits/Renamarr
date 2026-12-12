@@ -267,7 +267,10 @@ def test_conflicting_date_token_keeps_file_in_review_state(
 
     assert window.table.item(0, 7).text() == "Review"
     assert window._parsed_by_row[0].needs_review
-    assert any("conflicts with TMDb air date" in warning for warning in window._parsed_by_row[0].warnings)
+    assert any(
+        "conflicts with TMDb air date" in warning
+        for warning in window._parsed_by_row[0].warnings
+    )
 
 
 def test_matching_date_does_not_clear_episode_title_mismatch_review(
@@ -287,7 +290,10 @@ def test_matching_date_does_not_clear_episode_title_mismatch_review(
 
     assert window.table.item(0, 7).text() == "Review"
     assert window._parsed_by_row[0].needs_review
-    assert any("differs from TMDb title" in warning for warning in window._parsed_by_row[0].warnings)
+    assert any(
+        "differs from TMDb title" in warning
+        for warning in window._parsed_by_row[0].warnings
+    )
     assert not any(
         warning.startswith("Date-like numeric token")
         for warning in window._parsed_by_row[0].warnings
