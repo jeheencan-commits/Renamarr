@@ -1,0 +1,144 @@
+"""Conservative filename parsing for movies and television.
+
+Parsing proposes metadata only. It never renames or moves files.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from pathlib import PurePath
+
+VIDEO_SUFFIXES = {".mkv", ".mp4", ".m4v", ".avi", ".mov", ".wmv", ".mpg", ".mpeg", ".ts", ".webm"}
+PLACEHOLDER_SUFFIX = re.compile(r"\s+\((?:mkv|mp4|avi|m4v|mov|webm)\)$", re.IGNORECASE)
+YEAR_RE = re.compile(r"(?<!\d)((?:19|20)\d{2})(?!\d)")
+SEASON_EPISODE_RE = re.compile(
+    r"(?i)(?:^|[ ._\-])S(?P<season>\d{1,2})[ ._\-]*E(?P<episode>\d{1,3})(?P<range>\s*-\s*E\d{1,3})?"
+)
+EPISODE_ONLY_RE = re.compile(r"(?i)(?:^|[ ._\-])E(?P<episode>\d{1,3})(?!\d)")
+RELEASE_RE = re.compile(
+    r"(?i)(?:^|[ ._\-])(?:\d{3,4}p|4k|8k|web[- .]?dl|webrip|bluray|blu[- .]?ray|"
+    r"hdtv|dsnp|netflix|web[- .]?dl|ddp?\d(?:\.\d)?|aac\d?(?:\.\d)?|"
+    r"x26[45]|h\.?26[45]|avc|proper|repack|remux)(?:$|[ ._\-])"
+)
+DATE_TOKEN_RE = re.compile(r"^\d{6,8}$")
+
+
+@dataclass(frozen=True, slots=True)
+class ParsedFilename:
+    media_type: str
+    title: str
+    year: int | None = None
+    season: int | None = None
+    episode: int | None = None
+    episode_end: int | None = None
+    episode_title: str | None = None
+    needs_review: bool = False
+    warnings: tuple[str, ...] = field(default_factory=tuple)
+    original: str = ""
+
+
+def _clean_title(value: str) -> str:
+    value = re.sub(r"[._]+", " ", value)
+    value = re.sub(r"\s+", " ", value)
+    return value.strip(" -._")
+
+
+def _remove_extension(value: str) -> str:
+    value = PLACEHOLDER_SUFFIX.sub("", value)
+    suffix = PurePath(value).suffix
+    if suffix.casefold() in VIDEO_SUFFIXES:
+        value = value[: -len(suffix)]
+    return value.strip()
+
+
+def _release_start(value: str) -> int:
+    match = RELEASE_RE.search(value)
+    return match.start() if match else len(value)
+
+
+def parse_filename(filename: str) -> ParsedFilename:
+    """Parse a movie or TV filename without making filesystem changes.
+
+    Unknown or ambiguous details are retained as warnings for a human review.
+    """
+    original = filename
+    stem = _remove_extension(filename.strip())
+    truncated = stem.endswith("...")
+    if truncated:
+        stem = stem[:-3].rstrip()
+
+    # Prefer explicit SxxEyy episode markers.
+    match = SEASON_EPISODE_RE.search(stem)
+    seasonless = False
+    if match is None:
+        match = EPISODE_ONLY_RE.search(stem)
+        seasonless = match is not None
+
+    if match is not None:
+        series = _clean_title(stem[: match.start()])
+        # Regex match starts at the separator before S/E; the title is before it.
+        if not series:
+            series = _clean_title(stem[: match.start()].lstrip(" ._-"))
+        marker_end = match.end()
+        season = None if seasonless else int(match.group("season"))
+        episode = int(match.group("episode"))
+        range_match = re.match(r"\s*-\s*E(\d{1,3})", stem[marker_end:], re.IGNORECASE)
+        episode_end = int(range_match.group(1)) if range_match else None
+        suffix_start = marker_end + (range_match.end() if range_match else 0)
+        remainder = stem[suffix_start:].lstrip(" ._-")
+        warnings: list[str] = []
+        if seasonless:
+            warnings.append("Season is missing; resolve the series and season from metadata.")
+        if truncated:
+            warnings.append("Filename is visibly truncated; remaining details are incomplete.")
+        # A numeric token immediately after the episode marker is not assumed to be a title.
+        numeric = re.match(r"(\d{1,8})(?:[ ._-]|$)", remainder)
+        if numeric and DATE_TOKEN_RE.fullmatch(numeric.group(1)):
+            warnings.append("Date-like numeric token follows the episode number; interpretation needs review.")
+        elif re.match(r"\d+(?:[ ._-]|$)", remainder):
+            warnings.append("Unexpected numeric token follows the episode number; interpretation needs review.")
+        if remainder.casefold().startswith("end") and (
+            len(remainder) == 3 or remainder[3] in " ._-"
+        ):
+            remainder = remainder[3:].lstrip(" ._-")
+        release_at = _release_start(remainder)
+        episode_title = _clean_title(remainder[:release_at]) or None
+        if truncated:
+            episode_title = episode_title or None
+        return ParsedFilename(
+            media_type="tv",
+            title=series,
+            season=season,
+            episode=episode,
+            episode_end=episode_end,
+            episode_title=episode_title,
+            needs_review=bool(warnings),
+            warnings=tuple(warnings),
+            original=original,
+        )
+
+    # Movie titles are identified only from a plausible year token.
+    year_match = YEAR_RE.search(stem)
+    if year_match:
+        title = _clean_title(stem[: year_match.start()])
+        warnings = []
+        if truncated:
+            warnings.append("Filename is visibly truncated; remaining details are incomplete.")
+        if not title:
+            warnings.append("Could not confidently identify a movie title.")
+        return ParsedFilename(
+            media_type="movie",
+            title=title,
+            year=int(year_match.group(1)),
+            needs_review=bool(warnings),
+            warnings=tuple(warnings),
+            original=original,
+        )
+
+    return ParsedFilename(
+        media_type="unknown",
+        title=_clean_title(stem),
+        needs_review=True,
+        warnings=("No reliable movie year or TV episode marker was found.",),
+        original=original,
+    )
