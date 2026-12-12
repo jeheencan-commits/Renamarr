@@ -18,7 +18,9 @@ SUBTITLE_EXTENSIONS = frozenset({".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt",
 PARTIAL_SUFFIXES = frozenset({".part", ".!qb", ".crdownload", ".tmp"})
 MEDIA_EXTENSIONS = VIDEO_EXTENSIONS | AUDIO_EXTENSIONS | BOOK_EXTENSIONS
 EPISODE_MARKER = re.compile(
-    r"(?:S\d{1,3}E\d{1,4}|\b\d{1,2}x\d{1,4}\b|(?:^|[._ -])E\d{1,4}(?:[._ -]|$)|\b\d{6}\b|\b\d{8}\b|\b\d{4}[.-]\d{2}[.-]\d{2}\b)",
+    r"(?:S\d{1,3}E\d{1,4}|\b\d{1,2}x\d{1,4}\b|"
+    r"(?:^|[._ -])E\d{1,4}(?:[._ -]|$)|\b\d{6}\b|\b\d{8}\b|"
+    r"\b\d{4}[.-]\d{2}[.-]\d{2}\b)",
     re.IGNORECASE,
 )
 YEAR_MARKER = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
@@ -111,7 +113,10 @@ def scan_tree(folder: Path) -> list[FileNode]:
                         if entry.is_dir(follow_symlinks=False):
                             stat = entry.stat(follow_symlinks=False)
                             found.append(
-                                FileNode(path, True, stat.st_size, stat.st_mtime_ns, stat.st_ino, stat.st_dev)
+                                FileNode(
+                                    path, True, stat.st_size, stat.st_mtime_ns,
+                                    stat.st_ino, stat.st_dev,
+                                )
                             )
                             visit(path)
                         elif entry.is_file(follow_symlinks=False):
