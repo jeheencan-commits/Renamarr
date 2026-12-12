@@ -1,0 +1,284 @@
+"""Conservative TV episode resolution from seasons and air-date candidates."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import date
+from pathlib import Path
+from collections.abc import Iterable
+
+from renamerr.metadata import (
+    EpisodeDetails,
+    EpisodeResolution,
+    EpisodeResolutionCandidate,
+    SeasonInfo,
+)
+from renamerr.models import Confidence, Kind, ParsedName
+
+
+def _episode_numbers(parsed: ParsedName) -> list[int]:
+    if not parsed.episodes:
+        return []
+    if len(parsed.episodes) >= 2:
+        first, last = parsed.episodes[0], parsed.episodes[1]
+        if last >= first:
+            return list(range(first, last + 1))
+    return list(parsed.episodes)
+
+
+def _candidate(
+    season: SeasonInfo, episode_numbers: list[int]
+) -> EpisodeResolutionCandidate | None:
+    by_number = {episode.episode_number: episode for episode in season.episodes}
+    if not episode_numbers or any(number not in by_number for number in episode_numbers):
+        return None
+    return EpisodeResolutionCandidate(
+        season_number=season.season_number,
+        episodes=tuple(by_number[number] for number in episode_numbers),
+        season_year=season.season_year,
+    )
+
+
+def _parse_air_date(value: str | None) -> date | None:
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value[:10])
+    except ValueError:
+        return None
+
+
+def _date_matches(
+    episode: EpisodeDetails, candidates: list[date]
+) -> tuple[bool, bool]:
+    air_date = _parse_air_date(episode.air_date)
+    if air_date is None:
+        return False, False
+    exact = air_date in candidates
+    near = any(abs((air_date - candidate).days) == 1 for candidate in candidates)
+    return exact, near
+
+
+def _candidate_key(candidate: EpisodeResolutionCandidate) -> tuple[int, tuple[int, ...]]:
+    return (
+        candidate.season_number,
+        tuple(episode.episode_number for episode in candidate.episodes),
+    )
+
+
+def resolve_episode(
+    parsed: ParsedName,
+    seasons: Iterable[SeasonInfo],
+    *,
+    selected_season: int | None = None,
+    source_path: Path | None = None,
+) -> EpisodeResolution:
+    """Resolve explicit or seasonless numbering without silently choosing ambiguity."""
+    season_list = list(seasons)
+    numbers = _episode_numbers(parsed)
+    if parsed.absolute is not None:
+        return EpisodeResolution(
+            source_path,
+            Confidence.YELLOW,
+            (),
+            None,
+            ("Absolute episode number requires an explicit episode-group mapping.",),
+        )
+    if not numbers:
+        return EpisodeResolution(
+            source_path, Confidence.RED, (), None, ("No episode number was parsed.",)
+        )
+
+    by_season = {season.season_number: season for season in season_list}
+    if parsed.season is not None:
+        season = by_season.get(parsed.season)
+        if season is None:
+            return EpisodeResolution(
+                source_path,
+                Confidence.RED,
+                (),
+                None,
+                (f"TMDb does not list season {parsed.season:02d}.",),
+            )
+        selected = _candidate(season, numbers)
+        if selected is None:
+            return EpisodeResolution(
+                source_path,
+                Confidence.RED,
+                (),
+                None,
+                ("The requested episode number is not present in the selected season.",),
+            )
+        if parsed.date_candidates:
+            exact_matches = [
+                episode for episode in selected.episodes
+                if _date_matches(episode, parsed.date_candidates)[0]
+            ]
+            near_matches = [
+                episode for episode in selected.episodes
+                if _date_matches(episode, parsed.date_candidates)[1]
+            ]
+            if exact_matches:
+                return EpisodeResolution(
+                    source_path,
+                    Confidence.GREEN,
+                    (selected,),
+                    selected,
+                    ("Explicit season/episode and an air-date candidate agree.",),
+                )
+            if near_matches:
+                return EpisodeResolution(
+                    source_path,
+                    Confidence.YELLOW,
+                    (selected,),
+                    selected,
+                    ("The air-date candidate differs by one day.",),
+                )
+            return EpisodeResolution(
+                source_path,
+                Confidence.YELLOW,
+                (selected,),
+                selected,
+                ("Explicit numbering is present, but the date token does not confirm it.",),
+            )
+        return EpisodeResolution(
+            source_path,
+            Confidence.GREEN,
+            (selected,),
+            selected,
+            ("Explicit season and episode numbers match TMDb.",),
+        )
+
+    if selected_season is not None:
+        season = by_season.get(selected_season)
+        selected = _candidate(season, numbers) if season is not None else None
+        if selected is None:
+            return EpisodeResolution(
+                source_path,
+                Confidence.RED,
+                (),
+                None,
+                (f"Selected season {selected_season:02d} does not contain the episode.",),
+            )
+        return EpisodeResolution(
+            source_path,
+            Confidence.GREEN,
+            (selected,),
+            selected,
+            ("The user explicitly selected this season.",),
+        )
+
+    exact_candidates: dict[
+        tuple[int, tuple[int, ...]], EpisodeResolutionCandidate
+    ] = {}
+    near_candidates: dict[
+        tuple[int, tuple[int, ...]], EpisodeResolutionCandidate
+    ] = {}
+    for season in season_list:
+        selected = _candidate(season, numbers)
+        if selected is None:
+            continue
+        exact = any(
+            _date_matches(episode, parsed.date_candidates)[0]
+            for episode in selected.episodes
+        )
+        near = any(
+            _date_matches(episode, parsed.date_candidates)[1]
+            for episode in selected.episodes
+        )
+        if exact:
+            exact_candidates[_candidate_key(selected)] = selected
+        elif near:
+            near_candidates[_candidate_key(selected)] = selected
+
+    if exact_candidates:
+        candidates = tuple(exact_candidates.values())
+        if len(candidates) == 1:
+            selected = candidates[0]
+            return EpisodeResolution(
+                source_path,
+                Confidence.GREEN,
+                candidates,
+                selected,
+                ("A date candidate uniquely identifies this season and episode.",),
+            )
+        return EpisodeResolution(
+            source_path,
+            Confidence.YELLOW,
+            candidates,
+            None,
+            ("Different date interpretations match different episodes; review both.",),
+        )
+
+    if near_candidates:
+        candidates = tuple(near_candidates.values())
+        return EpisodeResolution(
+            source_path,
+            Confidence.YELLOW,
+            candidates,
+            candidates[0] if len(candidates) == 1 else None,
+            ("An episode air date is within one day of a date candidate.",),
+        )
+
+    season_one = by_season.get(1)
+    fallback = _candidate(season_one, numbers) if season_one is not None else None
+    if fallback is not None:
+        reason = (
+            "Season 01 contains the episode number; this fallback requires review."
+            if parsed.date_candidates
+            else "Season 01 contains the seasonless episode number; review is required."
+        )
+        return EpisodeResolution(
+            source_path,
+            Confidence.YELLOW,
+            (fallback,),
+            fallback,
+            (reason,),
+        )
+
+    return EpisodeResolution(
+        source_path,
+        Confidence.RED,
+        (),
+        None,
+        ("No season contains the seasonless episode number.",),
+    )
+
+
+def mark_duplicate_episode_resolutions(
+    resolutions: Iterable[EpisodeResolution],
+) -> list[EpisodeResolution]:
+    """Mark every file sharing an episode mapping as RED; never pick a winner."""
+    items = list(resolutions)
+    owners: dict[tuple[int, int, int], set[int]] = {}
+    for index, resolution in enumerate(items):
+        if resolution.selected is None:
+            continue
+        for episode in resolution.selected.episodes:
+            key = (
+                episode.series_id,
+                resolution.selected.season_number,
+                episode.episode_number,
+            )
+            owners.setdefault(key, set()).add(index)
+
+    duplicates: set[int] = set()
+    for indexes in owners.values():
+        if len(indexes) > 1:
+            duplicates.update(indexes)
+
+    result: list[EpisodeResolution] = []
+    for index, resolution in enumerate(items):
+        if index in duplicates:
+            result.append(
+                replace(
+                    resolution,
+                    confidence=Confidence.RED,
+                    reasons=resolution.reasons
+                    + ("Duplicate episode mapping detected; all conflicting files need review.",),
+                    duplicate=True,
+                )
+            )
+        else:
+            result.append(resolution)
+    return result
