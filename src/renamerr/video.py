@@ -54,7 +54,8 @@ def _remove_terminal_end(remainder: str) -> tuple[str, bool]:
     if not after:
         return "", True
     first_date = DATE_TOKEN_RE.match(after)
-    if first_date is not None:
+    first_year = re.match(r"(?:19|20)\d{2}(?=$|[ ._-])", after)
+    if first_date is not None or first_year is not None:
         return after, True
     if find_release_start(after) == 0:
         return after, True
