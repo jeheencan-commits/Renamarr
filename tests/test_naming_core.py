@@ -1,7 +1,8 @@
 from datetime import date
 
 import pytest
-from hypothesis import given, strategies as st
+from hypothesis import given
+from hypothesis import strategies as st
 
 from renamerr.naming.dates import display_date, parse_date, store_date
 from renamerr.naming.sanitize import sanitize_component
@@ -22,13 +23,21 @@ from renamerr.naming.template import TemplateError, parse_template, render_templ
         ("{Title}", {"Title": ""}, ""),
         ("<{Series} - >{Title}", {"Series": "", "Title": "Book"}, "Book"),
         ("<{Series} - >{Title}", {"Series": "Saga", "Title": "Book"}, "Saga - Book"),
-        ("{Author}< - {Series} - Book {NN:02}> - {Title}", {"Author": "A", "Series": "", "NN": 2, "Title": "B"}, "A - B"),
+        (
+            "{Author}< - {Series} - Book {NN:02}> - {Title}",
+            {"Author": "A", "Series": "", "NN": 2, "Title": "B"},
+            "A - B",
+        ),
         ("{Title}< ({Year})>", {"Title": "Alien", "Year": None}, "Alien"),
         ("{Title}< ({Year})>", {"Title": "Alien", "Year": 1979}, "Alien (1979)"),
         ("A<< - {Series}>>B", {"Series": "Saga"}, "A - SagaB"),
         ("A<< - {Series}>>B", {"Series": ""}, "AB"),
         ("{Series} - S{SS:02}E{EE:02}", {"Series": "Show", "SS": 2, "EE": 3}, "Show - S02E03"),
-        ("{Series} - S{SS:02}E{EE:02}-E{EE2:02}", {"Series": "Show", "SS": 2, "EE": 3, "EE2": 4}, "Show - S02E03-E04"),
+        (
+            "{Series} - S{SS:02}E{EE:02}-E{EE2:02}",
+            {"Series": "Show", "SS": 2, "EE": 3, "EE2": 4},
+            "Show - S02E03-E04",
+        ),
         ("{Title}.{Year}", {"Title": "Film", "Year": 2020}, "Film.2020"),
         ("{Title}", {"Title": "A & B"}, "A & B"),
         ("Part {NN:02}", {"NN": 12}, "Part 12"),
