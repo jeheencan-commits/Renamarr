@@ -32,6 +32,8 @@ class ParsedFilename:
     episode: int | None = None
     episode_end: int | None = None
     episode_title: str | None = None
+    date_token: str | None = None
+    numeric_suffix: str | None = None
     needs_review: bool = False
     warnings: tuple[str, ...] = field(default_factory=tuple)
     original: str = ""
@@ -89,6 +91,8 @@ def parse_filename(filename: str) -> ParsedFilename:
         suffix_start = marker_end + (range_match.end() if range_match else 0)
         remainder = stem[suffix_start:].lstrip(" ._-")
         warnings: list[str] = []
+        date_token: str | None = None
+        numeric_suffix: str | None = None
         if seasonless:
             warnings.append("Season is missing; resolve the series and season from metadata.")
         if truncated:
@@ -105,13 +109,15 @@ def parse_filename(filename: str) -> ParsedFilename:
                 series_year = int(numeric.group(1))
             remainder = remainder[numeric.end():].lstrip(" ._-")
         elif numeric and DATE_TOKEN_RE.fullmatch(numeric.group(1)):
+            date_token = numeric.group(1)
             warnings.append(
-                "Date-like numeric token follows the episode number; interpretation needs review."
+                "Date-like numeric token follows the episode number; compare it with the metadata air date."
             )
             remainder = remainder[numeric.end():].lstrip(" ._-")
         elif numeric:
+            numeric_suffix = numeric.group(1)
             warnings.append(
-                "Unexpected numeric token follows the episode number; interpretation needs review."
+                "Unexpected numeric token follows the episode number; its meaning is unresolved."
             )
             remainder = remainder[numeric.end():].lstrip(" ._-")
         release_at = _release_start(remainder)
@@ -126,6 +132,8 @@ def parse_filename(filename: str) -> ParsedFilename:
             episode=episode,
             episode_end=episode_end,
             episode_title=episode_title,
+            date_token=date_token,
+            numeric_suffix=numeric_suffix,
             needs_review=bool(warnings),
             warnings=tuple(warnings),
             original=original,
