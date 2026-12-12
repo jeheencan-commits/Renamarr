@@ -21,6 +21,18 @@ class MediaCandidate:
     match_reasons: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class EpisodeDetails:
+    provider: str
+    series_id: int
+    season_number: int
+    episode_number: int
+    name: str
+    air_date: str | None = None
+    overview: str = ""
+    still_path: str | None = None
+
+
 def _normalise(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", value.casefold()).strip()
 
