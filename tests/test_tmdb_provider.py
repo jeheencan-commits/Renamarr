@@ -77,6 +77,36 @@ def test_tmdb_tv_search_uses_first_air_date_year() -> None:
     assert results[0].media_type == "tv"
 
 
+def test_tmdb_season_lookup_returns_sorted_unique_seasons() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/3/tv/42"
+        assert request.headers["Authorization"] == "Bearer token"
+        return httpx.Response(
+            200,
+            json={
+                "seasons": [
+                    {"season_number": 2, "name": "Season 2", "air_date": "2017-03-11", "episode_count": 16},
+                    {"season_number": 0, "name": "Specials", "episode_count": 1},
+                    {"season_number": 1, "name": "Season 1", "air_date": "2016-01-22", "episode_count": 16},
+                    {"season_number": 1, "name": "Duplicate", "episode_count": 99},
+                ]
+            },
+        )
+
+    with TMDbProvider("token", client=_client(handler)) as provider:
+        seasons = provider.get_seasons(42)
+
+    assert [season.season_number for season in seasons] == [0, 1, 2]
+    assert seasons[1].air_date == "2016-01-22"
+    assert seasons[1].episode_count == 16
+
+
+def test_tmdb_season_lookup_rejects_unexpected_payload() -> None:
+    with TMDbProvider("token", client=_client(lambda _: httpx.Response(200, json={}))) as provider:
+        with pytest.raises(MetadataProviderError, match="unexpected season list"):
+            provider.get_seasons(42)
+
+
 def test_tmdb_episode_lookup_returns_exact_episode_details() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.path == "/3/tv/42/season/1/episode/4"
