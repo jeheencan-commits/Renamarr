@@ -15,6 +15,20 @@ WINDOWS_RESERVED = {
 ILLEGAL = set('<>:"/\\|?*')
 
 
+def _normalize(value: str, style: NamingStyle) -> str:
+    for source, replacement in style.replacements.items():
+        value = value.replace(source, replacement)
+    value = unicodedata.normalize("NFC", value)
+    value = (
+        value.replace("‘", "'").replace("’", "'")
+        .replace("“", '"').replace("”", '"')
+        .replace("–", "-").replace("—", "-")
+        .replace("…", "...")
+    )
+    value = re.sub(r"\s+", " ", value).strip(" .")
+    return "".join(char for char in value if char not in ILLEGAL)
+
+
 def _truncate_utf8(value: str, byte_limit: int) -> str:
     result: list[str] = []
     used = 0
@@ -25,20 +39,6 @@ def _truncate_utf8(value: str, byte_limit: int) -> str:
         result.append(char)
         used += size
     return "".join(result)
-
-
-def _normalize(value: str, style: NamingStyle) -> str:
-    for source, replacement in style.replacements.items():
-        value = value.replace(source, replacement)
-    value = unicodedata.normalize("NFC", value)
-    value = (
-        value.replace("‘", "\\u0027").replace("’", "\\u0027")
-        .replace("“", '"').replace("”", '"')
-        .replace("–", "-").replace("—", "-")
-        .replace("…", "...")
-    )
-    value = re.sub(r"\\s+", " ", value).strip(" .")
-    return "".join(char for char in value if char not in ILLEGAL)
 
 
 def sanitize_component(
@@ -52,39 +52,27 @@ def sanitize_component(
     """Sanitize one path component, shortening only its designated free-text field."""
     if max_bytes < 1:
         raise ValueError("max_bytes must be positive.")
-    style = style or NamingStyle.default()
-    style.validate()
-    value = str(value)
-    for source, replacement in style.replacements.items():
-        value = value.replace(source, replacement)
-    value = unicodedata.normalize("NFC", value)
-    value = (
-        value.replace("‘", "'").replace("’", "'")
-        .replace("“", '"').replace("”", '"')
-        .replace("–", "-").replace("—", "-")
-        .replace("…", "...")
-    )
-    value = re.sub(r"\s+", " ", value).strip(" .")
-    # A user-editable table must not leave Windows-illegal characters behind.
-    value = "".join(char for char in value if char not in ILLEGAL)
-    if not value:
-        raise ValueError("The sanitized filename would be empty.")
     if max_bytes > 255:
         max_bytes = 255
+    style = style or NamingStyle.default()
+    style.validate()
+    value = _normalize(str(value), style)
+    if not value:
+        raise ValueError("The sanitized filename would be empty.")
 
     suffix = extension
     if suffix and not suffix.startswith("."):
         suffix = "." + suffix
-    if suffix and value.endswith(suffix):
-        stem = value[: -len(suffix)]
-    else:
-        stem = value
+    stem = value[: -len(suffix)] if suffix and value.endswith(suffix) else value
+
     if len(value.encode("utf-8")) > max_bytes:
         if free_text is None:
-            raise ValueError("The filename exceeds 255 UTF-8 bytes and has no designated free-text field.")
-        safe_free = sanitize_component(free_text, style=style, max_bytes=max_bytes)
-        # Replace the last occurrence of the free-text field, then trim it to fit.
-        marker = safe_free
+            raise ValueError(
+                "The filename exceeds 255 UTF-8 bytes and has no designated free-text field."
+            )
+        marker = _normalize(str(free_text), style)
+        if not marker:
+            raise ValueError("The designated free-text field is empty after sanitization.")
         position = stem.rfind(marker)
         if position < 0:
             raise ValueError("The designated free-text field is not present in the filename.")
@@ -93,11 +81,11 @@ def sanitize_component(
         if budget < 0:
             raise ValueError("The fixed parts of the filename exceed 255 UTF-8 bytes.")
         shortened = _truncate_utf8(marker, budget).rstrip(" .")
-        stem = fixed[:position] + shortened + fixed[position:]
-        stem = stem.rstrip(" .")
-        value = stem + suffix
         if not shortened:
             raise ValueError("The filename cannot fit without removing its free-text field.")
+        stem = fixed[:position] + shortened + fixed[position:]
+        value = stem.rstrip(" .") + suffix
+
     if not value:
         raise ValueError("The sanitized filename would be empty.")
     base = value.split(".", 1)[0].upper()
@@ -105,4 +93,4 @@ def sanitize_component(
         value += "_"
     if len(value.encode("utf-8")) > max_bytes:
         raise ValueError("The sanitized filename exceeds the component byte limit.")
-    return value    value = _normalize(str(value), style)\n
+    return value
