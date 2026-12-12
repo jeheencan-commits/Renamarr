@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 
 from renamerr import __version__
 from renamerr.credentials import get_tmdb_token, save_tmdb_token
+from renamerr.match.corrections import CorrectionStore
 from renamerr.metadata import EpisodeDetails, MediaCandidate, MovieDetails, SeasonDetails
 from renamerr.parser import ParsedFilename, parse_filename
 from renamerr.providers.tmdb import TMDbProvider
@@ -161,8 +162,9 @@ class CandidateDialog(QDialog):
         self.list_widget = QListWidget()
         for candidate in candidates:
             year = str(candidate.year) if candidate.year is not None else "Year unknown"
+            remembered = " — Remembered choice" if "Remembered choice." in candidate.match_reasons else ""
             self.list_widget.addItem(
-                f"{candidate.title} ({year}) — {candidate.match_score}% title/year score"
+                f"{candidate.title} ({year}) — {candidate.match_score}% title/year score{remembered}"
             )
         layout.addWidget(self.list_widget, 1)
 
@@ -216,6 +218,7 @@ class MainWindow(QMainWindow):
         self._files: list[MediaFile] = []
         self._parsed_by_row: dict[int, ParsedFilename] = {}
         self._selected_matches: dict[Path, MediaCandidate] = {}
+        self._correction_store: CorrectionStore | None = None
         self._tmdb_token: str | None = None
         self._search_worker: TMDbSearchWorker | None = None
         self._episode_worker: TMDbEpisodeWorker | None = None
@@ -424,6 +427,11 @@ class MainWindow(QMainWindow):
         self.status_label.setText(f"Searching TMDb for “{parsed.title}”…")
         QThreadPool.globalInstance().start(worker)
 
+    def _get_correction_store(self) -> CorrectionStore:
+        if self._correction_store is None:
+            self._correction_store = CorrectionStore()
+        return self._correction_store
+
     def _show_candidates(
         self,
         parsed: ParsedFilename,
@@ -434,10 +442,31 @@ class MainWindow(QMainWindow):
             self.status_label.setText("TMDb found no candidates. No files changed.")
             QMessageBox.information(self, "No matches", "TMDb returned no matching titles.")
             return
+        correction_kind = "movie" if parsed.media_type == "movie" else "episode"
+        try:
+            candidates, _ = self._get_correction_store().prioritize(
+                candidates, correction_kind, parsed.title, parsed.year
+            )
+        except Exception as exc:
+            self.status_label.setText(
+                "Could not load saved metadata corrections. No files changed."
+            )
+            QMessageBox.warning(self, "Saved corrections", str(exc))
         dialog = CandidateDialog(candidates, self)
         if dialog.exec() == QDialog.DialogCode.Accepted and dialog.selected_candidate is not None:
             selected = dialog.selected_candidate
             self._selected_matches[media_path] = selected
+            try:
+                self._get_correction_store().save(
+                    correction_kind, parsed.title, parsed.year,
+                    selected.provider, selected.provider_id
+                )
+            except Exception as exc:
+                QMessageBox.warning(
+                    self, "Correction not saved",
+                    f"The match was selected for this session, but its correction "
+                    f"could not be saved: {exc}",
+                )
             self.status_label.setText(
                 f"Selected TMDb match: {selected.title} ({selected.year or 'year unknown'}). "
                 "This is a review choice only; no files changed."
