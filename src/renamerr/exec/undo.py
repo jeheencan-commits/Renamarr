@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import unicodedata
 from pathlib import Path
+from typing import Any
 
 from renamerr.exec.fsops import mkdir_one, rename_noreplace, rmdir_empty
 from renamerr.exec.journal import Journal
@@ -16,6 +17,47 @@ class UndoConflict(RuntimeError):
 
 def _key(value: str | Path) -> str:
     return unicodedata.normalize("NFC", str(value)).casefold()
+
+
+def _effective_after(
+    path: Path,
+    index: int,
+    operations: list[dict[str, Any]],
+) -> Path:
+    """Resolve a path to its final location after later operations in the batch."""
+    result = path
+    for later in operations[index + 1 :]:
+        if later["state"] != "done" or later["op"] not in {"rename", "move"}:
+            continue
+        if not later["src"] or not later["dst"]:
+            continue
+        source = Path(str(later["src"]))
+        destination = Path(str(later["dst"]))
+        if result == source or (bool(later["is_dir"]) and source in result.parents):
+            result = destination / result.relative_to(source)
+    return result
+
+
+def _effective_source_slot(
+    path: Path,
+    index: int,
+    operations: list[dict[str, Any]],
+) -> Path:
+    """Apply only later parent-directory renames to an operation's original slot."""
+    result = path
+    for later in operations[index + 1 :]:
+        if (
+            later["state"] != "done"
+            or later["op"] not in {"rename", "move"}
+            or not bool(later["is_dir"])
+            or not later["src"]
+            or not later["dst"]
+        ):
+            continue
+        source = Path(str(later["src"]))
+        if source in result.parents:
+            result = Path(str(later["dst"])) / result.relative_to(source)
+    return result
 
 
 class UndoService:
@@ -51,47 +93,83 @@ class UndoService:
         if batch["state"] not in {"applied", "partial"}:
             raise UndoConflict("Only applied or partial batches can be undone.")
 
-        operations = [
-            operation
-            for operation in self.journal.list_operations(batch_id)
-            if operation["state"] == "done"
-        ]
+        operations = self.journal.list_operations(batch_id)
+        completed = [operation for operation in operations if operation["state"] == "done"]
         paths = {
             _key(value)
-            for operation in operations
+            for operation in completed
             for value in (operation["src"], operation["dst"])
             if value
         }
         if self._newer_batch_touched_paths(batch_id, paths):
             raise UndoConflict("Undo the newer batch first.")
 
+        final_destinations: set[str] = set()
+        for index, operation in enumerate(operations):
+            if operation["state"] != "done" or not operation["dst"]:
+                continue
+            destination = _effective_after(
+                Path(str(operation["dst"])), index, operations
+            )
+            final_destinations.add(_key(destination))
+
         problems: list[str] = []
-        for operation in operations:
+        for index, operation in enumerate(operations):
+            if operation["state"] != "done":
+                continue
             op = str(operation["op"])
             src = Path(str(operation["src"])) if operation["src"] else None
             dst = Path(str(operation["dst"])) if operation["dst"] else None
+            current_dst = (
+                _effective_after(dst, index, operations) if dst is not None else None
+            )
+            current_src = (
+                _effective_source_slot(src, index, operations) if src is not None else None
+            )
             if op in {"rename", "move"}:
-                if dst is None or not dst.exists():
-                    problems.append(f"Cannot undo: destination is missing: {dst}")
-                if src is not None and (src.exists() or src.is_symlink()):
-                    problems.append(f"Cannot undo: original path is occupied: {src}")
+                if current_dst is None or not current_dst.exists() or current_dst.is_symlink():
+                    problems.append(f"Cannot undo: destination is missing: {current_dst}")
+                if (
+                    current_src is not None
+                    and (current_src.exists() or current_src.is_symlink())
+                    and _key(current_src) not in final_destinations
+                ):
+                    problems.append(
+                        f"Cannot undo: original path is occupied: {current_src}"
+                    )
             elif op == "mkdir":
                 result = json.loads(str(operation.get("result") or "{}"))
                 if result.get("created", True):
-                    if dst is None or not dst.is_dir() or dst.is_symlink():
-                        problems.append(f"Cannot undo: created folder is missing: {dst}")
-                    elif any(dst.iterdir()):
-                        problems.append(f"Cannot undo: created folder is not empty: {dst}")
+                    if (
+                        current_dst is None
+                        or not current_dst.is_dir()
+                        or current_dst.is_symlink()
+                    ):
+                        problems.append(
+                            f"Cannot undo: created folder is missing: {current_dst}"
+                        )
+                    elif any(current_dst.iterdir()):
+                        problems.append(
+                            f"Cannot undo: created folder is not empty: {current_dst}"
+                        )
             elif op == "rmdir":
-                if src is None or src.exists() or src.is_symlink():
-                    problems.append(f"Cannot undo: removed folder path is occupied: {src}")
-                elif src.parent.exists() is False:
-                    problems.append(f"Cannot undo: parent folder is missing: {src.parent}")
+                if (
+                    current_src is None
+                    or current_src.exists()
+                    or current_src.is_symlink()
+                ):
+                    problems.append(
+                        f"Cannot undo: removed folder path is occupied: {current_src}"
+                    )
+                elif not current_src.parent.exists():
+                    problems.append(
+                        f"Cannot undo: parent folder is missing: {current_src.parent}"
+                    )
         if problems:
             raise UndoConflict("\n".join(problems))
 
         try:
-            for operation in reversed(operations):
+            for operation in reversed(completed):
                 op = str(operation["op"])
                 src = Path(str(operation["src"])) if operation["src"] else None
                 dst = Path(str(operation["dst"])) if operation["dst"] else None
@@ -106,7 +184,9 @@ class UndoService:
                 elif op == "rmdir":
                     assert src is not None
                     mkdir_one(src)
-                self.journal.mark_operation(batch_id, int(operation["seq"]), "undone")
+                self.journal.mark_operation(
+                    batch_id, int(operation["seq"]), "undone"
+                )
             self.journal.mark_batch(batch_id, "undone")
         except Exception:
             self.journal.mark_batch(batch_id, "partial")
