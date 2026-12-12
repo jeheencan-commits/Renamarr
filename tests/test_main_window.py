@@ -148,3 +148,79 @@ def test_numeric_episode_suffix_remains_unresolved_after_metadata_lookup(
 
     assert "Unresolved numeric suffix: .2." in messages[0]
     assert "has not assigned it a meaning" in messages[0]
+
+
+def test_episode_title_match_ignores_punctuation_and_case(qtbot, monkeypatch) -> None:
+    window = MainWindow()
+    qtbot.addWidget(window)
+    parsed = parse_filename("Ride.or.Die.S01E03.Strangers.on.a.Train.1080p.WEBRip")
+    details = EpisodeDetails("TMDb", 42, 1, 3, "STRANGERS ON A TRAIN")
+    messages: list[str] = []
+    monkeypatch.setattr(
+        QMessageBox, "information", lambda *args: messages.append(args[2])
+    )
+
+    window._show_episode_details(parsed, details)
+
+    assert "detected episode title matches TMDb" in messages[0]
+    assert "REVIEW REQUIRED" not in messages[0]
+
+
+def test_episode_title_mismatch_requires_review_in_file_row(
+    qtbot, monkeypatch, tmp_path: Path
+) -> None:
+    filename = "Ride.or.Die.S01E03.Strangers.on.a.Train.mkv"
+    (tmp_path / filename).write_bytes(b"episode")
+    window = MainWindow()
+    qtbot.addWidget(window)
+    window.folder_label.setText(str(tmp_path))
+    window.scan_selected_folder()
+    parsed = window._parsed_by_row[0]
+    details = EpisodeDetails("TMDb", 42, 1, 3, "The Spanish Prisoner")
+    messages: list[str] = []
+    monkeypatch.setattr(
+        QMessageBox, "information", lambda *args: messages.append(args[2])
+    )
+
+    window._show_episode_details(parsed, details)
+
+    assert "REVIEW REQUIRED" in messages[0]
+    assert "differs from the TMDb title" in messages[0]
+    assert window.table.item(0, 7).text() == "Review"
+    assert window._parsed_by_row[0].needs_review
+    assert "differs from TMDb title" in window.table.item(0, 7).toolTip()
+
+
+def test_missing_filename_episode_title_requires_review(qtbot, monkeypatch) -> None:
+    window = MainWindow()
+    qtbot.addWidget(window)
+    parsed = parse_filename("Signal.S01E03.1080p.HDTV.x264")
+    details = EpisodeDetails("TMDb", 42, 1, 3, "Episode Three")
+    messages: list[str] = []
+    monkeypatch.setattr(
+        QMessageBox, "information", lambda *args: messages.append(args[2])
+    )
+
+    window._show_episode_details(parsed, details)
+
+    assert "filename contains no episode title" in messages[0]
+    assert "REVIEW REQUIRED" in messages[0]
+
+
+def test_missing_tmdb_episode_title_is_reported_as_unresolved(
+    qtbot, monkeypatch
+) -> None:
+    window = MainWindow()
+    qtbot.addWidget(window)
+    parsed = parse_filename("Signal.S01E03.Episode.Three.1080p.HDTV")
+    details = EpisodeDetails("TMDb", 42, 1, 3, "")
+    messages: list[str] = []
+    monkeypatch.setattr(
+        QMessageBox, "information", lambda *args: messages.append(args[2])
+    )
+
+    window._show_episode_details(parsed, details)
+
+    assert "TMDb did not supply an episode title" in messages[0]
+    assert "cannot be compared" in messages[0]
+    assert "REVIEW REQUIRED" in messages[0]
