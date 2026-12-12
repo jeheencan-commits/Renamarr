@@ -6,7 +6,7 @@ from typing import Any
 
 import httpx
 
-from renamerr.metadata import EpisodeDetails, MediaCandidate, rank_candidates
+from renamerr.metadata import EpisodeDetails, MediaCandidate, SeasonDetails, rank_candidates
 
 
 class MetadataProviderError(RuntimeError):
@@ -104,6 +104,46 @@ class TMDbProvider:
                 )
             )
         return rank_candidates(title, year, candidates)
+
+    def get_seasons(self, series_id: int) -> list[SeasonDetails]:
+        """List available seasons for a user-selected TV series."""
+        if series_id <= 0:
+            raise ValueError("A valid series ID is required.")
+        try:
+            response = self._client.get(
+                f"{self.BASE_URL}/tv/{series_id}",
+                headers=self._headers,
+            )
+            response.raise_for_status()
+            payload: Any = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise MetadataProviderError(_friendly_error(exc)) from exc
+
+        raw_seasons = payload.get("seasons") if isinstance(payload, dict) else None
+        if not isinstance(raw_seasons, list):
+            raise MetadataProviderError("TMDb returned an unexpected season list.")
+        seasons: list[SeasonDetails] = []
+        seen_numbers: set[int] = set()
+        for item in raw_seasons:
+            if not isinstance(item, dict):
+                continue
+            number = item.get("season_number")
+            if not isinstance(number, int) or number < 0 or number in seen_numbers:
+                continue
+            name = item.get("name")
+            if not isinstance(name, str) or not name.strip():
+                name = f"Season {number}"
+            count = item.get("episode_count")
+            seasons.append(
+                SeasonDetails(
+                    season_number=number,
+                    name=name.strip(),
+                    air_date=_optional_string(item.get("air_date")),
+                    episode_count=count if isinstance(count, int) and count >= 0 else 0,
+                )
+            )
+            seen_numbers.add(number)
+        return sorted(seasons, key=lambda season: season.season_number)
 
     def get_episode(
         self, series_id: int, season_number: int, episode_number: int
