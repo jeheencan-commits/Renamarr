@@ -19,6 +19,7 @@ class MediaCandidate:
     poster_path: str | None = None
     match_score: int = 0
     match_reasons: tuple[str, ...] = ()
+    score: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,11 +34,62 @@ class MovieDetails:
 
 
 @dataclass(frozen=True, slots=True)
+class ShowDetails:
+    provider: str
+    series_id: int
+    title: str
+    first_air_date: str | None = None
+    status: str | None = None
+    seasons: tuple["SeasonDetails", ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class SeasonDetails:
     season_number: int
     name: str
     air_date: str | None = None
     episode_count: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class SeasonInfo:
+    provider: str
+    series_id: int
+    season_number: int
+    name: str
+    air_date: str | None
+    episode_count: int
+    episodes: tuple["EpisodeDetails", ...] = ()
+
+    @property
+    def season_year(self) -> int | None:
+        dates = [episode.air_date for episode in self.episodes if episode.air_date]
+        if not dates:
+            dates = [self.air_date] if self.air_date else []
+        years: list[int] = []
+        for value in dates:
+            try:
+                years.append(int(value[:4]))
+            except (TypeError, ValueError):
+                continue
+        return min(years) if years else None
+
+
+@dataclass(frozen=True, slots=True)
+class EpisodeGroupSummary:
+    group_id: str
+    name: str
+    group_count: int = 0
+    episode_count: int = 0
+    group_type: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class EpisodeGroup:
+    group_id: str
+    name: str
+    order: int
+    episodes: tuple["EpisodeDetails", ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
