@@ -154,6 +154,7 @@ class HttpClient:
         self._sleep = sleep
         self.retry_delays = retry_delays
         self.cache_error: str | None = None
+        self.used_stale_cache = False
 
     def close(self) -> None:
         if self._owns_client:
@@ -169,6 +170,7 @@ class HttpClient:
         cache_ttl: int | None = None,
         refresh: bool = False,
     ) -> Any:
+        self.used_stale_cache = False
         key = cache_key(self.provider, method, url, params)
         stale_record: CacheRecord | None = None
         if self.cache is not None and cache_ttl is not None and not refresh:
@@ -239,7 +241,7 @@ class HttpClient:
 
             try:
                 payload: Any = response.json()
-            except ValueError as exc:
+            except ValueError:
                 error = ProviderDown(f"{self.provider} returned invalid JSON.")
                 return self._stale_or_raise(stale_record, error)
 
@@ -278,11 +280,12 @@ class HttpClient:
             refresh=refresh,
         )
 
-    @staticmethod
-    def _stale_or_raise(record: CacheRecord | None, error: ProviderError) -> Any:
+    def _stale_or_raise(self, record: CacheRecord | None, error: ProviderError) -> Any:
         if record is not None:
             try:
-                return json.loads(record.body)
+                payload = json.loads(record.body)
+                self.used_stale_cache = True
+                return payload
             except ValueError:
                 pass
         raise error
