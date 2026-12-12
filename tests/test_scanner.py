@@ -103,3 +103,4 @@ def test_extension_and_filename_classifier_uses_only_identity_clues() -> None:
     assert classify_kind(Path("Book.m4b")) == Kind.BOOK_FILE
     assert classify_kind(Path("notes.txt")) == Kind.OTHER
     assert classify_kind(Path("anything.mkv"), "movie") == Kind.MOVIE
+    assert classify_kind(Path("anything.mkv"), "tv") == Kind.EPISODE
