@@ -7,7 +7,6 @@ import time
 import unicodedata
 from collections.abc import Mapping
 from pathlib import Path
-from stat import stat_result
 
 from renamerr.models import FileNode, Finding, Plan, PlanOp
 
@@ -63,7 +62,7 @@ def validate_operation(
             findings.append(_finding("E_MISSING", "error", None, "The source path is missing."))
             return findings
 
-        current: stat_result | None = None
+        current: os.stat_result | None = None
         if not source_will_be_created:
             if not os.path.lexists(src):
                 findings.append(_finding("E_MISSING", "error", src, "The source no longer exists."))
