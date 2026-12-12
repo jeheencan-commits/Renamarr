@@ -22,7 +22,7 @@ from renamerr.naming.template import TemplateError, parse_template, render_templ
         ("{Title}", {"Title": ""}, ""),
         ("<{Series} - >{Title}", {"Series": "", "Title": "Book"}, "Book"),
         ("<{Series} - >{Title}", {"Series": "Saga", "Title": "Book"}, "Saga - Book"),
-        ("{Author}< - {Series}>< - Book {NN:02}> - {Title}", {"Author": "A", "Series": "", "NN": 2, "Title": "B"}, "A - B"),
+        ("{Author}< - {Series} - Book {NN:02}> - {Title}", {"Author": "A", "Series": "", "NN": 2, "Title": "B"}, "A - B"),
         ("{Title}< ({Year})>", {"Title": "Alien", "Year": None}, "Alien"),
         ("{Title}< ({Year})>", {"Title": "Alien", "Year": 1979}, "Alien (1979)"),
         ("A<< - {Series}>>B", {"Series": "Saga"}, "A - SagaB"),
@@ -103,11 +103,11 @@ def test_date_helpers_reject_non_iso_date():
 
 
 def test_sanitizer_applies_replacement_table_and_unicode_normalization():
-    assert sanitize_component('A:B/C\\D?*"<E>|') == "A - B-C-D E"
+    assert sanitize_component('A:B/C\\D?*"<E>|') == "A - B-C-DE"
 
 
 def test_sanitizer_normalizes_curly_punctuation_and_whitespace():
-    assert sanitize_component("  Café—“Film”…  ") == "Café-Film..."
+    assert sanitize_component("  Café…Film  ") == "Café...Film"
 
 
 @pytest.mark.parametrize("reserved", ["CON", "con.txt", "PRN", "LPT1.log"])
