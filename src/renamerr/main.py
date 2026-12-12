@@ -587,6 +587,7 @@ class MainWindow(QMainWindow):
             self._mark_episode_title_for_review(parsed, title_issue)
         air_date = details.air_date or "Not supplied"
         date_check = ""
+        date_issue = ""
         if parsed.date_token:
             if details.air_date:
                 try:
@@ -596,6 +597,7 @@ class MainWindow(QMainWindow):
                         f"Filename date token: {parsed.date_token} "
                         "(TMDb supplied an unreadable air date; unresolved)."
                     )
+                    date_issue = "Date-like filename token could not be validated against TMDb."
                 else:
                     matches_air_date = parsed.date_token in {
                         metadata_date.strftime("%y%m%d"),
@@ -606,11 +608,24 @@ class MainWindow(QMainWindow):
                         f"Filename date token: {parsed.date_token}; it {verdict} "
                         f"TMDb air date {metadata_date.isoformat()}."
                     )
+                    if matches_air_date:
+                        self._resolve_review_warning(
+                            parsed,
+                            "Date-like numeric token follows the episode number",
+                        )
+                    else:
+                        date_issue = (
+                            f"Filename date token {parsed.date_token} conflicts with "
+                            f"TMDb air date {metadata_date.isoformat()}."
+                        )
             else:
                 date_check = (
                     f"Filename date token: {parsed.date_token}; TMDb has no air date "
                     "to validate it against."
                 )
+                date_issue = "Date-like filename token remains unresolved; TMDb supplied no air date."
+        if date_issue:
+            self._mark_episode_title_for_review(parsed, date_issue)
         numeric_check = (
             f"Unresolved numeric suffix: .{parsed.numeric_suffix}. "
             "Renamerr has not assigned it a meaning."
@@ -640,11 +655,10 @@ class MainWindow(QMainWindow):
         self, parsed: ParsedFilename, warning: str
     ) -> None:
         """Keep episode-title uncertainty visible in the corresponding file row."""
-        updated = replace(
-            parsed,
-            needs_review=True,
-            warnings=parsed.warnings + (warning,),
-        )
+        warnings = parsed.warnings
+        if warning not in warnings:
+            warnings += (warning,)
+        updated = replace(parsed, needs_review=True, warnings=warnings)
         for row, media in enumerate(self._files):
             if media.path.name == parsed.original:
                 self._parsed_by_row[row] = updated
@@ -652,6 +666,32 @@ class MainWindow(QMainWindow):
                 if review_item is not None:
                     review_item.setText("Review")
                     review_item.setToolTip("\n".join(updated.warnings))
+                break
+
+    def _resolve_review_warning(
+        self, parsed: ParsedFilename, warning_prefix: str
+    ) -> None:
+        """Remove a parser warning only after metadata has resolved it."""
+        updated = replace(
+            parsed,
+            warnings=tuple(
+                warning
+                for warning in parsed.warnings
+                if not warning.startswith(warning_prefix)
+            ),
+        )
+        updated = replace(updated, needs_review=bool(updated.warnings))
+        for row, media in enumerate(self._files):
+            if media.path.name == parsed.original:
+                self._parsed_by_row[row] = updated
+                review_item = self.table.item(row, 7)
+                if review_item is not None:
+                    review_item.setText("Review" if updated.needs_review else "OK")
+                    review_item.setToolTip(
+                        "\n".join(updated.warnings)
+                        if updated.warnings
+                        else "Metadata validated the date token against the episode air date."
+                    )
                 break
 
     def _show_episode_error(self, message: str) -> None:
