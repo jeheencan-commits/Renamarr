@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from renamerr.database import Database
-from renamerr.main import QDialog, QInputDialog, MainWindow, QMessageBox
+from renamerr.main import MainWindow, QDialog, QInputDialog, QMessageBox
 from renamerr.match.corrections import CorrectionStore
 from renamerr.metadata import EpisodeDetails, MediaCandidate, MovieDetails, SeasonDetails
 from renamerr.parser import parse_filename
