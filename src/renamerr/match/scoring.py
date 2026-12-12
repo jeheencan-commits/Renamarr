@@ -29,12 +29,12 @@ def score_candidate(
     parsed_title: str, parsed_year: int | None, candidate: MediaCandidate
 ) -> ScoredCandidate:
     """Score title and year identity only; technical file properties are excluded."""
-    query = normalize_title(parsed_title)
+    query = normalize_title(parsed_title, parsed_year)
     titles = [candidate.title]
     if candidate.original_title:
         titles.append(candidate.original_title)
     similarities = [
-        WRatio(query, normalize_title(title)) / 100.0
+        WRatio(query, normalize_title(title, candidate.year)) / 100.0
         for title in titles
         if normalize_title(title)
     ]
