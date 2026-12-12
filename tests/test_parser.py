@@ -41,6 +41,8 @@ def test_date_like_episode_suffix_is_flagged() -> None:
     assert parsed.episode == 13
     assert parsed.needs_review
     assert any("Date-like" in warning for warning in parsed.warnings)
+    assert parsed.date_token == "160304"
+    assert parsed.numeric_suffix is None
 
 
 def test_end_marker_is_removed_from_episode_title() -> None:
@@ -58,6 +60,8 @@ def test_unmapped_numeric_episode_suffix_is_flagged() -> None:
     assert parsed.episode == 2
     assert parsed.needs_review
     assert any("Unexpected numeric" in warning for warning in parsed.warnings)
+    assert parsed.numeric_suffix == "2"
+    assert parsed.date_token is None
 
 
 def test_truncated_tv_filename_is_preserved_and_flagged() -> None:
