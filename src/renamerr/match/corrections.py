@@ -108,6 +108,8 @@ class CorrectionStore:
             return candidates, correction
         remembered = replace(
             match,
+            score=1.0,
+            match_score=100,
             match_reasons=tuple(
                 reason for reason in match.match_reasons if reason != "Remembered choice."
             ) + ("Remembered choice.",),
