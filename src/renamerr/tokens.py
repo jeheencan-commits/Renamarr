@@ -115,7 +115,7 @@ def tokenize_filename(filename: str) -> FilenameTokens:
 
     truncated = value.endswith("...") or value.endswith("…")
     release_start = find_release_start(value)
-    release_text = value[release_start:] if release_start is not None else ""
+    release_text = value[release_start:].lstrip(" ._-") if release_start is not None else ""
     return FilenameTokens(
         original=original,
         stem=value,
