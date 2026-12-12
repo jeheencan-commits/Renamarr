@@ -13,7 +13,11 @@ from renamerr.models import FileNode, Group, Kind, ParsedName
 
 def normalize_title(value: str) -> str:
     """Normalize title identity without using release or technical metadata."""
-    normalized = unicodedata.normalize("NFKD", value).casefold()
+    normalized = "".join(
+        character
+        for character in unicodedata.normalize("NFKD", value)
+        if not unicodedata.combining(character)
+    ).casefold()
     normalized = normalized.replace("&", " and ")
     normalized = re.sub(r"\b(?:19|20)\d{2}\b", " ", normalized)
     normalized = "".join(
