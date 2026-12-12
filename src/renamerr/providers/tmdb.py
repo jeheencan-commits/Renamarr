@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+import os
 from typing import Any
 
 import httpx
@@ -54,6 +55,7 @@ class TMDbProvider:
             raise ValueError("A TMDb API Read Access Token is required.")
         if cache is None and client is None:
             cache = SQLiteCache()
+        contact_email = contact_email or os.environ.get("RENAMERR_CONTACT_EMAIL")
         options: dict[str, object] = {
             "client": client,
             "timeout": timeout,
