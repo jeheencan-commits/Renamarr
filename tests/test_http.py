@@ -136,6 +136,7 @@ def test_http_client_uses_stale_cache_when_provider_is_unavailable() -> None:
     assert transport.get_json(
         "https://example.test/resource", cache_ttl=60
     ) == {"cached": True}
+    assert transport.used_stale_cache
 
 
 @pytest.mark.parametrize(
@@ -154,3 +155,24 @@ def test_http_client_raises_typed_provider_errors(status: int, error: type[Excep
     )
     with pytest.raises(error):
         transport.get_json("https://example.test/resource")
+
+
+def test_refresh_bypasses_fresh_cache_and_replaces_it() -> None:
+    cache = MemoryCache(CacheRecord('{"old":true}', fetched_at=9999999999, ttl=60))
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, json={"new": True}))
+    )
+    transport = HttpClient(
+        "TMDb",
+        client=client,
+        cache=cache,
+        rate_limiter=RateLimiter(0),
+    )
+
+    result = transport.get_json(
+        "https://example.test/resource", cache_ttl=60, refresh=True
+    )
+
+    assert result == {"new": True}
+    assert len(cache.writes) == 1
+    assert not transport.used_stale_cache
