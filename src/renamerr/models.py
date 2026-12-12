@@ -93,6 +93,7 @@ class PlanOp:
     group_id: str
     state: str = "pending"
     reasons: list[str] = field(default_factory=list)
+    result: dict[str, object] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
