@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QLineEdit, QVBoxLayout, QWidget
 
+from renamerr.naming.style import DEFAULT_TEMPLATES
 from renamerr.naming.template import TemplateError, parse_template
 
 SAMPLE_VALUES: dict[str, dict[str, object]] = {
@@ -30,7 +31,7 @@ class TemplatePreviewWidget(QWidget):
     def __init__(
         self,
         template_type: str = "movie",
-        template: str = "{Title} ({Year})",
+        template: str | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -38,6 +39,15 @@ class TemplatePreviewWidget(QWidget):
             raise ValueError(f"Unknown template type: {template_type}")
         self.template_type = template_type
         self.values = dict(SAMPLE_VALUES[template_type])
+        if template is None:
+            template = {
+                "movie": DEFAULT_TEMPLATES["movie_file"],
+                "episode": DEFAULT_TEMPLATES["episode_file"],
+                "season": DEFAULT_TEMPLATES["season_folder"],
+                "series": DEFAULT_TEMPLATES["series_folder"],
+                "book": DEFAULT_TEMPLATES["book_folder"],
+                "part": DEFAULT_TEMPLATES["chapter_file"],
+            }[template_type]
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("Template"))
         self.template_edit = QLineEdit(template)
