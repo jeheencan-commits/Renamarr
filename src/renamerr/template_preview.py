@@ -14,6 +14,8 @@ SAMPLE_VALUES: dict[str, dict[str, object]] = {
         "EE": 3, "EE2": 4, "EpisodeTitle": "Strangers on a Train",
         "AirDate": "2026-01-03",
     },
+    "season": {"SS": 1, "SeasonYear": 2026},
+    "series": {"Series": "Example Series", "FirstAirYear": 2020},
     "book": {
         "Author": "First Last", "Series": "Example Series", "NN": 1,
         "Title": "Example Book", "Subtitle": "", "Year": 2026,
