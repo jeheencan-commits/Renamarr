@@ -28,7 +28,7 @@ def test_group_normalization_uses_title_and_year_only() -> None:
     same_title = next(group for group in groups if len(group.nodes) == 2)
     assert same_title.kind == Kind.MOVIE
     assert {node.path.name for node in same_title.nodes} == {"first.mkv", "second.mkv"}
-    assert normalize_title("The Boiúna & Sea (2020)") == "boiuna and sea"
+    assert normalize_title("The Boiúna & Sea (2020)", 2020) == "boiuna and sea"
 
 
 def test_sidecars_join_the_matching_episode_group() -> None:
