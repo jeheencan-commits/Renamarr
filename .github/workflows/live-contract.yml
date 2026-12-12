@@ -1,0 +1,28 @@
+name: Live metadata contract
+
+on:
+  workflow_dispatch:
+
+jobs:
+  tmdb-live-contract:
+    runs-on: ubuntu-24.04
+    env:
+      TMDB_READ_ACCESS_TOKEN: \${{ secrets.TMDB_READ_ACCESS_TOKEN }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install project and test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Require TMDb secret
+        run: |
+          if [ -z "$TMDB_READ_ACCESS_TOKEN" ]; then
+            echo "::error::Add TMDB_READ_ACCESS_TOKEN under repository Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+      - name: Run live TMDb contract test
+        run: pytest --live -m live tests/test_tmdb_live.py
