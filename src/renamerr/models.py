@@ -58,7 +58,7 @@ class ParsedName:
 
     @property
     def needs_review(self) -> bool:
-        return bool(self.flags or self.warnings)
+        return bool(self.warnings)
 
 
 @dataclass(slots=True)
