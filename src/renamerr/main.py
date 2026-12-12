@@ -645,7 +645,7 @@ class MainWindow(QMainWindow):
                 review_item = self.table.item(row, 7)
                 if review_item is not None:
                     review_item.setText("Review")
-                    review_item.setToolTip("\\n".join(updated.warnings))
+                    review_item.setToolTip("\n".join(updated.warnings))
                 break
 
     def _show_episode_error(self, message: str) -> None:
