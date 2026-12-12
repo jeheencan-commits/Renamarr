@@ -339,3 +339,41 @@ def test_tmdb_episode_group_endpoints_return_ordered_groups() -> None:
     assert summaries[0].group_id == "group-b"
     assert [group.order for group in groups] == [1, 2]
     assert groups[0].episodes[0].name == "First episode"
+
+
+def test_tmdb_show_details_include_status_and_seasons() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/3/tv/42"
+        assert request.url.params["language"] == "en-US"
+        return httpx.Response(
+            200,
+            json={
+                "id": 42,
+                "name": "Signal",
+                "first_air_date": "2016-01-22",
+                "status": "Ended",
+                "seasons": [
+                    {
+                        "season_number": 2,
+                        "name": "Season 2",
+                        "air_date": "2017-03-11",
+                        "episode_count": 16,
+                    },
+                    {
+                        "season_number": 1,
+                        "name": "Season 1",
+                        "air_date": "2016-01-22",
+                        "episode_count": 16,
+                    },
+                ],
+            },
+        )
+
+    with TMDbProvider(
+        "token", client=_client(handler), rate_limiter=RateLimiter(0)
+    ) as provider:
+        show = provider.get_show(42)
+
+    assert show.title == "Signal"
+    assert show.status == "Ended"
+    assert [season.season_number for season in show.seasons] == [1, 2]
