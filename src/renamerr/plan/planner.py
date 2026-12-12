@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import unicodedata
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -37,7 +38,7 @@ def _expand_safe_renames(
             _path_key(node.path) == _path_key(destination) and node.path != destination
         ):
             temporary = node.path.with_name(f".renamerr_tmp_{uuid4().hex}")
-            while temporary.exists():
+            while os.path.lexists(temporary):
                 temporary = node.path.with_name(f".renamerr_tmp_{uuid4().hex}")
             staged.append((node, temporary, group_id))
         else:
@@ -100,7 +101,7 @@ def build_rename_plan(
     plan.ops = [
         PlanOp(
             seq=index, op=op.op, src=op.src, dst=op.dst, is_dir=op.is_dir,
-            group_id=op.group_id, state=op.state, reasons=op.reasons,
+            group_id=op.group_id, state=op.state, reasons=op.reasons, result=op.result,
         )
         for index, op in enumerate(plan.ops, start=1)
     ]
