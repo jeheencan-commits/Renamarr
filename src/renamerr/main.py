@@ -345,7 +345,8 @@ class MainWindow(QMainWindow):
             )
         else:
             self.status_label.setText(
-                f"TMDb returned {len(candidates)} candidate(s). No match selected; no files changed."
+                f"TMDb returned {len(candidates)} candidate(s). "
+                "No match selected; no files changed."
             )
 
     def _show_search_error(self, message: str) -> None:
