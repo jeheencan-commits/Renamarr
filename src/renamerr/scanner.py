@@ -145,7 +145,11 @@ def _is_sidecar_for(path: Path, video_stems: set[tuple[Path, str]]) -> bool:
     base = path.stem.casefold()
     parent = path.parent
     for folder, video_stem in video_stems:
-        if folder != parent or not base.startswith(video_stem + "."):
+        if folder != parent:
+            continue
+        if base == video_stem:
+            return True
+        if not base.startswith(video_stem + "."):
             continue
         suffix = base[len(video_stem) + 1 :].split(".")
         if suffix and all(
