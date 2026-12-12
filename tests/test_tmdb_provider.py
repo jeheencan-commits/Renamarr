@@ -189,3 +189,37 @@ def test_candidate_ranking_uses_title_and_year_as_evidence() -> None:
     assert [candidate.provider_id for candidate in ranked] == [1, 2, 3]
     assert ranked[0].match_score == 100
     assert "Year differs by 38" in ranked[1].match_reasons
+
+
+def test_tmdb_movie_lookup_returns_full_selected_movie_details() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/3/movie/99"
+        assert request.headers["Authorization"] == "Bearer token"
+        return httpx.Response(
+            200,
+            json={
+                "id": 99,
+                "title": "Snowpiercer",
+                "original_title": "Snowpiercer",
+                "release_date": "2013-08-01",
+                "overview": "A train travels through a frozen world.",
+                "poster_path": "/poster.jpg",
+            },
+        )
+
+    with TMDbProvider("token", client=_client(handler)) as provider:
+        movie = provider.get_movie(99)
+
+    assert movie.movie_id == 99
+    assert movie.title == "Snowpiercer"
+    assert movie.release_date == "2013-08-01"
+    assert movie.poster_path == "https://image.tmdb.org/t/p/w342/poster.jpg"
+
+
+def test_tmdb_movie_lookup_rejects_wrong_movie_response() -> None:
+    with TMDbProvider(
+        "token",
+        client=_client(lambda _: httpx.Response(200, json={"id": 100, "title": "Wrong"})),
+    ) as provider:
+        with pytest.raises(MetadataProviderError, match="unexpected movie details"):
+            provider.get_movie(99)
