@@ -274,3 +274,53 @@ def test_executor_round_trips_file_and_nested_directory_renames(
     assert episode.read_bytes() == b"episode"
     assert series.is_dir()
     assert season.is_dir()
+
+
+def test_newer_batch_must_be_undone_before_older_batch(tmp_path: Path) -> None:
+    original = tmp_path / "Original.bin"
+    original.write_bytes(b"payload")
+    journal = make_journal(tmp_path)
+
+    first_node = file_node(original)
+    first_plan = build_rename_plan([first_node], {original: "Renamed.bin"})
+    first = Executor(journal).apply(first_plan, snapshots={original: first_node})
+
+    renamed = tmp_path / "Renamed.bin"
+    second_node = file_node(renamed)
+    second_plan = build_rename_plan([second_node], {renamed: "Newer.bin"})
+    second = Executor(journal).apply(second_plan, snapshots={renamed: second_node})
+
+    with pytest.raises(UndoConflict, match="Undo the newer batch first"):
+        UndoService(journal).undo(first.batch_id)
+
+    UndoService(journal).undo(second.batch_id)
+    UndoService(journal).undo(first.batch_id)
+    assert original.read_bytes() == b"payload"
+
+
+def test_executor_stops_on_source_disappearing_mid_batch(tmp_path: Path) -> None:
+    first = tmp_path / "first.bin"
+    second = tmp_path / "second.bin"
+    first.write_bytes(b"first")
+    second.write_bytes(b"second")
+    snapshots = {first: file_node(first), second: file_node(second)}
+    plan = build_rename_plan(
+        list(snapshots.values()),
+        {first: "first-new.bin", second: "second-new.bin"},
+    )
+    journal = make_journal(tmp_path)
+
+    def progress(_done: int, _total: int, operation: PlanOp) -> None:
+        if operation.src == first:
+            second.unlink()
+
+    result = Executor(journal).apply(
+        plan, snapshots=snapshots, progress=progress
+    )
+    assert result.state == "partial"
+    assert result.applied_count == 1
+    assert (tmp_path / "first-new.bin").exists()
+    assert not (tmp_path / "second-new.bin").exists()
+
+    UndoService(journal).undo(result.batch_id)
+    assert first.read_bytes() == b"first"
