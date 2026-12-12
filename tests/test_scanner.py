@@ -1,6 +1,7 @@
 from pathlib import Path
 
-from renamerr.scanner import classify_file, scan_folder
+from renamerr.models import Kind
+from renamerr.scanner import classify_file, classify_kind, scan_folder, scan_tree
 
 
 def test_classifies_supported_media_case_insensitively() -> None:
@@ -34,9 +35,6 @@ def test_scan_does_not_modify_files(tmp_path: Path) -> None:
     assert source.exists()
     assert source.read_bytes() == before
 
-
-from renamerr.models import Kind
-from renamerr.scanner import classify_kind, scan_tree
 
 
 def test_scanner_records_filesystem_snapshot_fields(tmp_path: Path) -> None:
