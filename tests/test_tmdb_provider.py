@@ -77,6 +77,51 @@ def test_tmdb_tv_search_uses_first_air_date_year() -> None:
     assert results[0].media_type == "tv"
 
 
+def test_tmdb_episode_lookup_returns_exact_episode_details() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/3/tv/42/season/1/episode/4"
+        assert request.headers["Authorization"] == "Bearer token"
+        return httpx.Response(
+            200,
+            json={
+                "name": "The Spanish Prisoner",
+                "season_number": 1,
+                "episode_number": 4,
+                "air_date": "2026-04-12",
+                "overview": "The crew faces a difficult choice.",
+                "still_path": "/still.jpg",
+            },
+        )
+
+    with TMDbProvider("token", client=_client(handler)) as provider:
+        episode = provider.get_episode(42, 1, 4)
+
+    assert episode.name == "The Spanish Prisoner"
+    assert episode.air_date == "2026-04-12"
+    assert episode.still_path == "https://image.tmdb.org/t/p/w342/still.jpg"
+
+
+def test_tmdb_episode_lookup_reports_missing_episode() -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(404, json={"status_message": "Not found"})
+
+    with TMDbProvider("token", client=_client(handler)) as provider:
+        with pytest.raises(MetadataProviderError, match="does not list that season"):
+            provider.get_episode(42, 1, 99)
+
+
+def test_tmdb_episode_lookup_rejects_mismatched_response_numbers() -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={"name": "Wrong episode", "season_number": 2, "episode_number": 3},
+        )
+
+    with TMDbProvider("token", client=_client(handler)) as provider:
+        with pytest.raises(MetadataProviderError, match="unexpected episode details"):
+            provider.get_episode(42, 1, 3)
+
+
 def test_tmdb_authentication_error_is_explained() -> None:
     def handler(_: httpx.Request) -> httpx.Response:
         return httpx.Response(401, json={"status_message": "Invalid token"})
