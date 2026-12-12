@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-from typing import TypeAlias
 
 FIELD_RE = re.compile(r"^([A-Za-z][A-Za-z0-9]*)(?::(0[1-9][0-9]*))?$")
 FIELD_SETS = {
@@ -40,7 +39,7 @@ class Group:
     children: tuple[Node, ...]
 
 
-Node: TypeAlias = Literal | Field | Group
+type Node = Literal | Field | Group
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,7 +126,9 @@ def _field_value(field: Field, values: dict[str, object]) -> str:
         try:
             number = Decimal(str(value))
         except (InvalidOperation, ValueError):
-            raise TemplateError(f"Field '{field.name}' must be numeric for :{field.width} formatting.") from None
+            raise TemplateError(
+                f"Field '{field.name}' must be numeric for :{field.width} formatting."
+            ) from None
         if not number.is_finite() or number < 0:
             raise TemplateError(f"Field '{field.name}' must be a non-negative finite number.")
         if number == number.to_integral_value():
@@ -161,6 +162,8 @@ def _node_fields(nodes: tuple[Node, ...]) -> set[str]:
     return found
 
 
-def render_template(source: str, values: dict[str, object], template_type: str | None = None) -> str:
+def render_template(
+    source: str, values: dict[str, object], template_type: str | None = None
+) -> str:
     """Convenience wrapper for callers that do not need to retain the parsed tree."""
     return parse_template(source, template_type).render(values)
