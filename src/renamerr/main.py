@@ -623,7 +623,10 @@ class MainWindow(QMainWindow):
                     f"Filename date token: {parsed.date_token}; TMDb has no air date "
                     "to validate it against."
                 )
-                date_issue = "Date-like filename token remains unresolved; TMDb supplied no air date."
+                date_issue = (
+                    "Date-like filename token remains unresolved; "
+                    "TMDb supplied no air date."
+                )
         if date_issue:
             self._mark_episode_title_for_review(parsed, date_issue)
         numeric_check = (
