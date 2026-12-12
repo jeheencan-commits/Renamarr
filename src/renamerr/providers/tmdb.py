@@ -6,7 +6,13 @@ from typing import Any
 
 import httpx
 
-from renamerr.metadata import EpisodeDetails, MediaCandidate, SeasonDetails, rank_candidates
+from renamerr.metadata import (
+    EpisodeDetails,
+    MediaCandidate,
+    MovieDetails,
+    SeasonDetails,
+    rank_candidates,
+)
 
 
 class MetadataProviderError(RuntimeError):
@@ -104,6 +110,43 @@ class TMDbProvider:
                 )
             )
         return rank_candidates(title, year, candidates)
+
+    def get_movie(self, movie_id: int) -> MovieDetails:
+        """Fetch full details for a movie selected by the user."""
+        if movie_id <= 0:
+            raise ValueError("A valid movie ID is required.")
+        try:
+            response = self._client.get(
+                f"{self.BASE_URL}/movie/{movie_id}",
+                headers=self._headers,
+            )
+            response.raise_for_status()
+            payload: Any = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise MetadataProviderError(_friendly_error(exc)) from exc
+
+        if (
+            not isinstance(payload, dict)
+            or payload.get("id") != movie_id
+            or not isinstance(payload.get("title"), str)
+            or not payload["title"].strip()
+        ):
+            raise MetadataProviderError("TMDb returned unexpected movie details.")
+
+        poster = payload.get("poster_path")
+        return MovieDetails(
+            provider="TMDb",
+            movie_id=movie_id,
+            title=payload["title"].strip(),
+            release_date=_optional_string(payload.get("release_date")),
+            original_title=_optional_string(payload.get("original_title")),
+            overview=_optional_string(payload.get("overview")) or "",
+            poster_path=(
+                f"{self.IMAGE_BASE_URL}{poster}"
+                if isinstance(poster, str) and poster
+                else None
+            ),
+        )
 
     def get_seasons(self, series_id: int) -> list[SeasonDetails]:
         """List available seasons for a user-selected TV series."""
