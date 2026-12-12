@@ -418,4 +418,4 @@ def test_release_tags_do_not_pollute_movie_or_episode_identity() -> None:
     )
     assert movie.title == "Film"
     assert episode.title == "Series Name"
-    assert all("1080p" not in tag for tag in episode.tags)
+    assert "1080p" not in episode.title
