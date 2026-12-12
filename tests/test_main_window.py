@@ -226,7 +226,7 @@ def test_missing_tmdb_episode_title_is_reported_as_unresolved(
     assert "REVIEW REQUIRED" in messages[0]
 
 
-def test_matching_date_token_resolves_its_parser_review_warning(
+def test_matching_date_token_does_not_clear_missing_title_review(
     qtbot, monkeypatch, tmp_path: Path
 ) -> None:
     filename = "Signal.S02E13.160304.HDTV.H264.1080p.mkv"
@@ -242,8 +242,12 @@ def test_matching_date_token_resolves_its_parser_review_warning(
     assert window.table.item(0, 7).text() == "Review"
     window._show_episode_details(parsed, details)
 
-    assert window.table.item(0, 7).text() == "OK"
-    assert not window._parsed_by_row[0].needs_review
+    assert window.table.item(0, 7).text() == "Review"
+    assert window._parsed_by_row[0].needs_review
+    assert any(
+        warning.startswith("Filename episode title is missing")
+        for warning in window._parsed_by_row[0].warnings
+    )
     assert not any(
         warning.startswith("Date-like numeric token")
         for warning in window._parsed_by_row[0].warnings
@@ -273,28 +277,3 @@ def test_conflicting_date_token_keeps_file_in_review_state(
     )
 
 
-def test_matching_date_does_not_clear_episode_title_mismatch_review(
-    qtbot, monkeypatch, tmp_path: Path
-) -> None:
-    filename = "Signal.S02E13.160304.HDTV.H264.1080p.mkv"
-    (tmp_path / filename).write_bytes(b"episode")
-    window = MainWindow()
-    qtbot.addWidget(window)
-    window.folder_label.setText(str(tmp_path))
-    window.scan_selected_folder()
-    parsed = window._parsed_by_row[0]
-    details = EpisodeDetails("TMDb", 42, 2, 13, "Different Official Title", "2016-03-04")
-    monkeypatch.setattr(QMessageBox, "information", lambda *args: None)
-
-    window._show_episode_details(parsed, details)
-
-    assert window.table.item(0, 7).text() == "Review"
-    assert window._parsed_by_row[0].needs_review
-    assert any(
-        "differs from TMDb title" in warning
-        for warning in window._parsed_by_row[0].warnings
-    )
-    assert not any(
-        warning.startswith("Date-like numeric token")
-        for warning in window._parsed_by_row[0].warnings
-    )
