@@ -27,6 +27,20 @@ def _truncate_utf8(value: str, byte_limit: int) -> str:
     return "".join(result)
 
 
+def _normalize(value: str, style: NamingStyle) -> str:
+    for source, replacement in style.replacements.items():
+        value = value.replace(source, replacement)
+    value = unicodedata.normalize("NFC", value)
+    value = (
+        value.replace("‘", "\\u0027").replace("’", "\\u0027")
+        .replace("“", '"').replace("”", '"')
+        .replace("–", "-").replace("—", "-")
+        .replace("…", "...")
+    )
+    value = re.sub(r"\\s+", " ", value).strip(" .")
+    return "".join(char for char in value if char not in ILLEGAL)
+
+
 def sanitize_component(
     value: str,
     *,
@@ -91,4 +105,4 @@ def sanitize_component(
         value += "_"
     if len(value.encode("utf-8")) > max_bytes:
         raise ValueError("The sanitized filename exceeds the component byte limit.")
-    return value
+    return value    value = _normalize(str(value), style)\n
