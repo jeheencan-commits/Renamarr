@@ -98,9 +98,13 @@ def parse_filename(filename: str) -> ParsedFilename:
             len(remainder) == 3 or remainder[3] in " ._-"
         ):
             remainder = remainder[3:].lstrip(" ._-")
-        # A numeric token immediately after the marker is ambiguous, not an episode title.
-        numeric = re.match(r"(\\d{1,8})(?:[ ._-]|$)", remainder)
-        if numeric and DATE_TOKEN_RE.fullmatch(numeric.group(1)):
+        # A four-digit year is metadata; longer dates and stray numbers need review.
+        numeric = re.match(r"(\d{1,8})(?:[ ._-]|$)", remainder)
+        if numeric and len(numeric.group(1)) == 4 and 1900 <= int(numeric.group(1)) <= 2099:
+            if series_year is None:
+                series_year = int(numeric.group(1))
+            remainder = remainder[numeric.end():].lstrip(" ._-")
+        elif numeric and DATE_TOKEN_RE.fullmatch(numeric.group(1)):
             warnings.append("Date-like numeric token follows the episode number; interpretation needs review.")
             remainder = remainder[numeric.end():].lstrip(" ._-")
         elif numeric:
