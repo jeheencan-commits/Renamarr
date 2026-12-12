@@ -441,3 +441,16 @@ def test_planner_never_emits_duplicate_destinations(names: list[str]) -> None:
         plan = build_rename_plan(nodes, proposed)
         destinations = [str(operation.dst).casefold() for operation in plan.ops]
         assert len(destinations) == len(set(destinations))
+
+
+def test_executor_rmdir_is_reversible(tmp_path: Path) -> None:
+    folder = tmp_path / "empty-folder"
+    folder.mkdir()
+    journal = make_journal(tmp_path)
+    plan = Plan([PlanOp(1, "rmdir", folder, None, True, "g")])
+    result = Executor(journal).apply(plan)
+
+    assert result.state == "applied"
+    assert not folder.exists()
+    UndoService(journal).undo(result.batch_id)
+    assert folder.is_dir()
