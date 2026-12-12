@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
+
+from renamerr.models import Confidence
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,3 +123,20 @@ def rank_candidates(
         )
         for item in result.ranked
     ]
+
+
+@dataclass(frozen=True, slots=True)
+class EpisodeResolutionCandidate:
+    season_number: int
+    episodes: tuple[EpisodeDetails, ...]
+    season_year: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class EpisodeResolution:
+    source_path: Path | None
+    confidence: Confidence
+    candidates: tuple[EpisodeResolutionCandidate, ...]
+    selected: EpisodeResolutionCandidate | None
+    reasons: tuple[str, ...]
+    duplicate: bool = False
