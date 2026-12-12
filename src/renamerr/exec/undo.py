@@ -64,7 +64,9 @@ class UndoService:
     def __init__(self, journal: Journal | None = None) -> None:
         self.journal = journal or Journal()
 
-    def _newer_batch_touched_paths(self, batch_id: str, paths: set[str]) -> bool:
+    def _newer_batch_touched_paths(
+        self, batch_id: str, paths: set[str], directories: set[str]
+    ) -> bool:
         current = self.journal.get_batch(batch_id)
         if current is None:
             raise KeyError(batch_id)
@@ -82,7 +84,22 @@ class UndoService:
                     for value in (operation["src"], operation["dst"])
                     if value
                 }
+                newer_directories = {
+                    _key(value)
+                    for value in (operation["src"], operation["dst"])
+                    if value and bool(operation["is_dir"])
+                }
                 if paths & touched:
+                    return True
+                if any(
+                    Path(path).is_relative_to(Path(directory))
+                    for path in touched for directory in directories
+                ):
+                    return True
+                if any(
+                    Path(path).is_relative_to(Path(directory))
+                    for path in paths for directory in newer_directories
+                ):
                     return True
         return False
 
@@ -101,7 +118,12 @@ class UndoService:
             for value in (operation["src"], operation["dst"])
             if value
         }
-        if self._newer_batch_touched_paths(batch_id, paths):
+        directory_paths = {
+            _key(value)
+            for operation in completed if bool(operation["is_dir"])
+            for value in (operation["src"], operation["dst"]) if value
+        }
+        if self._newer_batch_touched_paths(batch_id, paths, directory_paths):
             raise UndoConflict("Undo the newer batch first.")
 
         final_destinations: set[str] = set()
