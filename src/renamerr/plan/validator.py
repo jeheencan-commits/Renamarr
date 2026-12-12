@@ -94,13 +94,19 @@ def validate_operation(
         parent = _nearest_existing(dst.parent)
         if parent is None or not parent.is_dir() or not os.access(parent, os.W_OK):
             findings.append(
-                _finding("E_NO_PERM", "error", dst.parent, "The destination folder is not writable.")
+                _finding(
+                    "E_NO_PERM", "error", dst.parent,
+                    "The destination folder is not writable.",
+                )
             )
         else:
             try:
                 if current.st_dev != parent.stat().st_dev:
                     findings.append(
-                        _finding("E_CROSS_DEVICE", "error", dst, "The operation crosses filesystems.")
+                        _finding(
+                            "E_CROSS_DEVICE", "error", dst,
+                            "The operation crosses filesystems.",
+                        )
                     )
             except OSError as exc:
                 findings.append(_finding("E_NO_PERM", "error", parent, str(exc)))
@@ -131,7 +137,10 @@ def validate_plan(
             key = _key(operation.dst)
             if key in destinations:
                 findings.append(
-                    _finding("E_DUP_DST", "error", operation.dst, "Two operations target the same path.")
+                    _finding(
+                        "E_DUP_DST", "error", operation.dst,
+                        "Two operations target the same path.",
+                    )
                 )
             else:
                 destinations[key] = operation
