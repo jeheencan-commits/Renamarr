@@ -11,8 +11,10 @@ FIELD_RE = re.compile(r"^([A-Za-z][A-Za-z0-9]*)(?::(0[1-9][0-9]*))?$")
 FIELD_SETS = {
     "movie": frozenset({"Title", "Year"}),
     "episode": frozenset(
-        {"Series", "FirstAirYear", "SS", "EE", "EE2", "EpisodeTitle", "AirDate"}
+        {"Series", "FirstAirYear", "SeasonYear", "SS", "EE", "EE2", "EpisodeTitle", "AirDate"}
     ),
+    "season": frozenset({"SS", "SeasonYear"}),
+    "series": frozenset({"Series", "FirstAirYear"}),
     "book": frozenset({"Author", "Series", "NN", "Title", "Subtitle", "Year"}),
     "part": frozenset({"NN", "Total"}),
 }
