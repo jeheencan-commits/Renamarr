@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import httpx
 import pytest
 
@@ -229,23 +232,8 @@ def test_tmdb_movie_lookup_rejects_wrong_movie_response() -> None:
 def test_tmdb_shared_signal_search_keeps_both_years_for_review() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         assert request.url.params["language"] == "en-US"
-        return httpx.Response(
-            200,
-            json={
-                "results": [
-                    {
-                        "id": 42,
-                        "name": "Signal",
-                        "first_air_date": "2016-01-22",
-                    },
-                    {
-                        "id": 43,
-                        "name": "Signal",
-                        "first_air_date": "2020-06-01",
-                    },
-                ]
-            },
-        )
+        fixture = Path(__file__).parent / "fixtures" / "tmdb" / "signal_search.json"
+        return httpx.Response(200, json=json.loads(fixture.read_text(encoding="utf-8")))
 
     with TMDbProvider(
         "token", client=_client(handler), rate_limiter=RateLimiter(0)
