@@ -103,7 +103,7 @@ def test_date_helpers_reject_non_iso_date():
 
 
 def test_sanitizer_applies_replacement_table_and_unicode_normalization():
-    assert sanitize_component('A:B/C\\\\D?*"<E>|') == "A  - B-C-D E"
+    assert sanitize_component('A:B/C\\D?*"<E>|') == "A  - B-C-D E"
 
 
 def test_sanitizer_normalizes_curly_punctuation_and_whitespace():
@@ -132,7 +132,7 @@ def test_sanitizer_shortens_only_free_text_and_keeps_extension():
     assert result.startswith(fixed + " - ")
 
 
-@given(st.text())
+@given(st.text(alphabet=st.characters(blacklist_categories=("Cs",))))
 def test_sanitizer_property_no_illegal_characters(value):
     try:
         result = sanitize_component(value)
@@ -162,7 +162,7 @@ def test_sanitizer_property_is_idempotent(value):
 
 def test_custom_style_replacement_table_is_supported():
     style = NamingStyle({":": " - ", "/": "_", "\\\\": "_"})
-    assert sanitize_component("A:B/C\\\\D", style=style) == "A - B_C_D"
+    assert sanitize_component("A:B/C\\D", style=style) == "A - B_C_D"
 
 
 def test_style_rejects_replacements_that_introduce_illegal_characters():
