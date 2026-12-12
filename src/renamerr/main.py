@@ -36,6 +36,13 @@ from renamerr.providers.tmdb import TMDbProvider
 from renamerr.scanner import MediaFile, scan_folder
 
 
+def _normalise_episode_title(value: str) -> str:
+    """Normalise punctuation and whitespace for episode-title comparison."""
+    return " ".join(
+        "".join(char.lower() if char.isalnum() else " " for char in value).split()
+    )
+
+
 class SearchSignals(QObject):
     """Signals emitted by a background metadata search."""
 
@@ -562,10 +569,9 @@ class MainWindow(QMainWindow):
             )
             title_issue = "TMDb episode title is unavailable; comparison is unresolved."
         else:
-            normalise = lambda value: " ".join(
-                "".join(char.lower() if char.isalnum() else " " for char in value).split()
-            )
-            if normalise(filename_title) == normalise(metadata_title):
+            if _normalise_episode_title(filename_title) == _normalise_episode_title(
+                metadata_title
+            ):
                 title_comparison = "The detected episode title matches TMDb."
                 title_issue = ""
             else:
