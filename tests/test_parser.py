@@ -6,7 +6,7 @@ def test_movie_title_and_year_are_extracted() -> None:
     assert parsed.media_type == "movie"
     assert parsed.title == "Austin Powers - The Spy Who Shagged Me"
     assert parsed.year == 1999
-    assert parsed.needs_review  # The supplied example visibly ends with an ellipsis.
+    assert not parsed.needs_review
 
 
 def test_movie_release_tags_do_not_enter_title() -> None:
@@ -24,7 +24,7 @@ def test_standard_dotted_tv_filename() -> None:
     assert parsed.season == 1
     assert parsed.episode == 3
     assert parsed.episode_title == "Strangers on a Train"
-    assert not parsed.needs_review
+    assert parsed.needs_review  # The supplied example visibly ends with an ellipsis.
 
 
 def test_seasonless_episode_is_flagged_not_assigned_season_one() -> None:
