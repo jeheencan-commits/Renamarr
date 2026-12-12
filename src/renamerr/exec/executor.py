@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -25,19 +26,21 @@ class ApplyResult:
     cancelled: bool = False
 
 
-def _apply_operation(operation: PlanOp) -> None:
+def _apply_operation(operation: PlanOp) -> dict[str, object]:
     if operation.op in {"rename", "move"}:
         if operation.src is None or operation.dst is None:
             raise ValueError("A rename operation requires both source and destination paths.")
         rename_noreplace(operation.src, operation.dst)
+        return {}
     elif operation.op == "mkdir":
         if operation.dst is None:
             raise ValueError("A mkdir operation requires a destination.")
-        mkdir_one(operation.dst)
+        return {"created": mkdir_one(operation.dst)}
     elif operation.op == "rmdir":
         if operation.src is None:
             raise ValueError("An rmdir operation requires a source folder.")
         rmdir_empty(operation.src)
+        return {}
     else:
         raise ValueError(f"Unsupported filesystem operation: {operation.op}")
 
@@ -95,10 +98,12 @@ class Executor:
                 )
             findings.extend(quick_findings)
             try:
-                _apply_operation(operation)
+                operation_result = _apply_operation(operation)
                 if after_action_hook is not None:
                     after_action_hook(operation)
-                self.journal.mark_operation(batch_id, operation.seq, "done")
+                self.journal.mark_operation(
+                    batch_id, operation.seq, "done", operation_result
+                )
                 completed += 1
                 if progress is not None:
                     progress(completed, total, operation)
@@ -142,8 +147,11 @@ class Executor:
                         self.journal.mark_operation(batch_id, int(operation["seq"]), "failed")
                         failed = True
                 elif op == "mkdir":
-                    if dst is not None and dst.is_dir() and not dst.is_symlink():
-                        self.journal.mark_operation(batch_id, int(operation["seq"]), "done")
+                    if dst is not None and os.path.lexists(dst):
+                        # The process may have created it, or it may have pre-existed.
+                        # Without a committed result record, fail closed rather than guess.
+                        self.journal.mark_operation(batch_id, int(operation["seq"]), "failed")
+                        failed = True
                     else:
                         pending += 1
                 elif op == "rmdir":
