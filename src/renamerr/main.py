@@ -165,11 +165,6 @@ class MainWindow(QMainWindow):
             review,
         ]
 
-    def closeEvent(self, event: object) -> None:
-        """No file operations are pending in this read-only milestone."""
-        super().closeEvent(event)  # type: ignore[arg-type]
-
-
 def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("Renamerr")
