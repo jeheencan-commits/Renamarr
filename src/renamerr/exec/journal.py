@@ -83,7 +83,8 @@ class Journal:
     ) -> None:
         with self.database.connection() as connection:
             cursor = connection.execute(
-                "UPDATE ops SET state = ?, result = COALESCE(?, result) WHERE batch_id = ? AND seq = ?",
+                "UPDATE ops SET state = ?, result = COALESCE(?, result) "
+                "WHERE batch_id = ? AND seq = ?",
                 (state, json.dumps(result) if result is not None else None, batch_id, seq),
             )
             if cursor.rowcount != 1:
