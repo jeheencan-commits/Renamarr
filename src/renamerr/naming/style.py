@@ -4,6 +4,22 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+DEFAULT_TEMPLATES: dict[str, str] = {
+    "movie_folder": "{Title} ({Year})",
+    "movie_file": "{Title} ({Year})",
+    "series_folder": "{Series} ({FirstAirYear})",
+    "season_folder": "Season {SS:02}< ({SeasonYear})>",
+    "episode_file": "{Series} - S{SS:02}E{EE:02} - {EpisodeTitle}",
+    "multi_episode_file": "{Series} - S{SS:02}E{EE:02}-E{EE2:02} - {EpisodeTitle}",
+    "author_folder": "{Author}",
+    "book_series_folder": "{Series}",
+    "book_folder": "<{Series} - Book {NN:02} - >{Title}",
+    "book_file": "<{Series} - Book {NN:02} - >{Title}",
+    "chapter_file": "Part {NN:02}",
+    "standalone_book_folder": "{Title}",
+    "standalone_book_file": "{Title}",
+}
+
 DEFAULT_REPLACEMENTS: dict[str, str] = {
     ":": "  - ",
     "/": "-",
