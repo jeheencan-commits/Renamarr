@@ -79,7 +79,6 @@ class Database:
                 );
                 CREATE INDEX IF NOT EXISTS idx_ops_paths ON ops(src, dst);
                 CREATE INDEX IF NOT EXISTS idx_batches_created ON batches(created_at);
-                PRAGMA user_version = 1;
                 """
             )
             columns = {
