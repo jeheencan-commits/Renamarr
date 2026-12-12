@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import unicodedata
 from pathlib import Path
 
@@ -75,10 +76,12 @@ class UndoService:
                 if src is not None and (src.exists() or src.is_symlink()):
                     problems.append(f"Cannot undo: original path is occupied: {src}")
             elif op == "mkdir":
-                if dst is None or not dst.is_dir():
-                    problems.append(f"Cannot undo: created folder is missing: {dst}")
-                elif any(dst.iterdir()):
-                    problems.append(f"Cannot undo: created folder is not empty: {dst}")
+                result = json.loads(str(operation.get("result") or "{}"))
+                if result.get("created", True):
+                    if dst is None or not dst.is_dir() or dst.is_symlink():
+                        problems.append(f"Cannot undo: created folder is missing: {dst}")
+                    elif any(dst.iterdir()):
+                        problems.append(f"Cannot undo: created folder is not empty: {dst}")
             elif op == "rmdir":
                 if src is None or src.exists() or src.is_symlink():
                     problems.append(f"Cannot undo: removed folder path is occupied: {src}")
@@ -96,8 +99,10 @@ class UndoService:
                     assert src is not None and dst is not None
                     rename_noreplace(dst, src)
                 elif op == "mkdir":
-                    assert dst is not None
-                    rmdir_empty(dst)
+                    result = json.loads(str(operation.get("result") or "{}"))
+                    if result.get("created", True):
+                        assert dst is not None
+                        rmdir_empty(dst)
                 elif op == "rmdir":
                     assert src is not None
                     mkdir_one(src)
