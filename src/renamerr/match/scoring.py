@@ -58,13 +58,13 @@ def score_candidate(
         difference = abs(parsed_year - candidate.year)
         if difference == 0:
             year_component = 0.2
-            reasons.append("Year matches.")
+            reasons.append("Year matches")
         elif difference == 1:
             year_component = 0.1
-            reasons.append("Year differs by one.")
+            reasons.append("Year differs by one")
         else:
             year_component = -0.3
-            reasons.append(f"Year differs by {difference}.")
+            reasons.append(f"Year differs by {difference}")
 
     score = max(0.0, min(1.0, 0.8 * similarity + year_component))
     return ScoredCandidate(candidate, round(score, 4), tuple(reasons))
