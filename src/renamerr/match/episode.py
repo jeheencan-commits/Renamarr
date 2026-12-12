@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
-from collections.abc import Iterable
 
 from renamerr.metadata import (
     EpisodeDetails,
@@ -13,7 +13,7 @@ from renamerr.metadata import (
     EpisodeResolutionCandidate,
     SeasonInfo,
 )
-from renamerr.models import Confidence, Kind, ParsedName
+from renamerr.models import Confidence, ParsedName
 
 
 def _episode_numbers(parsed: ParsedName) -> list[int]:
