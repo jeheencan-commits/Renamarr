@@ -85,9 +85,19 @@ def test_tmdb_season_lookup_returns_sorted_unique_seasons() -> None:
             200,
             json={
                 "seasons": [
-                    {"season_number": 2, "name": "Season 2", "air_date": "2017-03-11", "episode_count": 16},
+                    {
+                        "season_number": 2,
+                        "name": "Season 2",
+                        "air_date": "2017-03-11",
+                        "episode_count": 16,
+                    },
                     {"season_number": 0, "name": "Specials", "episode_count": 1},
-                    {"season_number": 1, "name": "Season 1", "air_date": "2016-01-22", "episode_count": 16},
+                    {
+                        "season_number": 1,
+                        "name": "Season 1",
+                        "air_date": "2016-01-22",
+                        "episode_count": 16,
+                    },
                     {"season_number": 1, "name": "Duplicate", "episode_count": 99},
                 ]
             },
