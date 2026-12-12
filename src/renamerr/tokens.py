@@ -91,10 +91,14 @@ def parse_date_candidates(value: str) -> list[date]:
     try:
         if re.fullmatch(r"\d{6}", token):
             readings = (
-                date(_two_digit_year(token[:2]), int(token[2:4]), int(token[4:6])),
-                date(_two_digit_year(token[4:6]), int(token[2:4]), int(token[:2])),
+                (_two_digit_year(token[:2]), int(token[2:4]), int(token[4:6])),
+                (_two_digit_year(token[4:6]), int(token[2:4]), int(token[:2])),
             )
-            for candidate in readings:
+            for year, month, day in readings:
+                try:
+                    candidate = date(year, month, day)
+                except ValueError:
+                    continue
                 if candidate not in candidates:
                     candidates.append(candidate)
         elif re.fullmatch(r"\d{8}", token):
