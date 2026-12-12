@@ -20,9 +20,9 @@ def test_scan_folder_finds_media_recursively(tmp_path: Path) -> None:
 
     found = scan_folder(tmp_path)
 
-    assert [item.path.name for item in found] == ["Part 01.m4b", "Film.mkv"]
-    assert [item.kind for item in found] == ["Audio", "Video"]
-    assert [item.size_bytes for item in found] == [5, 5]
+    assert [item.path.name for item in found] == ["Part 01.m4b", "Film.mkv", "readme.txt"]
+    assert [item.kind for item in found] == ["Audio", "Video", "Other"]
+    assert [item.size_bytes for item in found] == [5, 5, 11]
 
 
 def test_scan_does_not_modify_files(tmp_path: Path) -> None:
@@ -84,6 +84,7 @@ def test_scanner_attaches_matching_subtitle_sidecars(tmp_path: Path) -> None:
         ("Film (2024).en.forced.srt", "Subtitle"),
         ("Film (2024).forced.srt", "Subtitle"),
         ("Film (2024).mkv", "Video"),
+        ("Unrelated.en.srt", "Other"),
     ]
 
 
