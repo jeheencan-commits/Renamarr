@@ -482,7 +482,7 @@ class MainWindow(QMainWindow):
             )
 
         for issue in issues:
-            self._mark_episode_title_for_review(parsed, issue)
+            self._mark_file_for_review(parsed, issue)
 
         title_result = (
             "The detected movie title matches TMDb."
@@ -707,7 +707,7 @@ class MainWindow(QMainWindow):
                     f"'{metadata_title}'."
                 )
         if title_issue:
-            self._mark_episode_title_for_review(parsed, title_issue)
+            self._mark_file_for_review(parsed, title_issue)
         air_date = details.air_date or "Not supplied"
         date_check = ""
         date_issue = ""
@@ -751,7 +751,7 @@ class MainWindow(QMainWindow):
                     "TMDb supplied no air date."
                 )
         if date_issue:
-            self._mark_episode_title_for_review(parsed, date_issue)
+            self._mark_file_for_review(parsed, date_issue)
         numeric_check = (
             f"Unresolved numeric suffix: .{parsed.numeric_suffix}. "
             "Renamerr has not assigned it a meaning."
@@ -777,7 +777,7 @@ class MainWindow(QMainWindow):
             "Review only; no files changed."
         )
 
-    def _mark_episode_title_for_review(
+    def _mark_file_for_review(
         self, parsed: ParsedFilename, warning: str
     ) -> None:
         """Keep episode-title uncertainty visible in the corresponding file row."""
