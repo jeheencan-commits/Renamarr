@@ -20,7 +20,7 @@ class Correction:
 
 
 def correction_key(title: str, year: int | None) -> str:
-    return f"{normalize_title(title)}|{year if year is not None else ''}"
+    return f"{normalize_title(title, year)}|{year if year is not None else ''}"
 
 
 class CorrectionStore:
