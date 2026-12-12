@@ -1,7 +1,10 @@
+import errno
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from hypothesis import given
@@ -327,3 +330,116 @@ def test_executor_stops_on_source_disappearing_mid_batch(tmp_path: Path) -> None
 
     UndoService(journal).undo(result.batch_id)
     assert first.read_bytes() == b"first"
+
+
+def test_executor_handles_case_only_rename_with_staging(tmp_path: Path) -> None:
+    source = tmp_path / "Film.mkv"
+    destination = tmp_path / "film.mkv"
+    source.write_bytes(b"film")
+    node = file_node(source)
+    plan = build_rename_plan([node], {source: destination.name})
+    journal = make_journal(tmp_path)
+    result = Executor(journal).apply(plan, snapshots={source: node})
+
+    assert result.state == "applied"
+    assert destination.read_bytes() == b"film"
+    UndoService(journal).undo(result.batch_id)
+    assert source.read_bytes() == b"film"
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux renameat2 test")
+def test_destination_created_after_validation_is_never_overwritten(
+    tmp_path: Path, monkeypatch
+) -> None:
+    import renamerr.exec.executor as executor_module
+
+    source = tmp_path / "source.bin"
+    destination = tmp_path / "destination.bin"
+    source.write_bytes(b"source")
+    node = file_node(source)
+    plan = build_rename_plan([node], {source: destination.name})
+    journal = make_journal(tmp_path)
+    safe_rename = rename_noreplace
+
+    def race_create_destination(src: Path, dst: Path) -> None:
+        dst.write_bytes(b"arrived after validation")
+        safe_rename(src, dst)
+
+    monkeypatch.setattr(executor_module, "rename_noreplace", race_create_destination)
+    result = Executor(journal).apply(plan, snapshots={source: node})
+
+    assert result.state == "partial"
+    assert source.read_bytes() == b"source"
+    assert destination.read_bytes() == b"arrived after validation"
+
+
+def test_fsops_refuses_cross_device_rename_before_mutating(
+    tmp_path: Path, monkeypatch
+) -> None:
+    source = tmp_path / "source.bin"
+    destination = tmp_path / "destination.bin"
+    source.write_bytes(b"source")
+    real_stat = Path.stat
+
+    def fake_stat(path: Path, *args, **kwargs):
+        result = real_stat(path, *args, **kwargs)
+        if path == source:
+            return SimpleNamespace(st_dev=result.st_dev + 1)
+        if path == tmp_path:
+            return SimpleNamespace(st_dev=result.st_dev)
+        return result
+
+    monkeypatch.setattr(Path, "stat", fake_stat)
+    with pytest.raises(OSError) as error:
+        rename_noreplace(source, destination)
+    assert error.value.errno == errno.EXDEV
+    assert source.read_bytes() == b"source"
+    assert not destination.exists()
+
+
+def test_validator_reports_read_only_destination_folder(tmp_path: Path) -> None:
+    from renamerr.plan.validator import validate_plan
+
+    folder = tmp_path / "read-only"
+    folder.mkdir()
+    source = folder / "source.bin"
+    source.write_bytes(b"source")
+    node = file_node(source)
+    plan = build_rename_plan([node], {source: "target.bin"})
+    folder.chmod(0o555)
+    try:
+        if os.access(folder, os.W_OK):
+            pytest.skip("The test process can write despite read-only mode bits.")
+        findings = validate_plan(plan, {source: node})
+        assert any(item.code == "E_NO_PERM" for item in findings)
+    finally:
+        folder.chmod(0o755)
+
+
+@given(
+    st.lists(
+        st.text(
+            alphabet="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+            min_size=1,
+            max_size=8,
+        ),
+        min_size=1,
+        max_size=8,
+        unique_by=str.casefold,
+    )
+)
+def test_planner_never_emits_duplicate_destinations(
+    tmp_path: Path, names: list[str]
+) -> None:
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        nodes = []
+        proposed = {}
+        for index, name in enumerate(names):
+            source = root / f"source-{index}.bin"
+            source.write_bytes(b"x")
+            nodes.append(file_node(source))
+            proposed[source] = f"{name}.bin"
+        plan = build_rename_plan(nodes, proposed)
+        destinations = [str(operation.dst).casefold() for operation in plan.ops]
+        assert len(destinations) == len(set(destinations))
