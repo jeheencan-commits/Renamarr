@@ -49,6 +49,9 @@ class Template:
     def render(self, values: dict[str, object]) -> str:
         return _render_nodes(self.nodes, values)
 
+    def fields(self) -> set[str]:
+        return _node_fields(self.nodes)
+
 
 def _parse_nodes(source: str, index: int = 0, nested: bool = False) -> tuple[tuple[Node, ...], int]:
     nodes: list[Node] = []
@@ -154,13 +157,6 @@ def _node_fields(nodes: tuple[Node, ...]) -> set[str]:
         elif isinstance(node, Group):
             found.update(_node_fields(node.children))
     return found
-
-
-def _template_fields(self: Template) -> set[str]:
-    return _node_fields(self.nodes)
-
-
-Template.fields = _template_fields  # type: ignore[attr-defined]
 
 
 def render_template(source: str, values: dict[str, object], template_type: str | None = None) -> str:
