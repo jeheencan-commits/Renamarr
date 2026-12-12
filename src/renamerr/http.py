@@ -7,14 +7,14 @@ import json
 import threading
 import time
 from collections.abc import Callable, Mapping
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any, Protocol
 
 import httpx
 
 from renamerr import __version__
-from renamerr.cache import CacheRecord, SQLiteCache
+from renamerr.cache import CacheRecord
 
 
 class ProviderError(RuntimeError):
@@ -121,7 +121,7 @@ def _retry_after(value: str | None) -> float | None:
         try:
             retry_at = parsedate_to_datetime(value)
             if retry_at.tzinfo is None:
-                retry_at = retry_at.replace(tzinfo=timezone.utc)
+                retry_at = retry_at.replace(tzinfo=UTC)
             return max(0.0, (retry_at - datetime.now(timezone.utc)).total_seconds())
         except (TypeError, ValueError, OverflowError):
             return None
