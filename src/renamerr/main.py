@@ -21,23 +21,24 @@ from PySide6.QtWidgets import (
 )
 
 from renamerr import __version__
+from renamerr.parser import ParsedFilename, parse_filename
 from renamerr.scanner import MediaFile, scan_folder
 
 
 class MainWindow(QMainWindow):
-    """Main window for the first read-only milestone."""
+    """Main window for read-only scanning and filename interpretation."""
 
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle(f"Renamerr {__version__}")
-        self.resize(980, 620)
+        self.resize(1280, 680)
         self._files: list[MediaFile] = []
 
         central = QWidget(self)
         layout = QVBoxLayout(central)
         intro = QLabel(
-            "Choose a media folder to inspect its contents. "
-            "This first version is read-only: it will not rename or move anything."
+            "Choose a media folder to inspect its contents and review Renamerr's "
+            "filename guesses. This version is read-only: it will not rename or move anything."
         )
         intro.setWordWrap(True)
         layout.addWidget(intro)
@@ -55,15 +56,37 @@ class MainWindow(QMainWindow):
         controls.addWidget(self.scan_button)
         layout.addLayout(controls)
 
-        self.table = QTableWidget(0, 3)
-        self.table.setHorizontalHeaderLabels(["Type", "File name", "Size"])
+        self.table = QTableWidget(0, 8)
+        self.table.setHorizontalHeaderLabels(
+            [
+                "File type",
+                "File name",
+                "Detected type",
+                "Proposed title",
+                "Year",
+                "Season / episode",
+                "Episode title",
+                "Review",
+            ]
+        )
         self.table.setAlternatingRowColors(True)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
-        self.table.horizontalHeader().setStretchLastSection(False)
-        self.table.horizontalHeader().setSectionResizeMode(1, self.table.horizontalHeader().ResizeMode.Stretch)
-        self.table.setColumnWidth(0, 90)
-        self.table.setColumnWidth(2, 120)
+        self.table.horizontalHeader().setStretchLastSection(True)
+        self.table.horizontalHeader().setSectionResizeMode(
+            1, self.table.horizontalHeader().ResizeMode.Stretch
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            3, self.table.horizontalHeader().ResizeMode.Stretch
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            6, self.table.horizontalHeader().ResizeMode.Stretch
+        )
+        self.table.setColumnWidth(0, 85)
+        self.table.setColumnWidth(2, 105)
+        self.table.setColumnWidth(4, 65)
+        self.table.setColumnWidth(5, 120)
+        self.table.setColumnWidth(7, 80)
         layout.addWidget(self.table, 1)
 
         self.status_label = QLabel("Ready")
@@ -86,22 +109,65 @@ class MainWindow(QMainWindow):
             return
 
         self.table.setRowCount(len(self._files))
+        review_count = 0
         for row, media in enumerate(self._files):
-            self.table.setItem(row, 0, QTableWidgetItem(media.kind))
-            self.table.setItem(row, 1, QTableWidgetItem(str(media.path.relative_to(folder))))
-            size_item = QTableWidgetItem(self._format_size(media.size_bytes))
-            size_item.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            self.table.setItem(row, 2, size_item)
-        self.status_label.setText(f"Found {len(self._files)} supported media file(s). No files changed.")
+            parsed = parse_filename(media.path.name) if media.kind == "Video" else None
+            values = self._row_values(media, parsed, folder)
+            for column, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                if column == 7 and parsed is not None:
+                    if parsed.needs_review:
+                        item.setToolTip("\n".join(parsed.warnings))
+                    else:
+                        item.setToolTip("No parser warnings.")
+                if column == 1:
+                    item.setToolTip(str(media.path))
+                if column in (4, 5):
+                    item.setTextAlignment(
+                        Qt.AlignmentFlag.AlignCenter | Qt.AlignmentFlag.AlignVCenter
+                    )
+                self.table.setItem(row, column, item)
+            if parsed is not None and parsed.needs_review:
+                review_count += 1
+
+        self.status_label.setText(
+            f"Found {len(self._files)} supported media file(s). "
+            f"{review_count} video filename(s) need review. No files changed."
+        )
 
     @staticmethod
-    def _format_size(size: int) -> str:
-        value = float(size)
-        for unit in ("B", "KB", "MB", "GB", "TB"):
-            if value < 1024 or unit == "TB":
-                return f"{value:.1f} {unit}"
-            value /= 1024
-        return f"{size} B"
+    def _row_values(
+        media: MediaFile, parsed: ParsedFilename | None, folder: Path
+    ) -> list[str]:
+        if parsed is None:
+            detected_type = title = year = season_episode = episode_title = review = "—"
+        else:
+            detected_type = parsed.media_type.upper()
+            title = parsed.title or "—"
+            year = str(parsed.year) if parsed.year is not None else "—"
+            if parsed.season is None:
+                season_episode = f"E{parsed.episode:02d}" if parsed.episode is not None else "—"
+            else:
+                season_episode = f"S{parsed.season:02d}E{parsed.episode:02d}"
+                if parsed.episode_end is not None:
+                    season_episode += f"-E{parsed.episode_end:02d}"
+            episode_title = parsed.episode_title or "—"
+            review = "Review" if parsed.needs_review else "OK"
+
+        return [
+            media.kind,
+            str(media.path.relative_to(folder)),
+            detected_type,
+            title,
+            year,
+            season_episode,
+            episode_title,
+            review,
+        ]
+
+    def closeEvent(self, event: object) -> None:
+        """No file operations are pending in this read-only milestone."""
+        super().closeEvent(event)  # type: ignore[arg-type]
 
 
 def main() -> int:
