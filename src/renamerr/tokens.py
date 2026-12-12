@@ -42,6 +42,10 @@ RELEASE_RE = re.compile(
     r")(?:$|[ ._-])"
 )
 BRACKET_PREFIX_RE = re.compile(r"^\[(?P<group>[^\]]+)\]\s*(?P<rest>.+)$")
+BRACKET_RELEASE_RE = re.compile(
+    r"\[(?:2160p|1080p|720p|576p|480p|4k|8k|x26[45]|h\.26[45]|hevc|av1|hdr10?\+?|10bit|8bit)\]",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,12 +63,16 @@ def normalise_title(value: str) -> str:
     """Convert common filename separators to spaces without losing Unicode or hyphens."""
     value = value.replace(".", " ").replace("_", " ")
     value = re.sub(r"\s+", " ", value)
-    return value.strip(" \t\r\n._-")
+    return value.strip(" \t\r\n._-()[]")
 
 
 def find_release_start(value: str) -> int | None:
-    match = RELEASE_RE.search(value)
-    return match.start() if match else None
+    matches = [
+        match.start()
+        for pattern in (RELEASE_RE, BRACKET_RELEASE_RE)
+        if (match := pattern.search(value)) is not None
+    ]
+    return min(matches) if matches else None
 
 
 def parse_date_token(value: str) -> date | None:
@@ -89,7 +97,7 @@ def is_date_token(value: str) -> bool:
 
 
 def _remove_sidecar_qualifiers(stem: str) -> str:
-    return SIDECAR_QUALIFIER_RE.sub("", stem).rstrip(" ._-") 
+    return SIDECAR_QUALIFIER_RE.sub("", stem).rstrip(" ._-")
 
 
 def tokenize_filename(filename: str) -> FilenameTokens:
