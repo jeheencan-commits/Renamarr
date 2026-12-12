@@ -49,7 +49,7 @@ def _expand_safe_renames(
 
     operations: list[PlanOp] = []
     seq = start_seq
-    for node, destination, temporary, group_id in staged:
+    for node, _, temporary, group_id in staged:
         operations.append(
             PlanOp(
                 seq, "rename", node.path, temporary, node.is_dir, group_id,
