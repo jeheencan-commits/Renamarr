@@ -39,7 +39,7 @@ def rank_candidates(
             SequenceMatcher(None, query, title).ratio(),
             SequenceMatcher(None, query, original).ratio() if original else 0.0,
         )
-        score = round(similarity * 80)
+        score = round(similarity * 90)
         if similarity >= 0.98:
             reasons.append("Title is an exact or near-exact match")
         elif similarity >= 0.75:
@@ -50,10 +50,10 @@ def rank_candidates(
         if query_year is not None and candidate.year is not None:
             difference = abs(query_year - candidate.year)
             if difference == 0:
-                score += 20
+                score += 10
                 reasons.append("Year matches")
             elif difference == 1:
-                score += 8
+                score += 4
                 reasons.append("Year differs by one")
             else:
                 reasons.append(f"Year differs by {difference}")
