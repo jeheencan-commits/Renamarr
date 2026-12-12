@@ -36,7 +36,6 @@ def test_scan_does_not_modify_files(tmp_path: Path) -> None:
     assert source.read_bytes() == before
 
 
-
 def test_scanner_records_filesystem_snapshot_fields(tmp_path: Path) -> None:
     source = tmp_path / "Film.mkv"
     source.write_bytes(b"video")
