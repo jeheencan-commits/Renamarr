@@ -50,6 +50,15 @@ class ParsedName:
     isbn: str | None = None
     tags: list[str] = field(default_factory=list)
     flags: set[str] = field(default_factory=set)
+    episode_title: str | None = None
+    date_token: str | None = None
+    numeric_suffix: str | None = None
+    original: str = ""
+    warnings: list[str] = field(default_factory=list)
+
+    @property
+    def needs_review(self) -> bool:
+        return bool(self.flags or self.warnings)
 
 
 @dataclass(slots=True)
