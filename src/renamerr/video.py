@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-from datetime import date
 
 from renamerr.models import Kind, ParsedName
 from renamerr.tokens import (
@@ -62,9 +61,7 @@ def _remove_terminal_end(remainder: str) -> tuple[str, bool]:
     return remainder, False
 
 
-def _consume_episode_suffix(
-    remainder: str, parsed: ParsedName
-) -> tuple[str, int | None]:
+def _consume_episode_suffix(remainder: str, parsed: ParsedName) -> str:
     remainder = remainder.strip(" ._-")
     remainder, was_end = _remove_terminal_end(remainder)
     if was_end:
@@ -95,7 +92,7 @@ def _consume_episode_suffix(
             parsed.warnings.append(
                 f"Unresolved numeric suffix: .{token}. Renamerr has not assigned it a meaning."
             )
-    return remainder, None
+    return remainder
 
 
 def _parse_anime_absolute(
@@ -129,8 +126,9 @@ def _parse_anime_absolute(
         episode_title=episode_title or None,
         original=original,
     )
-    if not episode_title and not truncated:
+    if not episode_title:
         parsed.flags.add("episode_title_missing")
+        parsed.warnings.append("Filename episode title is missing.")
     _add_truncation(parsed, truncated)
     return parsed
 
@@ -195,13 +193,14 @@ def _parse_episode(
             parsed.flags.add("multi_episode")
 
     remainder = stem[marker.end() :]
-    remainder, _ = _consume_episode_suffix(remainder, parsed)
+    remainder = _consume_episode_suffix(remainder, parsed)
     release_start = find_release_start(remainder)
     title_text = remainder[:release_start] if release_start is not None else remainder
     episode_title = normalise_title(title_text)
     parsed.episode_title = episode_title or None
-    if parsed.episode_title is None and truncated:
+    if parsed.episode_title is None:
         parsed.flags.add("episode_title_missing")
+        parsed.warnings.append("Filename episode title is missing.")
     _add_truncation(parsed, truncated)
     return parsed
 
