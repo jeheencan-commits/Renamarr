@@ -229,7 +229,9 @@ def test_executor_round_trips_a_two_file_swap(tmp_path: Path) -> None:
     journal = make_journal(tmp_path)
     result = Executor(journal).apply(plan, snapshots=snapshots)
 
-    assert result.state == "applied"
+    assert result.state == "applied", [
+        (item.code, str(item.path), item.message) for item in result.findings
+    ]
     assert alpha.read_bytes() == b"beta"
     assert beta.read_bytes() == b"alpha"
     UndoService(journal).undo(result.batch_id)
