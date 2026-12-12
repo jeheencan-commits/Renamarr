@@ -1,9 +1,9 @@
 """Provider-neutral metadata candidates and conservative title matching."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from difflib import SequenceMatcher
-import re
 
 
 @dataclass(frozen=True, slots=True)
