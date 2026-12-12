@@ -383,9 +383,9 @@ def test_fsops_refuses_cross_device_rename_before_mutating(
     def fake_stat(path: Path, *args, **kwargs):
         result = real_stat(path, *args, **kwargs)
         if path == source:
-            return SimpleNamespace(st_dev=result.st_dev + 1)
-        if path == tmp_path:
-            return SimpleNamespace(st_dev=result.st_dev)
+            values = list(result)
+            values[2] = result.st_dev + 1
+            return os.stat_result(values)
         return result
 
     monkeypatch.setattr(Path, "stat", fake_stat)
