@@ -79,21 +79,37 @@ def find_release_start(value: str) -> int | None:
     return min(matches) if matches else None
 
 
-def parse_date_token(value: str) -> date | None:
-    """Parse a date-shaped token as a candidate; metadata must still verify it."""
+def _two_digit_year(value: str) -> int:
+    year = int(value)
+    return year + 2000 if year <= 69 else year + 1900
+
+
+def parse_date_candidates(value: str) -> list[date]:
+    """Return plausible date readings without choosing one from filename evidence."""
     token = value.strip()
+    candidates: list[date] = []
     try:
         if re.fullmatch(r"\d{6}", token):
-            year = int(token[:2])
-            year += 2000 if year <= 69 else 1900
-            return date(year, int(token[2:4]), int(token[4:6]))
-        if re.fullmatch(r"\d{8}", token):
-            return date(int(token[:4]), int(token[4:6]), int(token[6:8]))
-        if re.fullmatch(r"\d{4}[.-]\d{2}[.-]\d{2}", token):
-            return date.fromisoformat(token.replace(".", "-"))
+            readings = (
+                date(_two_digit_year(token[:2]), int(token[2:4]), int(token[4:6])),
+                date(_two_digit_year(token[4:6]), int(token[2:4]), int(token[:2])),
+            )
+            for candidate in readings:
+                if candidate not in candidates:
+                    candidates.append(candidate)
+        elif re.fullmatch(r"\d{8}", token):
+            candidates.append(date(int(token[:4]), int(token[4:6]), int(token[6:8])))
+        elif re.fullmatch(r"\d{4}[.-]\d{2}[.-]\d{2}", token):
+            candidates.append(date.fromisoformat(token.replace(".", "-")))
     except ValueError:
-        return None
-    return None
+        return []
+    return candidates
+
+
+def parse_date_token(value: str) -> date | None:
+    """Return the first date interpretation for legacy display; never confirm it."""
+    candidates = parse_date_candidates(value)
+    return candidates[0] if candidates else None
 
 
 def is_date_token(value: str) -> bool:
