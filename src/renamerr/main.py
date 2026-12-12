@@ -655,12 +655,13 @@ class MainWindow(QMainWindow):
         self, parsed: ParsedFilename, warning: str
     ) -> None:
         """Keep episode-title uncertainty visible in the corresponding file row."""
-        warnings = parsed.warnings
-        if warning not in warnings:
-            warnings += (warning,)
-        updated = replace(parsed, needs_review=True, warnings=warnings)
         for row, media in enumerate(self._files):
             if media.path.name == parsed.original:
+                current = self._parsed_by_row.get(row, parsed)
+                warnings = current.warnings
+                if warning not in warnings:
+                    warnings += (warning,)
+                updated = replace(current, needs_review=True, warnings=warnings)
                 self._parsed_by_row[row] = updated
                 review_item = self.table.item(row, 7)
                 if review_item is not None:
@@ -672,17 +673,18 @@ class MainWindow(QMainWindow):
         self, parsed: ParsedFilename, warning_prefix: str
     ) -> None:
         """Remove a parser warning only after metadata has resolved it."""
-        updated = replace(
-            parsed,
-            warnings=tuple(
-                warning
-                for warning in parsed.warnings
-                if not warning.startswith(warning_prefix)
-            ),
-        )
-        updated = replace(updated, needs_review=bool(updated.warnings))
         for row, media in enumerate(self._files):
             if media.path.name == parsed.original:
+                current = self._parsed_by_row.get(row, parsed)
+                updated = replace(
+                    current,
+                    warnings=tuple(
+                        warning
+                        for warning in current.warnings
+                        if not warning.startswith(warning_prefix)
+                    ),
+                )
+                updated = replace(updated, needs_review=bool(updated.warnings))
                 self._parsed_by_row[row] = updated
                 review_item = self.table.item(row, 7)
                 if review_item is not None:
