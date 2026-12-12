@@ -91,16 +91,19 @@ def parse_filename(filename: str) -> ParsedFilename:
             warnings.append("Season is missing; resolve the series and season from metadata.")
         if truncated:
             warnings.append("Filename is visibly truncated; remaining details are incomplete.")
-        # A numeric token immediately after the episode marker is not assumed to be a title.
-        numeric = re.match(r"(\d{1,8})(?:[ ._-]|$)", remainder)
-        if numeric and DATE_TOKEN_RE.fullmatch(numeric.group(1)):
-            warnings.append("Date-like numeric token follows the episode number; interpretation needs review.")
-        elif re.match(r"\d+(?:[ ._-]|$)", remainder):
-            warnings.append("Unexpected numeric token follows the episode number; interpretation needs review.")
+        # END is a marker only immediately after the episode number.
         if remainder.casefold().startswith("end") and (
             len(remainder) == 3 or remainder[3] in " ._-"
         ):
             remainder = remainder[3:].lstrip(" ._-")
+        # A numeric token immediately after the marker is ambiguous, not an episode title.
+        numeric = re.match(r"(\\d{1,8})(?:[ ._-]|$)", remainder)
+        if numeric and DATE_TOKEN_RE.fullmatch(numeric.group(1)):
+            warnings.append("Date-like numeric token follows the episode number; interpretation needs review.")
+            remainder = remainder[numeric.end():].lstrip(" ._-")
+        elif numeric:
+            warnings.append("Unexpected numeric token follows the episode number; interpretation needs review.")
+            remainder = remainder[numeric.end():].lstrip(" ._-")
         release_at = _release_start(remainder)
         episode_title = _clean_title(remainder[:release_at]) or None
         if truncated:
