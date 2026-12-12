@@ -22,6 +22,17 @@ class MediaCandidate:
 
 
 @dataclass(frozen=True, slots=True)
+class MovieDetails:
+    provider: str
+    movie_id: int
+    title: str
+    release_date: str | None = None
+    original_title: str | None = None
+    overview: str = ""
+    poster_path: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class SeasonDetails:
     season_number: int
     name: str
