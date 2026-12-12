@@ -366,8 +366,10 @@ class MainWindow(QMainWindow):
 
         worker = TMDbSearchWorker(token, parsed)
         self._search_worker = worker
+        media_path = self._files[row].path
         worker.signals.results.connect(
-            lambda candidates, item=parsed: self._show_candidates(item, candidates)
+            lambda candidates, item=parsed, source=media_path:
+                self._show_candidates(item, candidates, source)
         )
         worker.signals.error.connect(self._show_search_error)
         worker.signals.finished.connect(self._search_finished)
@@ -376,7 +378,10 @@ class MainWindow(QMainWindow):
         QThreadPool.globalInstance().start(worker)
 
     def _show_candidates(
-        self, parsed: ParsedFilename, candidates: list[MediaCandidate]
+        self,
+        parsed: ParsedFilename,
+        candidates: list[MediaCandidate],
+        media_path: Path,
     ) -> None:
         if not candidates:
             self.status_label.setText("TMDb found no candidates. No files changed.")
@@ -385,16 +390,13 @@ class MainWindow(QMainWindow):
         dialog = CandidateDialog(candidates, self)
         if dialog.exec() == QDialog.DialogCode.Accepted and dialog.selected_candidate is not None:
             selected = dialog.selected_candidate
-            rows = self.table.selectionModel().selectedRows()
-            if rows:
-                media = self._files[rows[0].row()]
-                self._selected_matches[media.path] = selected
+            self._selected_matches[media_path] = selected
             self.status_label.setText(
                 f"Selected TMDb match: {selected.title} ({selected.year or 'year unknown'}). "
                 "This is a review choice only; no files changed."
             )
             if selected.media_type == "tv":
-                self._verify_selected_episode(parsed, selected)
+                self._verify_selected_episode(parsed, selected, media_path)
         else:
             self.status_label.setText(
                 f"TMDb returned {len(candidates)} candidate(s). "
@@ -402,7 +404,7 @@ class MainWindow(QMainWindow):
             )
 
     def _verify_selected_episode(
-        self, parsed: ParsedFilename, candidate: MediaCandidate
+        self, parsed: ParsedFilename, candidate: MediaCandidate, media_path: Path
     ) -> None:
         if parsed.episode is None or parsed.episode_end is not None:
             self.status_label.setText(
@@ -417,18 +419,22 @@ class MainWindow(QMainWindow):
             )
             return
         if parsed.season is None:
-            self._load_seasons(token, candidate, parsed)
+            self._load_seasons(token, candidate, parsed, media_path)
             return
         self._start_episode_verification(token, candidate, parsed, parsed.season)
 
     def _load_seasons(
-        self, token: str, candidate: MediaCandidate, parsed: ParsedFilename
+        self,
+        token: str,
+        candidate: MediaCandidate,
+        parsed: ParsedFilename,
+        media_path: Path,
     ) -> None:
         worker = TMDbSeasonsWorker(token, candidate)
         self._season_worker = worker
         worker.signals.results.connect(
-            lambda seasons, source=parsed, match=candidate, access=token:
-                self._choose_season(source, match, access, seasons)
+            lambda seasons, source=parsed, match=candidate, access=token, path=media_path:
+                self._choose_season(source, match, access, seasons, path)
         )
         worker.signals.error.connect(self._show_episode_error)
         worker.signals.finished.connect(self._season_finished)
@@ -443,6 +449,7 @@ class MainWindow(QMainWindow):
         candidate: MediaCandidate,
         token: str,
         seasons: list[SeasonDetails],
+        media_path: Path,
     ) -> None:
         if not seasons:
             self.status_label.setText(
@@ -490,9 +497,11 @@ class MainWindow(QMainWindow):
             ),
         )
         resolved = replace(resolved, needs_review=bool(resolved.warnings))
-        rows = self.table.selectionModel().selectedRows()
-        if rows:
-            row = rows[0].row()
+        row = next(
+            (index for index, media in enumerate(self._files) if media.path == media_path),
+            None,
+        )
+        if row is not None and row < self.table.rowCount():
             self._parsed_by_row[row] = resolved
             season_text = f"S{season_number:02d}E{resolved.episode:02d}"
             if resolved.episode_end is not None:
