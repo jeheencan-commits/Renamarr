@@ -34,7 +34,7 @@ def _expand_safe_renames(
     if not requests:
         return []
     source_keys = {_path_key(node.path) for node, _, _ in requests}
-    staged: list[tuple[FileNode, Path, str]] = []
+    staged: list[tuple[FileNode, Path, Path, str]] = []
     normal: list[tuple[FileNode, Path, str]] = []
     for node, destination, group_id in requests:
         if _path_key(destination) in source_keys or (
@@ -43,29 +43,27 @@ def _expand_safe_renames(
             temporary = node.path.with_name(f".renamerr_tmp_{uuid4().hex}")
             while os.path.lexists(temporary):
                 temporary = node.path.with_name(f".renamerr_tmp_{uuid4().hex}")
-            staged.append((node, temporary, group_id))
+            staged.append((node, destination, temporary, group_id))
         else:
             normal.append((node, destination, group_id))
 
     operations: list[PlanOp] = []
-    staged_sources: dict[Path, Path] = {}
     seq = start_seq
-    for node, temporary, group_id in staged:
+    for node, destination, temporary, group_id in staged:
         operations.append(
             PlanOp(
                 seq, "rename", node.path, temporary, node.is_dir, group_id,
                 reasons=["Temporary staging prevents a rename collision."],
             )
         )
-        staged_sources[node.path] = temporary
         seq += 1
     for node, destination, group_id in normal:
         operations.append(PlanOp(seq, "rename", node.path, destination, node.is_dir, group_id))
         seq += 1
-    for node, destination, group_id in staged:
+    for node, destination, temporary, group_id in staged:
         operations.append(
             PlanOp(
-                seq, "rename", staged_sources[node.path], destination, node.is_dir, group_id,
+                seq, "rename", temporary, destination, node.is_dir, group_id,
                 reasons=["Complete the staged rename."],
             )
         )
