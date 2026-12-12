@@ -1,0 +1,136 @@
+"""TMDb search adapter. It only searches and returns candidates; it never selects one."""
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+
+import httpx
+
+from renamerr.metadata import MediaCandidate, rank_candidates
+
+
+class MetadataProviderError(RuntimeError):
+    """A provider request failed or returned an unusable response."""
+
+
+class TMDbProvider:
+    BASE_URL = "https://api.themoviedb.org/3"
+    IMAGE_BASE_URL = "https://image.tmdb.org/t/p/w342"
+
+    def __init__(
+        self,
+        access_token: str,
+        *,
+        client: httpx.Client | None = None,
+        timeout: float = 12.0,
+    ) -> None:
+        if not access_token.strip():
+            raise ValueError("A TMDb API Read Access Token is required.")
+        self._client = client or httpx.Client(timeout=timeout)
+        self._owns_client = client is None
+        self._headers = {
+            "Authorization": f"Bearer {access_token.strip()}",
+            "accept": "application/json",
+        }
+
+    def close(self) -> None:
+        if self._owns_client:
+            self._client.close()
+
+    def __enter__(self) -> TMDbProvider:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def search(
+        self, media_type: str, title: str, year: int | None = None
+    ) -> list[MediaCandidate]:
+        """Search TMDb for movie or TV candidates and rank them for human review."""
+        if media_type not in {"movie", "tv"}:
+            raise ValueError("TMDb search supports only 'movie' or 'tv'.")
+        if not title.strip():
+            raise ValueError("A non-empty title is required.")
+
+        params: dict[str, str | int | bool] = {
+            "query": title.strip(),
+            "include_adult": "false",
+        }
+        if year is not None:
+            params["year" if media_type == "movie" else "first_air_date_year"] = year
+
+        try:
+            response = self._client.get(
+                f"{self.BASE_URL}/search/{media_type}",
+                params=params,
+                headers=self._headers,
+            )
+            response.raise_for_status()
+            payload: Any = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise MetadataProviderError(_friendly_error(exc)) from exc
+
+        if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+            raise MetadataProviderError("TMDb returned an unexpected search response.")
+
+        candidates: list[MediaCandidate] = []
+        for item in payload["results"]:
+            if not isinstance(item, dict) or not isinstance(item.get("id"), int):
+                continue
+            title_field = "title" if media_type == "movie" else "name"
+            original_field = "original_title" if media_type == "movie" else "original_name"
+            date_field = "release_date" if media_type == "movie" else "first_air_date"
+            candidate_title = item.get(title_field)
+            if not isinstance(candidate_title, str) or not candidate_title.strip():
+                continue
+            raw_date = item.get(date_field)
+            candidate_year = _year_from_date(raw_date)
+            poster = item.get("poster_path")
+            candidates.append(
+                MediaCandidate(
+                    provider="TMDb",
+                    provider_id=item["id"],
+                    media_type=media_type,
+                    title=candidate_title,
+                    year=candidate_year,
+                    original_title=_optional_string(item.get(original_field)),
+                    overview=_optional_string(item.get("overview")) or "",
+                    original_language=_optional_string(item.get("original_language")),
+                    poster_path=(
+                        f"{self.IMAGE_BASE_URL}{poster}"
+                        if isinstance(poster, str) and poster
+                        else None
+                    ),
+                )
+            )
+        return rank_candidates(title, year, candidates)
+
+
+def _year_from_date(value: object) -> int | None:
+    if not isinstance(value, str) or len(value) < 4:
+        return None
+    try:
+        return date.fromisoformat(value[:10]).year
+    except ValueError:
+        return None
+
+
+def _optional_string(value: object) -> str | None:
+    return value if isinstance(value, str) and value else None
+
+
+def _friendly_error(exc: Exception) -> str:
+    if isinstance(exc, httpx.TimeoutException):
+        return "TMDb did not respond in time. Check your connection and try again."
+    if isinstance(exc, httpx.HTTPStatusError):
+        status = exc.response.status_code
+        if status in {401, 403}:
+            return "TMDb rejected the access token. Check the token in Renamerr settings."
+        if status == 429:
+            return "TMDb rate limit reached. Wait briefly before searching again."
+        if status >= 500:
+            return "TMDb is temporarily unavailable. Try again later."
+        return f"TMDb request failed (HTTP {status})."
+    if isinstance(exc, httpx.RequestError):
+        return "Could not connect to TMDb. Check your internet connection."
+    return "TMDb returned data Renamerr could not read."
