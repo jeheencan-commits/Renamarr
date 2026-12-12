@@ -70,6 +70,7 @@ class Database:
                     state TEXT NOT NULL,
                     group_id TEXT NOT NULL DEFAULT '',
                     reasons TEXT NOT NULL DEFAULT '[]',
+                    result TEXT NOT NULL DEFAULT '{}',
                     PRIMARY KEY (batch_id, seq)
                 );
                 CREATE TABLE IF NOT EXISTS authors (
