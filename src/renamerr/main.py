@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
 
 from renamerr import __version__
 from renamerr.credentials import get_tmdb_token, save_tmdb_token
-from renamerr.metadata import MediaCandidate
+from renamerr.metadata import EpisodeDetails, MediaCandidate
 from renamerr.parser import ParsedFilename, parse_filename
 from renamerr.providers.tmdb import TMDbProvider
 from renamerr.scanner import MediaFile, scan_folder
@@ -58,6 +58,33 @@ class TMDbSearchWorker(QRunnable):
                     self.parsed.media_type, self.parsed.title, self.parsed.year
                 )
             self.signals.results.emit(candidates)
+        except Exception as exc:
+            self.signals.error.emit(str(exc))
+        finally:
+            self.signals.finished.emit()
+
+
+class TMDbEpisodeWorker(QRunnable):
+    """Fetch an exact episode in the background after the series is selected."""
+
+    def __init__(
+        self, token: str, candidate: MediaCandidate, parsed: ParsedFilename
+    ) -> None:
+        super().__init__()
+        self.token = token
+        self.candidate = candidate
+        self.parsed = parsed
+        self.signals = SearchSignals()
+
+    def run(self) -> None:
+        try:
+            with TMDbProvider(self.token) as provider:
+                details = provider.get_episode(
+                    int(self.candidate.provider_id),
+                    int(self.parsed.season),
+                    int(self.parsed.episode),
+                )
+            self.signals.results.emit(details)
         except Exception as exc:
             self.signals.error.emit(str(exc))
         finally:
@@ -140,7 +167,7 @@ class MainWindow(QMainWindow):
         self._parsed_by_row: dict[int, ParsedFilename] = {}
         self._selected_matches: dict[Path, MediaCandidate] = {}
         self._tmdb_token: str | None = None
-        self._search_worker: TMDbSearchWorker | None = None
+        self._search_worker: TMDbSearchWorker | None = None\n        self._episode_worker: TMDbEpisodeWorker | None = None
 
         settings_menu = self.menuBar().addMenu("Settings")
         token_action = QAction("TMDb access token…", self)
@@ -343,11 +370,89 @@ class MainWindow(QMainWindow):
                 f"Selected TMDb match: {selected.title} ({selected.year or 'year unknown'}). "
                 "This is a review choice only; no files changed."
             )
+            if selected.media_type == "tv":
+                self._verify_selected_episode(parsed, selected)
         else:
             self.status_label.setText(
                 f"TMDb returned {len(candidates)} candidate(s). "
                 "No match selected; no files changed."
             )
+
+    def _verify_selected_episode(
+        self, parsed: ParsedFilename, candidate: MediaCandidate
+    ) -> None:
+        if parsed.season is None:
+            self.status_label.setText(
+                "Series selected, but the filename has no season number. "
+                "Episode verification is paused; no season was assumed."
+            )
+            QMessageBox.information(
+                self,
+                "Season needs review",
+                "This filename uses an episode number without a season. "
+                "Renamerr will not assume Season 1. Resolve the season before "
+                "checking the episode against TMDb.",
+            )
+            return
+        if parsed.episode is None or parsed.episode_end is not None:
+            self.status_label.setText(
+                "Series selected. Episode verification needs a single, "
+                "unambiguous episode number; no files changed."
+            )
+            return
+        token = self._tmdb_token or get_tmdb_token()
+        if not token:
+            self.status_label.setText(
+                "Series selected, but the TMDb token is unavailable for episode verification."
+            )
+            return
+        worker = TMDbEpisodeWorker(token, candidate, parsed)
+        self._episode_worker = worker
+        worker.signals.results.connect(
+            lambda details, source=parsed: self._show_episode_details(source, details)
+        )
+        worker.signals.error.connect(self._show_episode_error)
+        worker.signals.finished.connect(self._episode_finished)
+        self.status_label.setText(
+            f"Checking {candidate.title} S{parsed.season:02d}E{parsed.episode:02d} on TMDb…"
+        )
+        QThreadPool.globalInstance().start(worker)
+
+    def _show_episode_details(
+        self, parsed: ParsedFilename, details: EpisodeDetails
+    ) -> None:
+        parsed_title = parsed.episode_title or "No episode title detected"
+        title_comparison = (
+            "The detected title matches TMDb."
+            if parsed.episode_title
+            and parsed.episode_title.casefold() == details.name.casefold()
+            else "Compare the detected title with the official TMDb title."
+        )
+        air_date = details.air_date or "Not supplied"
+        overview = details.overview or "No episode overview supplied."
+        QMessageBox.information(
+            self,
+            "Episode found on TMDb",
+            f"TMDb confirms S{details.season_number:02d}E{details.episode_number:02d}.\n\n"
+            f"Detected filename title: {parsed_title}\n"
+            f"TMDb episode title: {details.name}\n"
+            f"Air date: {air_date}\n\n{title_comparison}\n\n"
+            f"{overview}\n\nNo files were changed.",
+        )
+        self.status_label.setText(
+            f"TMDb confirms {details.name} "
+            f"(S{details.season_number:02d}E{details.episode_number:02d}). "
+            "Review only; no files changed."
+        )
+
+    def _show_episode_error(self, message: str) -> None:
+        self.status_label.setText(
+            "Series selected, but TMDb could not verify the episode. No files changed."
+        )
+        QMessageBox.warning(self, "Episode verification", message)
+
+    def _episode_finished(self) -> None:
+        self._episode_worker = None
 
     def _show_search_error(self, message: str) -> None:
         self.status_label.setText("TMDb search failed. No files changed.")
