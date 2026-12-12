@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal
@@ -28,7 +29,7 @@ from PySide6.QtWidgets import (
 
 from renamerr import __version__
 from renamerr.credentials import get_tmdb_token, save_tmdb_token
-from renamerr.metadata import EpisodeDetails, MediaCandidate
+from renamerr.metadata import EpisodeDetails, MediaCandidate, SeasonDetails
 from renamerr.parser import ParsedFilename, parse_filename
 from renamerr.providers.tmdb import TMDbProvider
 from renamerr.scanner import MediaFile, scan_folder
@@ -58,6 +59,26 @@ class TMDbSearchWorker(QRunnable):
                     self.parsed.media_type, self.parsed.title, self.parsed.year
                 )
             self.signals.results.emit(candidates)
+        except Exception as exc:
+            self.signals.error.emit(str(exc))
+        finally:
+            self.signals.finished.emit()
+
+
+class TMDbSeasonsWorker(QRunnable):
+    """Load available seasons after the user has selected a TV series."""
+
+    def __init__(self, token: str, candidate: MediaCandidate) -> None:
+        super().__init__()
+        self.token = token
+        self.candidate = candidate
+        self.signals = SearchSignals()
+
+    def run(self) -> None:
+        try:
+            with TMDbProvider(self.token) as provider:
+                seasons = provider.get_seasons(int(self.candidate.provider_id))
+            self.signals.results.emit(seasons)
         except Exception as exc:
             self.signals.error.emit(str(exc))
         finally:
@@ -169,6 +190,7 @@ class MainWindow(QMainWindow):
         self._tmdb_token: str | None = None
         self._search_worker: TMDbSearchWorker | None = None
         self._episode_worker: TMDbEpisodeWorker | None = None
+        self._season_worker: TMDbSeasonsWorker | None = None
 
         settings_menu = self.menuBar().addMenu("Settings")
         token_action = QAction("TMDb access token…", self)
@@ -382,19 +404,6 @@ class MainWindow(QMainWindow):
     def _verify_selected_episode(
         self, parsed: ParsedFilename, candidate: MediaCandidate
     ) -> None:
-        if parsed.season is None:
-            self.status_label.setText(
-                "Series selected, but the filename has no season number. "
-                "Episode verification is paused; no season was assumed."
-            )
-            QMessageBox.information(
-                self,
-                "Season needs review",
-                "This filename uses an episode number without a season. "
-                "Renamerr will not assume Season 1. Resolve the season before "
-                "checking the episode against TMDb.",
-            )
-            return
         if parsed.episode is None or parsed.episode_end is not None:
             self.status_label.setText(
                 "Series selected. Episode verification needs a single, "
@@ -407,17 +416,122 @@ class MainWindow(QMainWindow):
                 "Series selected, but the TMDb token is unavailable for episode verification."
             )
             return
-        worker = TMDbEpisodeWorker(token, candidate, parsed)
+        if parsed.season is None:
+            self._load_seasons(token, candidate, parsed)
+            return
+        self._start_episode_verification(token, candidate, parsed, parsed.season)
+
+    def _load_seasons(
+        self, token: str, candidate: MediaCandidate, parsed: ParsedFilename
+    ) -> None:
+        worker = TMDbSeasonsWorker(token, candidate)
+        self._season_worker = worker
+        worker.signals.results.connect(
+            lambda seasons, source=parsed, match=candidate, access=token:
+                self._choose_season(source, match, access, seasons)
+        )
+        worker.signals.error.connect(self._show_episode_error)
+        worker.signals.finished.connect(self._season_finished)
+        self.status_label.setText(
+            f"Loading available seasons for {candidate.title} from TMDb…"
+        )
+        QThreadPool.globalInstance().start(worker)
+
+    def _choose_season(
+        self,
+        parsed: ParsedFilename,
+        candidate: MediaCandidate,
+        token: str,
+        seasons: list[SeasonDetails],
+    ) -> None:
+        if not seasons:
+            self.status_label.setText(
+                "No seasons were returned by TMDb. No season was assumed; no files changed."
+            )
+            QMessageBox.information(
+                self, "No seasons found", "TMDb did not return any seasons for this series."
+            )
+            return
+
+        labels: list[str] = []
+        by_label: dict[str, SeasonDetails] = {}
+        for season in seasons:
+            year = season.air_date[:4] if season.air_date else "year unknown"
+            label = (
+                f"Season {season.season_number:02d} — {season.name} "
+                f"({year}; {season.episode_count} episodes)"
+            )
+            labels.append(label)
+            by_label[label] = season
+
+        selected_label, accepted = QInputDialog.getItem(
+            self,
+            "Resolve missing season",
+            f"{candidate.title}: this filename has episode E{parsed.episode:02d} "
+            "but no season number. Select the correct season; Renamerr will not "
+            "guess one.",
+            labels,
+            0,
+            False,
+        )
+        if not accepted or selected_label not in by_label:
+            self.status_label.setText(
+                "Season not resolved. Episode verification was cancelled; no files changed."
+            )
+            return
+
+        season_number = by_label[selected_label].season_number
+        resolved = replace(
+            parsed,
+            season=season_number,
+            warnings=tuple(
+                warning for warning in parsed.warnings
+                if not warning.startswith("Season is missing")
+            ),
+        )
+        resolved = replace(resolved, needs_review=bool(resolved.warnings))
+        rows = self.table.selectionModel().selectedRows()
+        if rows:
+            row = rows[0].row()
+            self._parsed_by_row[row] = resolved
+            season_text = f"S{season_number:02d}E{resolved.episode:02d}"
+            if resolved.episode_end is not None:
+                season_text += f"-E{resolved.episode_end:02d}"
+            self.table.item(row, 5).setText(season_text)
+            self.table.item(row, 7).setText("Review" if resolved.needs_review else "OK")
+            self.table.item(row, 7).setToolTip(
+                "\n".join(resolved.warnings) if resolved.warnings else
+                "Season selected by the user; episode identity still requires review."
+            )
+
+        self.status_label.setText(
+            f"Season {season_number:02d} selected for {candidate.title}. "
+            "Checking the episode; no files changed."
+        )
+        self._start_episode_verification(token, candidate, resolved, season_number)
+
+    def _start_episode_verification(
+        self,
+        token: str,
+        candidate: MediaCandidate,
+        parsed: ParsedFilename,
+        season_number: int,
+    ) -> None:
+        resolved = replace(parsed, season=season_number)
+        worker = TMDbEpisodeWorker(token, candidate, resolved)
         self._episode_worker = worker
         worker.signals.results.connect(
-            lambda details, source=parsed: self._show_episode_details(source, details)
+            lambda details, source=resolved: self._show_episode_details(source, details)
         )
         worker.signals.error.connect(self._show_episode_error)
         worker.signals.finished.connect(self._episode_finished)
         self.status_label.setText(
-            f"Checking {candidate.title} S{parsed.season:02d}E{parsed.episode:02d} on TMDb…"
+            f"Checking {candidate.title} S{season_number:02d}E{resolved.episode:02d} on TMDb…"
         )
         QThreadPool.globalInstance().start(worker)
+
+    def _season_finished(self) -> None:
+        self._season_worker = None
 
     def _show_episode_details(
         self, parsed: ParsedFilename, details: EpisodeDetails
