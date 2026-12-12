@@ -41,7 +41,7 @@ class ShowDetails:
     title: str
     first_air_date: str | None = None
     status: str | None = None
-    seasons: tuple["SeasonDetails", ...] = ()
+    seasons: tuple[SeasonDetails, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,7 +60,7 @@ class SeasonInfo:
     name: str
     air_date: str | None
     episode_count: int
-    episodes: tuple["EpisodeDetails", ...] = ()
+    episodes: tuple[EpisodeDetails, ...] = ()
 
     @property
     def season_year(self) -> int | None:
@@ -90,7 +90,7 @@ class EpisodeGroup:
     group_id: str
     name: str
     order: int
-    episodes: tuple["EpisodeDetails", ...] = ()
+    episodes: tuple[EpisodeDetails, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
