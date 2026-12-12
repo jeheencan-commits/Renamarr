@@ -17,7 +17,10 @@ def _path_key(path: Path) -> str:
 
 
 def _ordered(nodes: Sequence[FileNode]) -> list[FileNode]:
-    files = sorted((node for node in nodes if not node.is_dir), key=lambda n: str(n.path).casefold())
+    files = sorted(
+        (node for node in nodes if not node.is_dir),
+        key=lambda node: str(node.path).casefold(),
+    )
     directories = sorted(
         (node for node in nodes if node.is_dir),
         key=lambda n: (-len(n.path.parts), str(n.path).casefold()),
