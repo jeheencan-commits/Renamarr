@@ -1,0 +1,106 @@
+import httpx
+import pytest
+
+from renamerr.metadata import MediaCandidate, rank_candidates
+from renamerr.providers.tmdb import MetadataProviderError, TMDbProvider
+
+
+def _client(handler) -> httpx.Client:
+    return httpx.Client(transport=httpx.MockTransport(handler))
+
+
+def test_tmdb_movie_search_returns_ranked_candidates_without_auto_selecting() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/3/search/movie"
+        assert request.url.params["query"] == "Snowpiercer"
+        assert request.url.params["year"] == "2013"
+        assert request.headers["Authorization"] == "Bearer test-token"
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {
+                        "id": 99,
+                        "title": "Snowpiercer",
+                        "original_title": "Snowpiercer",
+                        "release_date": "2013-08-01",
+                        "overview": "A train travels through a frozen world.",
+                        "original_language": "en",
+                        "poster_path": "/poster.jpg",
+                    },
+                    {
+                        "id": 100,
+                        "title": "Snowpiercer: The Series",
+                        "original_title": "Snowpiercer",
+                        "release_date": "2020-01-01",
+                    },
+                ]
+            },
+        )
+
+    client = _client(handler)
+    with TMDbProvider("test-token", client=client) as provider:
+        results = provider.search("movie", "Snowpiercer", 2013)
+
+    assert len(results) == 2
+    assert results[0].provider_id == 99
+    assert results[0].year == 2013
+    assert results[0].match_score == 100
+    assert "Year matches" in results[0].match_reasons
+    assert results[0].poster_path == "https://image.tmdb.org/t/p/w342/poster.jpg"
+    assert all(item.provider == "TMDb" for item in results)
+
+
+def test_tmdb_tv_search_uses_first_air_date_year() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/3/search/tv"
+        assert request.url.params["first_air_date_year"] == "2016"
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {
+                        "id": 42,
+                        "name": "Signal",
+                        "original_name": "Signal",
+                        "first_air_date": "2016-01-22",
+                    }
+                ]
+            },
+        )
+
+    with TMDbProvider("token", client=_client(handler)) as provider:
+        results = provider.search("tv", "Signal", 2016)
+
+    assert results[0].title == "Signal"
+    assert results[0].year == 2016
+    assert results[0].media_type == "tv"
+
+
+def test_tmdb_authentication_error_is_explained() -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, json={"status_message": "Invalid token"})
+
+    with TMDbProvider("bad-token", client=_client(handler)) as provider:
+        with pytest.raises(MetadataProviderError, match="rejected the access token"):
+            provider.search("movie", "Alfie", 1966)
+
+
+def test_provider_rejects_unsupported_media_type_and_blank_title() -> None:
+    with TMDbProvider("token", client=_client(lambda _: httpx.Response(200, json={}))) as provider:
+        with pytest.raises(ValueError, match="only 'movie' or 'tv'"):
+            provider.search("book", "Some book")
+        with pytest.raises(ValueError, match="non-empty title"):
+            provider.search("movie", "  ")
+
+
+def test_candidate_ranking_uses_title_and_year_as_evidence() -> None:
+    candidates = [
+        MediaCandidate("TMDb", 1, "movie", "Alfie", 1966),
+        MediaCandidate("TMDb", 2, "movie", "Alfie", 2004),
+        MediaCandidate("TMDb", 3, "movie", "Alfred", 1966),
+    ]
+    ranked = rank_candidates("Alfie", 1966, candidates)
+    assert [candidate.provider_id for candidate in ranked] == [1, 2, 3]
+    assert ranked[0].match_score == 100
+    assert "Year differs by 38" in ranked[1].match_reasons
