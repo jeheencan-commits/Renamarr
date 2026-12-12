@@ -20,7 +20,7 @@ def test_scan_folder_finds_media_recursively(tmp_path: Path) -> None:
     found = scan_folder(tmp_path)
 
     assert [item.path.name for item in found] == ["Part 01.m4b", "Film.mkv"]
-    assert [item.kind for item in found] == ["Video", "Audio"]
+    assert [item.kind for item in found] == ["Audio", "Video"]
     assert [item.size_bytes for item in found] == [5, 5]
 
 
