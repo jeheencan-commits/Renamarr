@@ -5,8 +5,7 @@ from hypothesis import given, strategies as st
 
 from renamerr.naming.dates import display_date, parse_date, store_date
 from renamerr.naming.sanitize import sanitize_component
-from renamerr.naming.style import DEFAULT_TEMPLATES
-from renamerr.naming.style import NamingStyle
+from renamerr.naming.style import DEFAULT_TEMPLATES, NamingStyle
 from renamerr.naming.template import TemplateError, parse_template, render_template
 
 
