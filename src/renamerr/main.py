@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
 
 from renamerr import __version__
 from renamerr.credentials import get_tmdb_token, save_tmdb_token
-from renamerr.metadata import EpisodeDetails, MediaCandidate, SeasonDetails
+from renamerr.metadata import EpisodeDetails, MediaCandidate, MovieDetails, SeasonDetails
 from renamerr.parser import ParsedFilename, parse_filename
 from renamerr.providers.tmdb import TMDbProvider
 from renamerr.scanner import MediaFile, scan_folder
@@ -67,6 +67,26 @@ class TMDbSearchWorker(QRunnable):
                     self.parsed.media_type, self.parsed.title, self.parsed.year
                 )
             self.signals.results.emit(candidates)
+        except Exception as exc:
+            self.signals.error.emit(str(exc))
+        finally:
+            self.signals.finished.emit()
+
+
+class TMDbMovieWorker(QRunnable):
+    """Fetch full details for a user-selected movie in the background."""
+
+    def __init__(self, token: str, candidate: MediaCandidate) -> None:
+        super().__init__()
+        self.token = token
+        self.candidate = candidate
+        self.signals = SearchSignals()
+
+    def run(self) -> None:
+        try:
+            with TMDbProvider(self.token) as provider:
+                details = provider.get_movie(int(self.candidate.provider_id))
+            self.signals.results.emit(details)
         except Exception as exc:
             self.signals.error.emit(str(exc))
         finally:
@@ -199,6 +219,7 @@ class MainWindow(QMainWindow):
         self._search_worker: TMDbSearchWorker | None = None
         self._episode_worker: TMDbEpisodeWorker | None = None
         self._season_worker: TMDbSeasonsWorker | None = None
+        self._movie_worker: TMDbMovieWorker | None = None
 
         settings_menu = self.menuBar().addMenu("Settings")
         token_action = QAction("TMDb access token…", self)
@@ -350,6 +371,7 @@ class MainWindow(QMainWindow):
             and parsed.media_type in {"movie", "tv"}
             and bool(parsed.title.strip())
             and self._search_worker is None
+            and self._movie_worker is None
         )
         self.search_button.setEnabled(enabled)
 
@@ -405,11 +427,112 @@ class MainWindow(QMainWindow):
             )
             if selected.media_type == "tv":
                 self._verify_selected_episode(parsed, selected, media_path)
+            elif selected.media_type == "movie":
+                self._verify_selected_movie(parsed, selected)
         else:
             self.status_label.setText(
                 f"TMDb returned {len(candidates)} candidate(s). "
                 "No match selected; no files changed."
             )
+
+    def _verify_selected_movie(
+        self, parsed: ParsedFilename, candidate: MediaCandidate
+    ) -> None:
+        token = self._tmdb_token or get_tmdb_token()
+        if not token:
+            self.status_label.setText(
+                "Movie selected, but the TMDb token is unavailable for verification."
+            )
+            return
+        worker = TMDbMovieWorker(token, candidate)
+        self._movie_worker = worker
+        worker.signals.results.connect(
+            lambda details, source=parsed: self._show_movie_details(source, details)
+        )
+        worker.signals.error.connect(self._show_movie_error)
+        worker.signals.finished.connect(self._movie_finished)
+        self.status_label.setText(f"Verifying {candidate.title} on TMDb…")
+        self.search_button.setEnabled(False)
+        QThreadPool.globalInstance().start(worker)
+
+    def _show_movie_details(
+        self, parsed: ParsedFilename, details: MovieDetails
+    ) -> None:
+        issues: list[str] = []
+        if _normalise_episode_title(parsed.title) != _normalise_episode_title(
+            details.title
+        ):
+            issues.append(
+                f"Filename title '{parsed.title}' differs from TMDb title "
+                f"'{details.title}'."
+            )
+
+        release_year: int | None = None
+        if details.release_date:
+            try:
+                release_year = date.fromisoformat(details.release_date[:10]).year
+            except ValueError:
+                issues.append("TMDb supplied an unreadable movie release date.")
+        if release_year is None:
+            issues.append("TMDb did not supply a usable movie release year.")
+        elif parsed.year is not None and parsed.year != release_year:
+            issues.append(
+                f"Filename year {parsed.year} differs from TMDb release year "
+                f"{release_year}."
+            )
+
+        for issue in issues:
+            self._mark_episode_title_for_review(parsed, issue)
+
+        title_result = (
+            "The detected movie title matches TMDb."
+            if not any("differs from TMDb title" in issue for issue in issues)
+            else "REVIEW REQUIRED: The filename title differs from the TMDb title."
+        )
+        year_result = (
+            f"TMDb release year: {release_year}."
+            if release_year is not None
+            else "REVIEW REQUIRED: TMDb release year is unavailable or unreadable."
+        )
+        if any("differs from TMDb release year" in issue for issue in issues):
+            year_result = (
+                f"REVIEW REQUIRED: Filename year {parsed.year} differs from "
+                f"TMDb release year {release_year}."
+            )
+
+        QMessageBox.information(
+            self,
+            "Movie found on TMDb",
+            f"TMDb movie: {details.title}\n"
+            f"Filename title: {parsed.title}\n"
+            f"Filename year: {parsed.year or 'Not detected'}\n"
+            f"{year_result}\n\n{title_result}\n\n"
+            f"{details.overview or 'No movie overview supplied.'}\n\n"
+            "Review only; no files were changed.",
+        )
+        current = next(
+            (
+                item
+                for item in self._parsed_by_row.values()
+                if item.original == parsed.original
+            ),
+            parsed,
+        )
+        review_state = "Review required" if current.needs_review else "No unresolved warnings"
+        self.status_label.setText(
+            f"TMDb movie details retrieved for {details.title} ({release_year or 'year unknown'}). "
+            f"{review_state}; no files changed."
+        )
+
+    def _show_movie_error(self, message: str) -> None:
+        self.status_label.setText(
+            "Movie selected, but TMDb could not verify its details. No files changed."
+        )
+        QMessageBox.warning(self, "Movie verification", message)
+
+    def _movie_finished(self) -> None:
+        self._movie_worker = None
+        self._update_search_button()
 
     def _verify_selected_episode(
         self, parsed: ParsedFilename, candidate: MediaCandidate, media_path: Path
