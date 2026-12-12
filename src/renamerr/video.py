@@ -1,0 +1,304 @@
+"""Conservative movie/TV filename parsing into the shared ParsedName model."""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+
+from renamerr.models import Kind, ParsedName
+from renamerr.tokens import (
+    BRACKET_PREFIX_RE,
+    DATE_TOKEN_RE,
+    PART_RE,
+    YEAR_RE,
+    find_release_start,
+    is_date_token,
+    normalise_title,
+    parse_date_token,
+    tokenize_filename,
+)
+
+SEASON_EPISODE_RE = re.compile(
+    r"(?i)(?:^|[ ._-])S(?P<season>\d{1,3})[ ._-]*E(?P<episode>\d{1,4})"
+    r"(?:\s*-\s*E(?P<end>\d{1,4}))?"
+)
+X_EPISODE_RE = re.compile(
+    r"(?i)(?:^|[ ._-])(?P<season>\d{1,2})x(?P<episode>\d{1,4})"
+    r"(?:\s*-\s*(?P<end>\d{1,4}))?"
+)
+EPISODE_ONLY_RE = re.compile(
+    r"(?i)(?:^|[ ._-])E(?P<episode>\d{1,4})(?:\s*-\s*E(?P<end>\d{1,4}))?"
+)
+END_MARKER_RE = re.compile(r"(?i)^END(?=$|[ ._-])")
+ANIME_ABSOLUTE_RE = re.compile(
+    r"^(?P<series>.+?)[ ._-]+(?P<absolute>\d{1,3})"
+    r"(?:[ ._-]+(?P<title>.*))?$"
+)
+
+
+def _release_tags(release_text: str) -> list[str]:
+    value = release_text.strip(" ._-")
+    return [f"release:{value}"] if value else []
+
+
+def _add_truncation(parsed: ParsedName, truncated: bool) -> None:
+    if truncated:
+        parsed.flags.add("truncated")
+        parsed.warnings.append("Filename appears visibly truncated.")
+
+
+def _remove_terminal_end(remainder: str) -> tuple[str, bool]:
+    marker = END_MARKER_RE.match(remainder)
+    if marker is None:
+        return remainder, False
+    after = remainder[marker.end() :].lstrip(" ._-")
+    if not after:
+        return "", True
+    first_date = DATE_TOKEN_RE.match(after)
+    if first_date is not None:
+        return after, True
+    if find_release_start(after) == 0:
+        return after, True
+    return remainder, False
+
+
+def _consume_episode_suffix(
+    remainder: str, parsed: ParsedName
+) -> tuple[str, int | None]:
+    remainder = remainder.strip(" ._-")
+    remainder, was_end = _remove_terminal_end(remainder)
+    if was_end:
+        parsed.flags.add("end_marker")
+
+    dotted_date = re.match(
+        r"(?P<token>\d{4}[.-]\d{2}[.-]\d{2})(?=$|[ ._-])", remainder
+    )
+    numeric = re.match(r"(?P<token>\d{1,8})(?=$|[ ._-])", remainder)
+    token_match = dotted_date or numeric
+    if token_match is not None:
+        token = token_match.group("token")
+        remainder = remainder[token_match.end() :].lstrip(" ._-")
+        if len(token) == 4 and token.isdigit() and 1900 <= int(token) <= 2099:
+            parsed.year = int(token)
+        elif is_date_token(token):
+            parsed.date_token = token
+            candidate = parse_date_token(token)
+            if candidate is not None:
+                parsed.date_candidates.append(candidate)
+            parsed.flags.add("date_token_unresolved")
+            parsed.warnings.append(
+                f"Date-like numeric token {token} requires metadata verification."
+            )
+        elif token.isdigit():
+            parsed.numeric_suffix = token
+            parsed.flags.add("numeric_suffix_unresolved")
+            parsed.warnings.append(
+                f"Unresolved numeric suffix: .{token}. Renamerr has not assigned it a meaning."
+            )
+    return remainder, None
+
+
+def _parse_anime_absolute(
+    stem: str,
+    original: str,
+    tags: list[str],
+    truncated: bool,
+    is_sidecar: bool,
+) -> ParsedName | None:
+    bracket = BRACKET_PREFIX_RE.match(stem)
+    if bracket is None:
+        return None
+    group = bracket.group("group").strip()
+    rest = bracket.group("rest").strip()
+    release_start = find_release_start(rest)
+    identity = rest[:release_start] if release_start is not None else rest
+    match = ANIME_ABSOLUTE_RE.match(identity.strip(" ._-"))
+    if match is None:
+        return None
+    series = normalise_title(match.group("series"))
+    absolute = int(match.group("absolute"))
+    episode_title = normalise_title(match.group("title") or "")
+    parsed = ParsedName(
+        kind=Kind.SIDECAR if is_sidecar else Kind.EPISODE,
+        title=series,
+        series=series,
+        episodes=[],
+        absolute=absolute,
+        tags=tags + [f"group:{group}"],
+        flags={"anime_candidate"},
+        episode_title=episode_title or None,
+        original=original,
+    )
+    if not episode_title and not truncated:
+        parsed.flags.add("episode_title_missing")
+    _add_truncation(parsed, truncated)
+    return parsed
+
+
+def _parse_episode(
+    stem: str,
+    original: str,
+    release_text: str,
+    truncated: bool,
+    is_sidecar: bool,
+) -> ParsedName | None:
+    marker = SEASON_EPISODE_RE.search(stem)
+    marker_kind = "season"
+    if marker is None:
+        marker = X_EPISODE_RE.search(stem)
+        marker_kind = "season"
+    if marker is None:
+        marker = EPISODE_ONLY_RE.search(stem)
+        marker_kind = "episode"
+    if marker is None:
+        return None
+
+    prefix = stem[: marker.start()]
+    year_matches = list(YEAR_RE.finditer(prefix))
+    year: int | None = None
+    if year_matches:
+        year_match = year_matches[-1]
+        year = int(year_match.group())
+        prefix = prefix[: year_match.start()] + " " + prefix[year_match.end() :]
+
+    series = normalise_title(prefix)
+    season = int(marker.group("season")) if marker_kind == "season" else None
+    episode = int(marker.group("episode"))
+    episode_end = int(marker.group("end")) if marker.group("end") else None
+    episodes = [episode]
+    if episode_end is not None:
+        episodes.append(episode_end)
+
+    parsed = ParsedName(
+        kind=Kind.SIDECAR if is_sidecar else Kind.EPISODE,
+        title=series,
+        year=year,
+        season=season,
+        episodes=episodes,
+        series=series,
+        tags=_release_tags(release_text),
+        original=original,
+    )
+    if not series:
+        parsed.flags.add("series_title_missing")
+        parsed.warnings.append("The series title could not be identified.")
+    if season is None:
+        parsed.flags.add("season_missing")
+        parsed.warnings.append(
+            "Season is missing; Renamerr requires an explicit user season choice."
+        )
+    if episode_end is not None:
+        if episode_end < episode:
+            parsed.flags.add("invalid_episode_range")
+            parsed.warnings.append("The episode range ends before it starts.")
+        else:
+            parsed.flags.add("multi_episode")
+
+    remainder = stem[marker.end() :]
+    remainder, _ = _consume_episode_suffix(remainder, parsed)
+    release_start = find_release_start(remainder)
+    title_text = remainder[:release_start] if release_start is not None else remainder
+    episode_title = normalise_title(title_text)
+    parsed.episode_title = episode_title or None
+    if parsed.episode_title is None and truncated:
+        parsed.flags.add("episode_title_missing")
+    _add_truncation(parsed, truncated)
+    return parsed
+
+
+def _parse_movie(
+    stem: str,
+    original: str,
+    release_text: str,
+    truncated: bool,
+    is_sidecar: bool,
+) -> ParsedName:
+    release_start = find_release_start(stem)
+    identity_end = release_start if release_start is not None else len(stem)
+    identity = stem[:identity_end]
+    years = list(YEAR_RE.finditer(identity))
+    if not years:
+        return ParsedName(
+            kind=Kind.OTHER,
+            title=normalise_title(identity),
+            tags=_release_tags(release_text),
+            flags={"identity_unresolved"},
+            original=original,
+            warnings=["No reliable movie year or episode marker was found."],
+        )
+
+    year_match = years[-1]
+    year = int(year_match.group())
+    title_text = identity[: year_match.start()]
+    part = PART_RE.search(identity)
+    number: str | None = None
+    flags: set[str] = set()
+    tags = _release_tags(release_text)
+    if part is not None:
+        number = part.group("number")
+        flags.add("multi_part")
+        tags.append(f"part:{number}")
+        if part.start() < year_match.start():
+            title_text = (
+                identity[: part.start()] + " " + identity[part.end() : year_match.start()]
+            )
+
+    title = normalise_title(title_text)
+    parsed = ParsedName(
+        kind=Kind.SIDECAR if is_sidecar else Kind.MOVIE,
+        title=title,
+        year=year,
+        number=number,
+        tags=tags,
+        flags=flags,
+        original=original,
+    )
+    if not title:
+        parsed.flags.add("movie_title_missing")
+        parsed.warnings.append("The movie title could not be identified.")
+    _add_truncation(parsed, truncated)
+    return parsed
+
+
+def parse_video_filename(filename: str) -> ParsedName:
+    """Parse a movie, TV episode, anime candidate or subtitle sidecar conservatively."""
+    tokens = tokenize_filename(filename)
+    stem = tokens.stem
+    bracket = BRACKET_PREFIX_RE.match(stem)
+    tags: list[str] = []
+    if bracket is not None:
+        tags.append(f"group:{bracket.group('group').strip()}")
+        stem_without_group = bracket.group("rest").strip()
+    else:
+        stem_without_group = stem
+
+    episode = _parse_episode(
+        stem_without_group,
+        filename,
+        tokens.release_text,
+        tokens.truncated,
+        tokens.is_sidecar,
+    )
+    if episode is not None:
+        if tags:
+            episode.tags.extend(tag for tag in tags if tag not in episode.tags)
+        return episode
+
+    if bracket is not None:
+        anime = _parse_anime_absolute(
+            stem,
+            filename,
+            _release_tags(tokens.release_text),
+            tokens.truncated,
+            tokens.is_sidecar,
+        )
+        if anime is not None:
+            return anime
+
+    return _parse_movie(
+        stem,
+        filename,
+        tokens.release_text,
+        tokens.truncated,
+        tokens.is_sidecar,
+    )
