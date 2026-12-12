@@ -40,7 +40,7 @@ class ParsedFilename:
 def _clean_title(value: str) -> str:
     value = re.sub(r"[._]+", " ", value)
     value = re.sub(r"\s+", " ", value)
-    return value.strip(" -._")
+    return value.strip(" -._()")
 
 
 def _remove_extension(value: str) -> str:
