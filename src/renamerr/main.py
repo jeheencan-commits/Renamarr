@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal
@@ -553,6 +554,40 @@ class MainWindow(QMainWindow):
             else "Compare the detected title with the official TMDb title."
         )
         air_date = details.air_date or "Not supplied"
+        date_check = ""
+        if parsed.date_token:
+            if details.air_date:
+                try:
+                    metadata_date = date.fromisoformat(details.air_date[:10])
+                except ValueError:
+                    date_check = (
+                        f"Filename date token: {parsed.date_token} "
+                        "(TMDb supplied an unreadable air date; unresolved)."
+                    )
+                else:
+                    matches_air_date = parsed.date_token in {
+                        metadata_date.strftime("%y%m%d"),
+                        metadata_date.strftime("%Y%m%d"),
+                    }
+                    verdict = "matches" if matches_air_date else "CONFLICTS with"
+                    date_check = (
+                        f"Filename date token: {parsed.date_token}; it {verdict} "
+                        f"TMDb air date {metadata_date.isoformat()}."
+                    )
+            else:
+                date_check = (
+                    f"Filename date token: {parsed.date_token}; TMDb has no air date "
+                    "to validate it against."
+                )
+        numeric_check = (
+            f"Unresolved numeric suffix: .{parsed.numeric_suffix}. "
+            "Renamerr has not assigned it a meaning."
+            if parsed.numeric_suffix
+            else ""
+        )
+        review_details = "\n".join(
+            item for item in (date_check, numeric_check) if item
+        )
         overview = details.overview or "No episode overview supplied."
         QMessageBox.information(
             self,
@@ -560,8 +595,8 @@ class MainWindow(QMainWindow):
             f"TMDb confirms S{details.season_number:02d}E{details.episode_number:02d}.\n\n"
             f"Detected filename title: {parsed_title}\n"
             f"TMDb episode title: {details.name}\n"
-            f"Air date: {air_date}\n\n{title_comparison}\n\n"
-            f"{overview}\n\nNo files were changed.",
+            f"Air date: {air_date}\n\n{title_comparison}\n"
+            f"{review_details}\n\n{overview}\n\nNo files were changed.",
         )
         self.status_label.setText(
             f"TMDb confirms {details.name} "
