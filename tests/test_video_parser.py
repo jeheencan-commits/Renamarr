@@ -379,7 +379,7 @@ def test_synthetic_parser_cases(
 def test_date_token_is_unresolved_until_metadata_verifies_it() -> None:
     parsed = parse_video_filename("Signal.E13.160304.HDTV.H264.1080p-Rumors")
     assert parsed.date_token == "160304"
-    assert parsed.date_candidates == [date(2016, 3, 4)]
+    assert parsed.date_candidates == [date(2016, 3, 4), date(2004, 3, 16)]
     assert "date_token_unresolved" in parsed.flags
     assert parsed.needs_review
 
