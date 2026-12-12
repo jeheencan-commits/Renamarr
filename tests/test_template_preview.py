@@ -14,3 +14,9 @@ def test_template_preview_widget_shows_validation_error(qtbot):
     qtbot.addWidget(widget)
     widget.template_edit.setText("{Series}")
     assert widget.preview_label.text().startswith("Template error:")
+
+
+def test_season_preview_uses_season_template(qtbot):
+    widget = TemplatePreviewWidget("season")
+    qtbot.addWidget(widget)
+    assert widget.preview_label.text() == "Season 01 (2026)"
