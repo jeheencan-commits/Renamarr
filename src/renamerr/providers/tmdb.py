@@ -9,7 +9,6 @@ import httpx
 
 from renamerr.cache import SQLiteCache
 from renamerr.http import (
-    AuthError,
     HttpClient,
     NotFound,
     ProviderError,
