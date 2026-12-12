@@ -15,7 +15,9 @@ VIDEO_EXTENSIONS = frozenset(
 AUDIO_EXTENSIONS = frozenset({".m4b", ".m4a", ".mp3", ".flac", ".ogg", ".opus", ".aac"})
 BOOK_EXTENSIONS = frozenset({".epub", ".mobi", ".azw3", ".pdf"})
 SUBTITLE_EXTENSIONS = frozenset({".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt", ".sup"})
-PARTIAL_SUFFIXES = frozenset({".part", ".!qb", ".crdownload", ".tmp"})
+PARTIAL_SUFFIXES = frozenset(
+    {".part", ".!qb", ".crdownload", ".tmp", ".partial", ".download", ".downloading", ".aria2"}
+)
 MEDIA_EXTENSIONS = VIDEO_EXTENSIONS | AUDIO_EXTENSIONS | BOOK_EXTENSIONS
 EPISODE_MARKER = re.compile(
     r"(?:S\d{1,3}E\d{1,4}|\b\d{1,2}x\d{1,4}\b|"
