@@ -34,6 +34,7 @@ from renamerr.metadata import EpisodeDetails, MediaCandidate, MovieDetails, Seas
 from renamerr.parser import ParsedFilename, parse_filename
 from renamerr.providers.tmdb import TMDbProvider
 from renamerr.scanner import MediaFile, scan_folder
+from renamerr.template_preview import TemplatePreviewWidget
 
 
 def _normalise_episode_title(value: str) -> str:
@@ -226,6 +227,11 @@ class MainWindow(QMainWindow):
         token_action.triggered.connect(self.configure_tmdb_token)
         settings_menu.addAction(token_action)
 
+        tools_menu = self.menuBar().addMenu("Tools")
+        preview_action = QAction("Naming template preview…", self)
+        preview_action.triggered.connect(self.show_template_preview)
+        tools_menu.addAction(preview_action)
+
         central = QWidget(self)
         layout = QVBoxLayout(central)
         intro = QLabel(
@@ -291,6 +297,17 @@ class MainWindow(QMainWindow):
         self.status_label = QLabel("Ready")
         layout.addWidget(self.status_label)
         self.setCentralWidget(central)
+
+    def show_template_preview(self) -> None:
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Naming template preview")
+        dialog_layout = QVBoxLayout(dialog)
+        dialog_layout.addWidget(TemplatePreviewWidget(parent=dialog))
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(dialog.reject)
+        buttons.accepted.connect(dialog.accept)
+        dialog_layout.addWidget(buttons)
+        dialog.exec()
 
     def configure_tmdb_token(self) -> None:
         token, accepted = QInputDialog.getText(
