@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
-from pathlib import Path
+from dataclasses import dataclass, replace
 
 from renamerr.database import Database
 from renamerr.match.group import normalize_title
@@ -107,12 +106,13 @@ class CorrectionStore:
         )
         if match is None:
             return candidates, correction
-        from dataclasses import replace
-
         remembered = replace(
             match,
             match_reasons=tuple(
                 reason for reason in match.match_reasons if reason != "Remembered choice."
             ) + ("Remembered choice.",),
         )
-        return [remembered] + [candidate for candidate in candidates if candidate is not match], correction
+        reordered = [remembered] + [
+            candidate for candidate in candidates if candidate is not match
+        ]
+        return reordered, correction
