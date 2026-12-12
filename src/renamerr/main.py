@@ -167,7 +167,8 @@ class MainWindow(QMainWindow):
         self._parsed_by_row: dict[int, ParsedFilename] = {}
         self._selected_matches: dict[Path, MediaCandidate] = {}
         self._tmdb_token: str | None = None
-        self._search_worker: TMDbSearchWorker | None = None\n        self._episode_worker: TMDbEpisodeWorker | None = None
+        self._search_worker: TMDbSearchWorker | None = None
+        self._episode_worker: TMDbEpisodeWorker | None = None
 
         settings_menu = self.menuBar().addMenu("Settings")
         token_action = QAction("TMDb access token…", self)
