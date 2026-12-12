@@ -1,6 +1,7 @@
 import httpx
 import pytest
 
+from renamerr.http import RateLimiter
 from renamerr.metadata import MediaCandidate, rank_candidates
 from renamerr.providers.tmdb import MetadataProviderError, TMDbProvider
 
@@ -223,3 +224,130 @@ def test_tmdb_movie_lookup_rejects_wrong_movie_response() -> None:
     ) as provider:
         with pytest.raises(MetadataProviderError, match="unexpected movie details"):
             provider.get_movie(99)
+
+
+def test_tmdb_shared_signal_search_keeps_both_years_for_review() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.params["language"] == "en-US"
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {
+                        "id": 42,
+                        "name": "Signal",
+                        "first_air_date": "2016-01-22",
+                    },
+                    {
+                        "id": 43,
+                        "name": "Signal",
+                        "first_air_date": "2020-06-01",
+                    },
+                ]
+            },
+        )
+
+    with TMDbProvider(
+        "token", client=_client(handler), rate_limiter=RateLimiter(0)
+    ) as provider:
+        results = provider.search("tv", "Signal")
+
+    assert [candidate.provider_id for candidate in results] == [42, 43]
+    assert all(candidate.match_score == 80 for candidate in results)
+
+
+def test_tmdb_season_details_derive_year_from_earliest_episode() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/3/tv/42/season/2"
+        assert request.url.params["language"] == "en-US"
+        return httpx.Response(
+            200,
+            json={
+                "name": "Season 2",
+                "air_date": "2017-03-12",
+                "episode_count": 2,
+                "episodes": [
+                    {
+                        "season_number": 2,
+                        "episode_number": 2,
+                        "name": "Second",
+                        "air_date": "2017-03-19",
+                    },
+                    {
+                        "season_number": 2,
+                        "episode_number": 1,
+                        "name": "First",
+                        "air_date": "2017-03-11",
+                    },
+                ],
+            },
+        )
+
+    with TMDbProvider(
+        "token", client=_client(handler), rate_limiter=RateLimiter(0)
+    ) as provider:
+        season = provider.get_season(42, 2)
+
+    assert season.season_year == 2017
+    assert season.air_date == "2017-03-11"
+    assert [episode.episode_number for episode in season.episodes] == [2, 1]
+
+
+def test_tmdb_episode_group_endpoints_return_ordered_groups() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/3/tv/42/episode_groups":
+            return httpx.Response(
+                200,
+                json={
+                    "results": [
+                        {
+                            "id": "group-b",
+                            "name": "Alternate order",
+                            "group_count": 1,
+                            "episode_count": 1,
+                            "type": 1,
+                        }
+                    ]
+                },
+            )
+        assert request.url.path == "/3/tv/episode_group/group-b"
+        return httpx.Response(
+            200,
+            json={
+                "name": "Alternate order",
+                "groups": [
+                    {
+                        "name": "Second group",
+                        "order": 2,
+                        "episodes": [
+                            {
+                                "season_number": 1,
+                                "episode_number": 2,
+                                "name": "Second episode",
+                            }
+                        ],
+                    },
+                    {
+                        "name": "First group",
+                        "order": 1,
+                        "episodes": [
+                            {
+                                "season_number": 1,
+                                "episode_number": 1,
+                                "name": "First episode",
+                            }
+                        ],
+                    },
+                ],
+            },
+        )
+
+    with TMDbProvider(
+        "token", client=_client(handler), rate_limiter=RateLimiter(0)
+    ) as provider:
+        summaries = provider.get_episode_groups(42)
+        groups = provider.get_episode_group(summaries[0].group_id, series_id=42)
+
+    assert summaries[0].group_id == "group-b"
+    assert [group.order for group in groups] == [1, 2]
+    assert groups[0].episodes[0].name == "First episode"
