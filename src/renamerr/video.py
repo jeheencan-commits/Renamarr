@@ -296,10 +296,12 @@ def parse_video_filename(filename: str) -> ParsedName:
         if anime is not None:
             return anime
 
-    return _parse_movie(
+    movie = _parse_movie(
         stem_without_group,
         filename,
         tokens.release_text,
         tokens.truncated,
         tokens.is_sidecar,
     )
+    movie.tags.extend(tag for tag in tags if tag not in movie.tags)
+    return movie
