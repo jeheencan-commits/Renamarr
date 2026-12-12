@@ -88,9 +88,9 @@ def sanitize_component(
 
     if not value:
         raise ValueError("The sanitized filename would be empty.")
-    base = value.split(".", 1)[0].upper()
-    if base in WINDOWS_RESERVED:
-        value += "_"
+    base, separator, extension_part = value.partition(".")
+    if base.upper() in WINDOWS_RESERVED:
+        value = base + "_" + (separator + extension_part if separator else "")
     if len(value.encode("utf-8")) > max_bytes:
         raise ValueError("The sanitized filename exceeds the component byte limit.")
     return value
