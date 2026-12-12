@@ -46,6 +46,21 @@ def _apply_operation(operation: PlanOp) -> dict[str, object]:
         raise ValueError(f"Unsupported filesystem operation: {operation.op}")
 
 
+def _refresh_parent_snapshots(
+    snapshots: dict[Path, FileNode], operation: PlanOp
+) -> None:
+    for parent in {
+        path.parent for path in (operation.src, operation.dst) if path is not None
+    }:
+        previous = snapshots.get(parent)
+        if previous is None or not previous.is_dir or not parent.is_dir():
+            continue
+        stat = parent.stat()
+        snapshots[parent] = FileNode(
+            parent, True, stat.st_size, stat.st_mtime_ns, stat.st_ino, stat.st_dev
+        )
+
+
 class Executor:
     def __init__(self, journal: Journal | None = None) -> None:
         self.journal = journal or Journal()
@@ -62,8 +77,8 @@ class Executor:
         after_action_hook: Callable[[PlanOp], None] | None = None,
     ) -> ApplyResult:
         """Validate, journal, then apply; the first hard error stops the batch."""
-        snapshots = snapshots or {}
-        findings = validate_plan(plan, snapshots)
+        runtime_snapshots = dict(snapshots or {})
+        findings = validate_plan(plan, runtime_snapshots)
         errors = [finding for finding in findings if finding.severity == "error"]
         if errors:
             return ApplyResult(None, "blocked", findings=findings)
@@ -84,7 +99,7 @@ class Executor:
                 return ApplyResult(
                     batch_id, "partial", completed, findings, cancelled=True
                 )
-            snapshot = snapshots.get(operation.src) if operation.src else None
+            snapshot = runtime_snapshots.get(operation.src) if operation.src else None
             quick_findings = validate_operation(
                 operation,
                 source_snapshot=snapshot,
@@ -105,6 +120,7 @@ class Executor:
                 self.journal.mark_operation(
                     batch_id, operation.seq, "done", operation_result
                 )
+                _refresh_parent_snapshots(runtime_snapshots, operation)
                 completed += 1
                 if progress is not None:
                     progress(completed, total, operation)
@@ -129,16 +145,17 @@ class Executor:
         recovered: list[dict[str, object]] = []
         for batch in self.journal.batches_in_state("applying"):
             batch_id = str(batch["id"])
-            failed = False
+            batch_operations = self.journal.list_operations(batch_id)
+            failed = any(operation["state"] == "failed" for operation in batch_operations)
             pending = 0
-            for operation in self.journal.list_operations(batch_id):
+            for operation in batch_operations:
                 if operation["state"] != "pending":
                     continue
                 op = str(operation["op"])
                 src = Path(str(operation["src"])) if operation["src"] else None
                 dst = Path(str(operation["dst"])) if operation["dst"] else None
-                src_exists = src is not None and src.exists()
-                dst_exists = dst is not None and dst.exists()
+                src_exists = src is not None and os.path.lexists(src)
+                dst_exists = dst is not None and os.path.lexists(dst)
                 if op in {"rename", "move"}:
                     if src_exists and not dst_exists:
                         pending += 1
@@ -156,7 +173,7 @@ class Executor:
                     else:
                         pending += 1
                 elif op == "rmdir":
-                    if src is not None and not src.exists():
+                    if src is not None and not os.path.lexists(src):
                         self.journal.mark_operation(batch_id, int(operation["seq"]), "done")
                     else:
                         pending += 1
