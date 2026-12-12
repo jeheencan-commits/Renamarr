@@ -1,5 +1,6 @@
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -192,16 +193,24 @@ def test_undo_removes_a_folder_created_by_the_batch(tmp_path: Path) -> None:
     assert not created.exists()
 
 
-@given(st.text(alphabet="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -_", min_size=1, max_size=24))
-def test_rename_undo_round_trip_property(tmp_path: Path, name: str) -> None:
-    target_name = name.strip(" .") or "renamed"
-    source = tmp_path / "original.bin"
-    source.write_bytes(b"round-trip")
-    node = file_node(source)
-    plan = build_rename_plan([node], {source: f"{target_name}.bin"})
-    journal = make_journal(tmp_path)
-    result = Executor(journal).apply(plan, snapshots={source: node})
-    assert result.state == "applied"
-    UndoService(journal).undo(result.batch_id)
-    assert source.read_bytes() == b"round-trip"
-    assert not (tmp_path / f"{target_name}.bin").exists()
+@given(
+    st.text(
+        alphabet="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -_",
+        min_size=1,
+        max_size=24,
+    )
+)
+def test_rename_undo_round_trip_property(name: str) -> None:
+    with tempfile.TemporaryDirectory() as directory:
+        tmp_path = Path(directory)
+        target_name = "new-" + (name.strip(" .") or "renamed")
+        source = tmp_path / "original.bin"
+        source.write_bytes(b"round-trip")
+        node = file_node(source)
+        plan = build_rename_plan([node], {source: f"{target_name}.bin"})
+        journal = make_journal(tmp_path)
+        result = Executor(journal).apply(plan, snapshots={source: node})
+        assert result.state == "applied"
+        UndoService(journal).undo(result.batch_id)
+        assert source.read_bytes() == b"round-trip"
+        assert not (tmp_path / f"{target_name}.bin").exists()
