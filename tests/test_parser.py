@@ -6,7 +6,7 @@ def test_movie_title_and_year_are_extracted() -> None:
     assert parsed.media_type == "movie"
     assert parsed.title == "Austin Powers - The Spy Who Shagged Me"
     assert parsed.year == 1999
-    assert not parsed.needs_review
+    assert parsed.needs_review  # The supplied example visibly ends with an ellipsis.
 
 
 def test_movie_release_tags_do_not_enter_title() -> None:
