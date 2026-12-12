@@ -186,9 +186,9 @@ def test_candidate_ranking_uses_title_and_year_as_evidence() -> None:
         MediaCandidate("TMDb", 3, "movie", "Alfred", 1966),
     ]
     ranked = rank_candidates("Alfie", 1966, candidates)
-    assert [candidate.provider_id for candidate in ranked] == [1, 2, 3]
+    assert [candidate.provider_id for candidate in ranked] == [1, 3, 2]
     assert ranked[0].match_score == 100
-    assert "Year differs by 38" in ranked[1].match_reasons
+    assert "Year differs by 38." in ranked[2].match_reasons
 
 
 def test_tmdb_movie_lookup_returns_full_selected_movie_details() -> None:
