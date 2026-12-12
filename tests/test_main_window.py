@@ -64,7 +64,13 @@ def test_seasonless_episode_requires_user_season_choice(
         ),
     )
 
-    window._choose_season(parsed, candidate, "test-token", [season])
+    window._choose_season(
+        parsed,
+        candidate,
+        "test-token",
+        [season],
+        tmp_path / "Signal.E01.720p.HDTV.x264.mkv",
+    )
 
     assert window._parsed_by_row[0].season == 2
     assert window._parsed_by_row[0].episode == 1
