@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import re
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,7 +18,7 @@ SUBTITLE_EXTENSIONS = frozenset({".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt",
 PARTIAL_SUFFIXES = frozenset({".part", ".!qb", ".crdownload", ".tmp"})
 MEDIA_EXTENSIONS = VIDEO_EXTENSIONS | AUDIO_EXTENSIONS | BOOK_EXTENSIONS
 EPISODE_MARKER = re.compile(
-    r"(?:S\d{1,3}E\d{1,4}|\b\d{1,2}x\d{1,4}\b|(?:^|[._ -])E\d{1,4}(?:[._ -]|$)|\b\d{6}\b|\b\d{4}[.-]\d{2}[.-]\d{2}\b)",
+    r"(?:S\d{1,3}E\d{1,4}|\b\d{1,2}x\d{1,4}\b|(?:^|[._ -])E\d{1,4}(?:[._ -]|$)|\b\d{6}\b|\b\d{8}\b|\b\d{4}[.-]\d{2}[.-]\d{2}\b)",
     re.IGNORECASE,
 )
 YEAR_MARKER = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
@@ -78,10 +78,10 @@ def classify_kind(path: Path, type_selector: str = "auto") -> Kind:
         return Kind.OTHER
     if EPISODE_MARKER.search(path.stem):
         return Kind.EPISODE
-    if YEAR_MARKER.search(path.stem):
-        return Kind.MOVIE
     if path.stem.startswith("["):
         return Kind.EPISODE
+    if YEAR_MARKER.search(path.stem):
+        return Kind.MOVIE
     return Kind.OTHER
 
 
@@ -111,7 +111,7 @@ def scan_tree(folder: Path) -> list[FileNode]:
                         if entry.is_dir(follow_symlinks=False):
                             stat = entry.stat(follow_symlinks=False)
                             found.append(
-                                FileNode(path, True, 0, stat.st_mtime_ns, stat.st_ino, stat.st_dev)
+                                FileNode(path, True, stat.st_size, stat.st_mtime_ns, stat.st_ino, stat.st_dev)
                             )
                             visit(path)
                         elif entry.is_file(follow_symlinks=False):
