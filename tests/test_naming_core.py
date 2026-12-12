@@ -5,6 +5,7 @@ from hypothesis import given, strategies as st
 
 from renamerr.naming.dates import display_date, parse_date, store_date
 from renamerr.naming.sanitize import sanitize_component
+from renamerr.naming.style import DEFAULT_TEMPLATES
 from renamerr.naming.style import NamingStyle
 from renamerr.naming.template import TemplateError, parse_template, render_template
 
@@ -83,6 +84,22 @@ def test_template_type_validation_rejects_unknown_fields(template, kind):
 def test_malformed_templates_are_rejected(template):
     with pytest.raises(TemplateError):
         parse_template(template)
+
+
+@pytest.mark.parametrize(
+    ("name", "kind"),
+    [
+        ("movie_folder", "movie"), ("movie_file", "movie"),
+        ("series_folder", "series"), ("season_folder", "season"),
+        ("episode_file", "episode"), ("multi_episode_file", "episode"),
+        ("author_folder", "book"), ("book_series_folder", "book"),
+        ("book_folder", "book"), ("book_file", "book"),
+        ("chapter_file", "part"), ("standalone_book_folder", "book"),
+        ("standalone_book_file", "book"),
+    ],
+)
+def test_all_approved_default_templates_parse(name, kind):
+    assert parse_template(DEFAULT_TEMPLATES[name], kind)
 
 
 def test_optional_group_is_removed_when_any_nested_field_is_empty():
