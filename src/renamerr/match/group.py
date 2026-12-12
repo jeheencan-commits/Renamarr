@@ -11,7 +11,7 @@ from collections.abc import Iterable
 from renamerr.models import FileNode, Group, Kind, ParsedName
 
 
-def normalize_title(value: str) -> str:
+def normalize_title(value: str, year: int | None = None) -> str:
     """Normalize title identity without using release or technical metadata."""
     normalized = "".join(
         character
@@ -19,7 +19,10 @@ def normalize_title(value: str) -> str:
         if not unicodedata.combining(character)
     ).casefold()
     normalized = normalized.replace("&", " and ")
-    normalized = re.sub(r"\b(?:19|20)\d{2}\b", " ", normalized)
+    if year is not None:
+        without_year = re.sub(rf"(?<!\d){year}(?!\d)", " ", normalized)
+        if without_year.strip(" ()[]"):
+            normalized = without_year
     normalized = "".join(
         character if character.isalnum() or character.isspace() else " "
         for character in normalized
@@ -51,7 +54,7 @@ def group_parsed_names(
 
     for node, parsed in entries:
         kind = _group_kind(parsed)
-        title_key = normalize_title(parsed.title)
+        title_key = normalize_title(parsed.title, parsed.year)
         if kind == Kind.OTHER or not title_key:
             continue
         nodes, names = buckets[(kind, title_key, parsed.year)]
