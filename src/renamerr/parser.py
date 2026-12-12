@@ -105,10 +105,14 @@ def parse_filename(filename: str) -> ParsedFilename:
                 series_year = int(numeric.group(1))
             remainder = remainder[numeric.end():].lstrip(" ._-")
         elif numeric and DATE_TOKEN_RE.fullmatch(numeric.group(1)):
-            warnings.append("Date-like numeric token follows the episode number; interpretation needs review.")
+            warnings.append(
+                "Date-like numeric token follows the episode number; interpretation needs review."
+            )
             remainder = remainder[numeric.end():].lstrip(" ._-")
         elif numeric:
-            warnings.append("Unexpected numeric token follows the episode number; interpretation needs review.")
+            warnings.append(
+                "Unexpected numeric token follows the episode number; interpretation needs review."
+            )
             remainder = remainder[numeric.end():].lstrip(" ._-")
         release_at = _release_start(remainder)
         episode_title = _clean_title(remainder[:release_at]) or None
