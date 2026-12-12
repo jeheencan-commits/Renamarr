@@ -165,9 +165,14 @@ class CandidateDialog(QDialog):
         self.list_widget = QListWidget()
         for candidate in candidates:
             year = str(candidate.year) if candidate.year is not None else "Year unknown"
-            remembered = " — Remembered choice" if "Remembered choice." in candidate.match_reasons else ""
+            remembered = (
+                " — Remembered choice"
+                if "Remembered choice." in candidate.match_reasons
+                else ""
+            )
             self.list_widget.addItem(
-                f"{candidate.title} ({year}) — {candidate.match_score}% title/year score{remembered}"
+                f"{candidate.title} ({year}) — "
+                f"{candidate.match_score}% title/year score{remembered}"
             )
         layout.addWidget(self.list_widget, 1)
 
