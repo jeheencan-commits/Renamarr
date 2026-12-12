@@ -165,10 +165,10 @@ def scan_folder(folder: Path) -> list[MediaFile]:
     found: list[MediaFile] = []
     for node in files:
         kind = classify_file(node.path)
-        if kind is None:
-            continue
-        if kind == "Subtitle" and not _is_sidecar_for(node.path, videos):
-            continue
+        if kind is None or (
+            kind == "Subtitle" and not _is_sidecar_for(node.path, videos)
+        ):
+            kind = "Other"
         found.append(
             MediaFile(
                 node.path, kind, node.size, node.mtime_ns, node.inode, node.dev
