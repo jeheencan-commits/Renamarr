@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import unicodedata
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -71,7 +72,7 @@ class Executor:
 
         batch_id = self.journal.create_batch(plan.ops, label)
         planned_sources = {
-            str(operation.src).casefold()
+            unicodedata.normalize("NFC", str(operation.src)).casefold()
             for operation in plan.ops
             if operation.src is not None
         }
