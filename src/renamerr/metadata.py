@@ -1,7 +1,6 @@
 """Provider-neutral metadata candidates and conservative title matching."""
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 
@@ -104,58 +103,21 @@ class EpisodeDetails:
     still_path: str | None = None
 
 
-def _normalise(value: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", value.casefold()).strip()
-
-
 def rank_candidates(
     query_title: str, query_year: int | None, candidates: list[MediaCandidate]
 ) -> list[MediaCandidate]:
-    """Rank likely matches for display; never declares a match or auto-selects one."""
-    query = _normalise(query_title)
-    ranked: list[MediaCandidate] = []
-    for candidate in candidates:
-        reasons: list[str] = []
-        title = _normalise(candidate.title)
-        original = _normalise(candidate.original_title or "")
-        similarity = max(
-            SequenceMatcher(None, query, title).ratio(),
-            SequenceMatcher(None, query, original).ratio() if original else 0.0,
-        )
-        score = round(similarity * 90)
-        if similarity >= 0.98:
-            reasons.append("Title is an exact or near-exact match")
-        elif similarity >= 0.75:
-            reasons.append("Title is similar")
-        else:
-            reasons.append("Title differs; check carefully")
+    """Rank candidates with the shared identity scorer; never auto-select."""
+    from dataclasses import replace
 
-        if query_year is not None and candidate.year is not None:
-            difference = abs(query_year - candidate.year)
-            if difference == 0:
-                score += 10
-                reasons.append("Year matches")
-            elif difference == 1:
-                score += 4
-                reasons.append("Year differs by one")
-            else:
-                reasons.append(f"Year differs by {difference}")
-        elif query_year is not None:
-            reasons.append("Provider did not supply a year")
+    from renamerr.match.scoring import score_candidates
 
-        ranked.append(
-            MediaCandidate(
-                provider=candidate.provider,
-                provider_id=candidate.provider_id,
-                media_type=candidate.media_type,
-                title=candidate.title,
-                year=candidate.year,
-                original_title=candidate.original_title,
-                overview=candidate.overview,
-                original_language=candidate.original_language,
-                poster_path=candidate.poster_path,
-                match_score=min(score, 100),
-                match_reasons=tuple(reasons),
-            )
+    result = score_candidates(query_title, query_year, candidates)
+    return [
+        replace(
+            item.candidate,
+            match_score=round(item.score * 100),
+            match_reasons=item.reasons,
+            score=item.score,
         )
-    return sorted(ranked, key=lambda item: item.match_score, reverse=True)
+        for item in result.ranked
+    ]
