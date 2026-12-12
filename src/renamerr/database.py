@@ -82,3 +82,11 @@ class Database:
                 PRAGMA user_version = 1;
                 """
             )
+            columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(ops)")
+            }
+            if "result" not in columns:
+                connection.execute(
+                    "ALTER TABLE ops ADD COLUMN result TEXT NOT NULL DEFAULT '{}'"
+                )
+            connection.execute("PRAGMA user_version = 2")
