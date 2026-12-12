@@ -22,6 +22,14 @@ class MediaCandidate:
 
 
 @dataclass(frozen=True, slots=True)
+class SeasonDetails:
+    season_number: int
+    name: str
+    air_date: str | None = None
+    episode_count: int = 0
+
+
+@dataclass(frozen=True, slots=True)
 class EpisodeDetails:
     provider: str
     series_id: int
