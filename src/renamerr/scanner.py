@@ -66,8 +66,10 @@ def classify_file(path: Path) -> str | None:
 def classify_kind(path: Path, type_selector: str = "auto") -> Kind:
     """Classify identity kind from an explicit selector or permitted filename clues."""
     selected = type_selector.casefold()
-    if selected in {"movie", "episode", "book_file", "book", "audiobook"}:
-        return Kind.BOOK_FILE if selected in {"book_file", "book", "audiobook"} else Kind(selected)
+    if selected in {"movie", "episode", "tv", "book_file", "book", "audiobook"}:
+        if selected in {"book_file", "book", "audiobook"}:
+            return Kind.BOOK_FILE
+        return Kind.EPISODE if selected == "tv" else Kind(selected)
     if selected == "other":
         return Kind.OTHER
     if selected != "auto":
