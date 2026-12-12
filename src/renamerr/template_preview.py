@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QLineEdit, QVBoxLayout, QWidget
 
 from renamerr.naming.template import TemplateError, parse_template
@@ -46,7 +47,7 @@ class TemplatePreviewWidget(QWidget):
         self.preview_label.setWordWrap(True)
         self.preview_label.setTextInteractionFlags(
             self.preview_label.textInteractionFlags()
-            | self.preview_label.TextInteractionFlag.TextSelectableByMouse
+            | Qt.TextInteractionFlag.TextSelectableByMouse
         )
         layout.addWidget(self.preview_label)
         self.template_edit.textChanged.connect(self.update_preview)
