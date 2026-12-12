@@ -1,6 +1,8 @@
 from pathlib import Path
 
-from renamerr.main import MainWindow, QMessageBox
+from renamerr.database import Database
+from renamerr.main import QDialog, QInputDialog, MainWindow, QMessageBox
+from renamerr.match.corrections import CorrectionStore
 from renamerr.metadata import EpisodeDetails, MediaCandidate, MovieDetails, SeasonDetails
 from renamerr.parser import parse_filename
 
@@ -349,3 +351,61 @@ def test_dotted_date_token_is_verified_using_iso_display_date(
     window._show_episode_details(parsed, details)
 
     assert "matches TMDb air date 2016-03-04" in messages[0]
+
+
+def test_search_again_uses_manual_query_without_changing_parsed_identity(
+    qtbot, tmp_path: Path, monkeypatch
+) -> None:
+    (tmp_path / "Snowpiercer (2013).mkv").write_bytes(b"movie")
+    window = MainWindow()
+    qtbot.addWidget(window)
+    window.folder_label.setText(str(tmp_path))
+    window.scan_selected_folder()
+    window.table.selectRow(0)
+    monkeypatch.setattr(
+        QInputDialog, "getText", lambda *args: ("Snowpiercer film", True)
+    )
+    calls: list[tuple[object, str]] = []
+    monkeypatch.setattr(
+        window,
+        "_start_tmdb_search",
+        lambda parsed, query: calls.append((parsed, query)),
+    )
+
+    window.search_again_selected_file()
+
+    assert calls[0][0].title == "Snowpiercer"
+    assert calls[0][1] == "Snowpiercer film"
+
+
+def test_manual_candidate_selection_persists_correction(
+    qtbot, tmp_path: Path, monkeypatch
+) -> None:
+    filename = "Snowpiercer (2013).mkv"
+    (tmp_path / filename).write_bytes(b"movie")
+    window = MainWindow()
+    qtbot.addWidget(window)
+    window.folder_label.setText(str(tmp_path))
+    window.scan_selected_folder()
+    parsed = window._parsed_by_row[0]
+    candidate = MediaCandidate("TMDb", 99, "movie", "Snowpiercer", 2013)
+    store = CorrectionStore(Database(tmp_path / "corrections.sqlite3"))
+    window._correction_store = store
+
+    class AcceptedDialog:
+        selected_candidate = candidate
+
+        def __init__(self, *_args) -> None:
+            pass
+
+        def exec(self) -> int:
+            return QDialog.DialogCode.Accepted
+
+    monkeypatch.setattr("renamerr.main.CandidateDialog", AcceptedDialog)
+    monkeypatch.setattr(window, "_verify_selected_movie", lambda *_args: None)
+
+    window._show_candidates(parsed, [candidate], tmp_path / filename)
+
+    correction = store.get("movie", "Snowpiercer", 2013)
+    assert correction is not None
+    assert correction.provider_id == "99"
