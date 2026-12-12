@@ -547,12 +547,38 @@ class MainWindow(QMainWindow):
         self, parsed: ParsedFilename, details: EpisodeDetails
     ) -> None:
         parsed_title = parsed.episode_title or "No episode title detected"
-        title_comparison = (
-            "The detected title matches TMDb."
-            if parsed.episode_title
-            and parsed.episode_title.casefold() == details.name.casefold()
-            else "Compare the detected title with the official TMDb title."
-        )
+        filename_title = parsed.episode_title
+        metadata_title = details.name.strip()
+        if not filename_title:
+            title_comparison = (
+                "REVIEW REQUIRED: The filename contains no episode title to compare "
+                "with TMDb."
+            )
+            title_issue = "Filename episode title is missing."
+        elif not metadata_title:
+            title_comparison = (
+                "REVIEW REQUIRED: TMDb did not supply an episode title, so the "
+                "filename title cannot be compared."
+            )
+            title_issue = "TMDb episode title is unavailable; comparison is unresolved."
+        else:
+            normalise = lambda value: " ".join(
+                "".join(char.lower() if char.isalnum() else " " for char in value).split()
+            )
+            if normalise(filename_title) == normalise(metadata_title):
+                title_comparison = "The detected episode title matches TMDb."
+                title_issue = ""
+            else:
+                title_comparison = (
+                    "REVIEW REQUIRED: The filename episode title differs from "
+                    "the TMDb title. Renamerr will not choose which title is correct."
+                )
+                title_issue = (
+                    f"Filename title '{filename_title}' differs from TMDb title "
+                    f"'{metadata_title}'."
+                )
+        if title_issue:
+            self._mark_episode_title_for_review(parsed, title_issue)
         air_date = details.air_date or "Not supplied"
         date_check = ""
         if parsed.date_token:
@@ -603,6 +629,24 @@ class MainWindow(QMainWindow):
             f"(S{details.season_number:02d}E{details.episode_number:02d}). "
             "Review only; no files changed."
         )
+
+    def _mark_episode_title_for_review(
+        self, parsed: ParsedFilename, warning: str
+    ) -> None:
+        """Keep episode-title uncertainty visible in the corresponding file row."""
+        updated = replace(
+            parsed,
+            needs_review=True,
+            warnings=parsed.warnings + (warning,),
+        )
+        for row, media in enumerate(self._files):
+            if media.path.name == parsed.original:
+                self._parsed_by_row[row] = updated
+                review_item = self.table.item(row, 7)
+                if review_item is not None:
+                    review_item.setText("Review")
+                    review_item.setToolTip("\\n".join(updated.warnings))
+                break
 
     def _show_episode_error(self, message: str) -> None:
         self.status_label.setText(
