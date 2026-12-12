@@ -742,6 +742,8 @@ class MainWindow(QMainWindow):
                     matches_air_date = parsed.date_token in {
                         metadata_date.strftime("%y%m%d"),
                         metadata_date.strftime("%Y%m%d"),
+                        metadata_date.strftime("%Y.%m.%d"),
+                        metadata_date.strftime("%Y-%m-%d"),
                     }
                     verdict = "matches" if matches_air_date else "CONFLICTS with"
                     date_check = (
