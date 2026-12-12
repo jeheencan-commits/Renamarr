@@ -214,3 +214,63 @@ def test_rename_undo_round_trip_property(name: str) -> None:
         UndoService(journal).undo(result.batch_id)
         assert source.read_bytes() == b"round-trip"
         assert not (tmp_path / f"{target_name}.bin").exists()
+
+
+def test_executor_round_trips_a_two_file_swap(tmp_path: Path) -> None:
+    alpha = tmp_path / "Alpha.bin"
+    beta = tmp_path / "Beta.bin"
+    alpha.write_bytes(b"alpha")
+    beta.write_bytes(b"beta")
+    snapshots = {alpha: file_node(alpha), beta: file_node(beta)}
+    plan = build_rename_plan(
+        [snapshots[alpha], snapshots[beta]],
+        {alpha: "Beta.bin", beta: "Alpha.bin"},
+    )
+    journal = make_journal(tmp_path)
+    result = Executor(journal).apply(plan, snapshots=snapshots)
+
+    assert result.state == "applied"
+    assert alpha.read_bytes() == b"beta"
+    assert beta.read_bytes() == b"alpha"
+    UndoService(journal).undo(result.batch_id)
+    assert alpha.read_bytes() == b"alpha"
+    assert beta.read_bytes() == b"beta"
+
+
+def test_executor_round_trips_file_and_nested_directory_renames(
+    tmp_path: Path,
+) -> None:
+    series = tmp_path / "Series"
+    season = series / "Season 01"
+    season.mkdir(parents=True)
+    episode = season / "Episode.mkv"
+    episode.write_bytes(b"episode")
+    nodes = {
+        series: FileNode(
+            series, True, series.stat().st_size, series.stat().st_mtime_ns,
+            series.stat().st_ino, series.stat().st_dev,
+        ),
+        season: FileNode(
+            season, True, season.stat().st_size, season.stat().st_mtime_ns,
+            season.stat().st_ino, season.stat().st_dev,
+        ),
+        episode: file_node(episode),
+    }
+    plan = build_rename_plan(
+        list(nodes.values()),
+        {
+            series: "New Series",
+            season: "Season 02",
+            episode: "New Episode.mkv",
+        },
+    )
+    journal = make_journal(tmp_path)
+    result = Executor(journal).apply(plan, snapshots=nodes)
+
+    assert result.state == "applied"
+    renamed_episode = tmp_path / "New Series" / "Season 02" / "New Episode.mkv"
+    assert renamed_episode.read_bytes() == b"episode"
+    UndoService(journal).undo(result.batch_id)
+    assert episode.read_bytes() == b"episode"
+    assert series.is_dir()
+    assert season.is_dir()
