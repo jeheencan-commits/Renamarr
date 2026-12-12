@@ -36,6 +36,7 @@ packages = ["src/renamerr"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+markers = ["live: requires an external metadata provider and a real API token"]
 
 [tool.ruff]
 line-length = 100
