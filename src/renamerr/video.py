@@ -84,13 +84,15 @@ def _consume_episode_suffix(remainder: str, parsed: ParsedName) -> str:
                 parsed.date_candidates.append(candidate)
             parsed.flags.add("date_token_unresolved")
             parsed.warnings.append(
-                f"Date-like numeric token {token} requires metadata verification."
+                f"Date-like numeric token follows the episode number: {token}; "
+                "metadata verification is required."
             )
         elif token.isdigit():
             parsed.numeric_suffix = token
             parsed.flags.add("numeric_suffix_unresolved")
             parsed.warnings.append(
-                f"Unresolved numeric suffix: .{token}. Renamerr has not assigned it a meaning."
+                f"Unexpected numeric suffix: .{token}. This remains unresolved; "
+                "Renamerr has not assigned it a meaning."
             )
     return remainder
 
