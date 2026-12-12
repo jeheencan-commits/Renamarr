@@ -74,4 +74,4 @@ def test_seasonless_episode_requires_user_season_choice(
     assert chosen[0][1] == candidate
     assert chosen[0][2].season == 2
     assert chosen[0][3] == 2
-    assert "no files changed" in window.status_label.text().casefold()
+    assert (tmp_path / "Signal.E01.720p.HDTV.x264.mkv").read_bytes() == b"episode"
