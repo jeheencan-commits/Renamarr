@@ -1,7 +1,8 @@
 from pathlib import Path
 
-from renamerr.main import MainWindow
-from renamerr.metadata import MediaCandidate, SeasonDetails
+from renamerr.main import MainWindow, QMessageBox
+from renamerr.metadata import EpisodeDetails, MediaCandidate, SeasonDetails
+from renamerr.parser import parse_filename
 
 
 def test_window_shows_movie_and_episode_interpretations(qtbot, tmp_path: Path) -> None:
@@ -81,3 +82,69 @@ def test_seasonless_episode_requires_user_season_choice(
     assert chosen[0][2].season == 2
     assert chosen[0][3] == 2
     assert (tmp_path / "Signal.E01.720p.HDTV.x264.mkv").read_bytes() == b"episode"
+
+
+
+def test_date_like_suffix_is_compared_with_tmdb_air_date(
+    qtbot, monkeypatch
+) -> None:
+    window = MainWindow()
+    qtbot.addWidget(window)
+    parsed = parse_filename("Signal.E13.160304.HDTV.H264.1080p-Rumors")
+    details = EpisodeDetails(
+        "TMDb", 42, 2, 13, "The Thirteenth Episode", "2016-03-04"
+    )
+    messages: list[str] = []
+    monkeypatch.setattr(
+        QMessageBox,
+        "information",
+        lambda *args: messages.append(args[2]),
+    )
+
+    window._show_episode_details(parsed, details)
+
+    assert "160304" in messages[0]
+    assert "matches TMDb air date 2016-03-04" in messages[0]
+
+
+def test_date_like_suffix_conflict_is_explicitly_reported(
+    qtbot, monkeypatch
+) -> None:
+    window = MainWindow()
+    qtbot.addWidget(window)
+    parsed = parse_filename("Signal.E13.160304.HDTV.H264.1080p-Rumors")
+    details = EpisodeDetails(
+        "TMDb", 42, 2, 13, "The Thirteenth Episode", "2016-03-05"
+    )
+    messages: list[str] = []
+    monkeypatch.setattr(
+        QMessageBox,
+        "information",
+        lambda *args: messages.append(args[2]),
+    )
+
+    window._show_episode_details(parsed, details)
+
+    assert "CONFLICTS with TMDb air date 2016-03-05" in messages[0]
+
+
+def test_numeric_episode_suffix_remains_unresolved_after_metadata_lookup(
+    qtbot, monkeypatch
+) -> None:
+    window = MainWindow()
+    qtbot.addWidget(window)
+    parsed = parse_filename("Signal.S02E02.2.1080p.HMAX.WEB-DL.DDP2.0.H.264-Normal1406")
+    details = EpisodeDetails(
+        "TMDb", 42, 2, 2, "The Second Episode", "2016-03-04"
+    )
+    messages: list[str] = []
+    monkeypatch.setattr(
+        QMessageBox,
+        "information",
+        lambda *args: messages.append(args[2]),
+    )
+
+    window._show_episode_details(parsed, details)
+
+    assert "Unresolved numeric suffix: .2." in messages[0]
+    assert "has not assigned it a meaning" in messages[0]
