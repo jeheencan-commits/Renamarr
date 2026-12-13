@@ -103,6 +103,32 @@ MESSAGES = {
     "audit_completeness_suggestion": (
         "Check the TMDb connection and try the audit again."
     ),
+    "sc001_author_folder_audio": "An audio file sits directly inside an author folder.",
+    "sc002_multiple_single_file_books": "Several single-file books share one folder.",
+    "sc003_series_folder_mismatch": (
+        "The series folder name does not match the series name on its book folders."
+    ),
+    "sc004_chapter_track_gap": "This multi-file book has gaps in its track numbers.",
+    "sc005_similar_author_folders": (
+        "Two author folders have very similar names; check whether they are duplicates."
+    ),
+    "sc006_wrong_book_depth": (
+        "This book folder is at the wrong depth; check its author and series folders."
+    ),
+    "sc001_author_folder_audio_suggestion": "Create a book folder beneath the author folder.",
+    "sc002_multiple_single_file_books_suggestion": "Give each single-file book its own folder.",
+    "sc003_series_folder_mismatch_suggestion": (
+        "Rename or merge the series folder after reviewing the book identities."
+    ),
+    "sc004_chapter_track_gap_suggestion": (
+        "Review chapter ordering and missing tracks before applying changes."
+    ),
+    "sc005_similar_author_folders_suggestion": (
+        "Review the author names and merge only if they identify the same author."
+    ),
+    "sc006_wrong_book_depth_suggestion": (
+        "Use Author/Series/Book for series titles or Author/Book for standalone titles."
+    ),
     "book_grouping_single_file_review": (
         "A single-file audiobook is mixed with other audio files; "
         "review their separation."
