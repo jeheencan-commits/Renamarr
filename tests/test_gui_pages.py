@@ -65,10 +65,10 @@ def test_apply_page_emits_apply_and_undo_requests(qtbot) -> None:
     page = ApplyPage()
     qtbot.addWidget(page)
     page.set_summary("Three operations are ready.", 3)
-    page.set_result(["Renamed Film.mkv"], undo_available=True)
 
     with qtbot.waitSignal(page.applyRequested, timeout=1000):
         qtbot.mouseClick(page.apply_button, Qt.MouseButton.LeftButton)
+    page.set_result(["Renamed Film.mkv"], undo_available=True)
     with qtbot.waitSignal(page.undoRequested, timeout=1000):
         qtbot.mouseClick(page.undo_button, Qt.MouseButton.LeftButton)
     assert page.results.count() == 1
