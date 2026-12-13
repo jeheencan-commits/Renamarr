@@ -8,7 +8,7 @@ from renamerr.services.video_workflow import VideoWorkflowService
 from renamerr.settings import default_settings
 
 
-def test_library_organizer_previews_movie_and_preserves_extra_file_choice(tmp_path, qtbot):
+def test_library_organizer_previews_and_applies_movie_tree(tmp_path, qtbot, monkeypatch):
     library = tmp_path / "Library"
     source_folder = tmp_path / "Inbox" / "Old Film"
     library.mkdir()
@@ -21,6 +21,9 @@ def test_library_organizer_previews_movie_and_preserves_extra_file_choice(tmp_pa
 
     database = Database(tmp_path / "renamerr.sqlite3")
     service = VideoWorkflowService(Executor(Journal(database)))
+    from PySide6.QtWidgets import QMessageBox
+
+    monkeypatch.setattr(QMessageBox, "information", lambda *args: None)
     dialog = LibraryOrganizerDialog(
         snapshots,
         {video: VideoIdentity("movie", "The Film", year=2020)},
@@ -42,4 +45,10 @@ def test_library_organizer_previews_movie_and_preserves_extra_file_choice(tmp_pa
     assert any(operation.src == video for operation in dialog._tree_result.plan.ops)
     assert any(operation.src == extra for operation in dialog._tree_result.plan.ops)
     assert dialog.apply_button.isEnabled()
-    dialog.close()
+
+    dialog._apply()
+    qtbot.waitUntil(lambda: dialog._apply_worker is None)
+    target_folder = library / "The Film (2020)"
+    assert (target_folder / "The Film (2020).mkv").read_bytes() == b"video"
+    assert (target_folder / "film.nfo").read_text() == "metadata"
+    assert dialog.result() == dialog.DialogCode.Accepted
