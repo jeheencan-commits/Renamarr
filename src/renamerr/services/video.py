@@ -5,6 +5,7 @@ executor applies the returned plan.
 """
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -17,6 +18,11 @@ from renamerr.naming.sanitize import sanitize_component
 from renamerr.naming.style import DEFAULT_TEMPLATES
 from renamerr.naming.template import parse_template
 from renamerr.plan.planner import build_rename_plan
+from renamerr.scanner import VIDEO_EXTENSIONS
+
+_LANGUAGE_TOKEN = re.compile(r"[a-z]{2,3}(?:-[a-z0-9]{2,8})?", re.IGNORECASE)
+_SEASON_FOLDER = re.compile(r"^(?:season[ ._-]*|s)(\d{1,3})(?:\b|$)", re.IGNORECASE)
+_SIDECAR_FLAGS = {"forced", "sdh", "hi"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,29 +72,61 @@ def build_completeness_report(
     return tuple(report)
 
 
-def _year(value: str | None) -> int | None:
-    if not value:
-        return None
-    try:
-        return date.fromisoformat(value[:10]).year
-    except ValueError:
-        return None
-
-
-def _render(template_key: str, template_type: str, values: dict[str, object],
-            templates: Mapping[str, str]) -> str:
+def _render(
+    template_key: str,
+    template_type: str,
+    values: dict[str, object],
+    templates: Mapping[str, str],
+) -> str:
     template = templates.get(template_key, DEFAULT_TEMPLATES[template_key])
     return sanitize_component(parse_template(template, template_type).render(values))
 
 
 def _sidecar_suffix(sidecar: Path, video: Path) -> str | None:
+    """Return a recognized language/flag suffix, never an arbitrary prefix match."""
     stem = sidecar.stem
     base = video.stem
     if stem.casefold() == base.casefold():
         return ""
-    if stem.casefold().startswith(base.casefold() + "."):
-        return stem[len(base):]
-    return None
+    prefix = base + "."
+    if not stem.casefold().startswith(prefix.casefold()):
+        return None
+    suffix = stem[len(prefix):]
+    tokens = suffix.split(".")
+    if not tokens or not all(
+        token.casefold() in _SIDECAR_FLAGS or _LANGUAGE_TOKEN.fullmatch(token)
+        for token in tokens
+    ):
+        return None
+    return stem[len(base):]
+
+
+def _same_show(entries: Sequence[VideoIdentity]) -> bool:
+    return len({
+        (item.series.casefold(), item.first_air_year)
+        for item in entries if item.series
+    }) == 1 and all(item.series for item in entries)
+
+
+def _all_direct_videos_are(
+    directory: Path,
+    video_files_by_parent: Mapping[Path, list[FileNode]],
+    identities: Mapping[Path, VideoIdentity],
+    media_type: str,
+) -> list[VideoIdentity] | None:
+    files = video_files_by_parent.get(directory, [])
+    if not files:
+        return None
+    if any(node.path not in identities for node in files):
+        return None
+    entries = [identities[node.path] for node in files]
+    if any(item.media_type != media_type for item in entries):
+        return None
+    return entries
+
+
+def _is_season_folder(path: Path) -> bool:
+    return _SEASON_FOLDER.match(path.name) is not None
 
 
 def build_video_rename_plan(
@@ -107,10 +145,18 @@ def build_video_rename_plan(
     proposed: dict[Path, str] = {}
     plan = Plan()
     by_path = {node.path: node for node in nodes}
-    video_nodes = [node for node in nodes if not node.is_dir and node.path in identities]
-    identity_by_parent: dict[Path, list[VideoIdentity]] = defaultdict(list)
-    movie_groups_by_parent: dict[Path, set[tuple[str, int | None]]] = defaultdict(set)
-    show_groups_by_parent: dict[Path, set[tuple[str, int | None]]] = defaultdict(set)
+    video_nodes = [
+        node for node in nodes
+        if not node.is_dir and node.path in identities
+        and node.path.suffix.casefold() in VIDEO_EXTENSIONS
+    ]
+    video_files_by_parent: dict[Path, list[FileNode]] = defaultdict(list)
+    identities_by_parent: dict[Path, list[VideoIdentity]] = defaultdict(list)
+    movie_groups_by_parent: dict[Path, set[tuple[str, int]]] = defaultdict(set)
+
+    for node in nodes:
+        if not node.is_dir and node.path.suffix.casefold() in VIDEO_EXTENSIONS:
+            video_files_by_parent[node.path.parent].append(node)
 
     for node in video_nodes:
         identity = identities[node.path]
@@ -122,21 +168,28 @@ def build_video_rename_plan(
                     "A movie needs a confirmed title and release year before it can be renamed.",
                 ))
                 continue
-            values = {"Title": identity.title, "Year": identity.year}
-            base = _render("movie_file", "movie", values, configured)
+            base = _render(
+                "movie_file", "movie",
+                {"Title": identity.title, "Year": identity.year}, configured,
+            )
             if identity.part_number is not None:
                 if identity.part_number < 1:
                     plan.conflicts.append(Finding(
-                        "E_PART", "error", node.path, "A movie part number must be positive."
+                        "E_PART", "error", node.path,
+                        "A movie part number must be positive.",
                     ))
                     continue
                 base += f"  - part{identity.part_number}"
             proposed[node.path] = base + extension
-            identity_by_parent[node.path.parent].append(identity)
-            movie_groups_by_parent[node.path.parent].add((identity.title.casefold(), identity.year))
+            identities_by_parent[node.path.parent].append(identity)
+            movie_groups_by_parent[node.path.parent].add(
+                (identity.title.casefold(), identity.year)
+            )
         elif identity.media_type == "tv":
-            if (not identity.series or identity.season is None or identity.episode is None
-                    or not identity.episode_title):
+            if (
+                not identity.series or identity.season is None
+                or identity.episode is None or not identity.episode_title
+            ):
                 plan.conflicts.append(Finding(
                     "E_METADATA", "error", node.path,
                     "A TV episode needs a confirmed series, season, episode number "
@@ -151,77 +204,139 @@ def build_video_rename_plan(
                         "the starting episode number.",
                     ))
                     continue
-                key, kind = "multi_episode_file", "episode"
+                key = "multi_episode_file"
                 values = {
-                    "Series": identity.series, "FirstAirYear": identity.first_air_year,
-                    "SS": identity.season, "EE": identity.episode,
-                    "EE2": identity.episode_end, "EpisodeTitle": identity.episode_title,
+                    "Series": identity.series,
+                    "FirstAirYear": identity.first_air_year,
+                    "SS": identity.season,
+                    "EE": identity.episode,
+                    "EE2": identity.episode_end,
+                    "EpisodeTitle": identity.episode_title,
                     "AirDate": display_date(identity.air_date) if identity.air_date else "",
                 }
             else:
-                key, kind = "episode_file", "episode"
+                key = "episode_file"
                 values = {
-                    "Series": identity.series, "FirstAirYear": identity.first_air_year,
-                    "SS": identity.season, "EE": identity.episode,
-                    "EE2": "", "EpisodeTitle": identity.episode_title,
+                    "Series": identity.series,
+                    "FirstAirYear": identity.first_air_year,
+                    "SS": identity.season,
+                    "EE": identity.episode,
+                    "EE2": "",
+                    "EpisodeTitle": identity.episode_title,
                     "AirDate": display_date(identity.air_date) if identity.air_date else "",
                 }
-            proposed[node.path] = _render(key, kind, values, configured) + extension
-            identity_by_parent[node.path.parent].append(identity)
-            show_groups_by_parent[node.path.parent].add(
-                (identity.series.casefold(), identity.first_air_year)
-            )
+            proposed[node.path] = _render(key, "episode", values, configured) + extension
+            identities_by_parent[node.path.parent].append(identity)
         else:
             plan.conflicts.append(Finding(
                 "E_KIND", "error", node.path,
                 "Only confirmed movies and TV episodes can be planned by the video workflow.",
             ))
 
-    # Rename matching subtitle sidecars with the video base while preserving language,
-    # forced, SDH and other suffixes exactly as supplied.
-    for sidecar in nodes:
-        if sidecar.is_dir or sidecar.path.suffix.casefold() not in {
-            ".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt", ".sup"
-        }:
-            continue
-        for video in video_nodes:
-            suffix = _sidecar_suffix(sidecar.path, video.path)
-            if suffix is None or video.path not in proposed:
-                continue
-            proposed[sidecar.path] = Path(proposed[video.path]).stem + suffix + sidecar.path.suffix
-            break
-
-    # Rename a containing movie folder only when every identified video in it
-    # belongs to one movie; never infer a folder's identity from a partial group.
+    # Rename movie folders only when every direct video in the folder is a
+    # confirmed part of the same movie group.
     for parent, group_keys in movie_groups_by_parent.items():
-        if len(group_keys) != 1 or parent not in by_path:
-            continue
-        title, year = next(iter(group_keys))
-        identity = next(
-            item for item in identity_by_parent[parent] if item.media_type == "movie"
+        entries = _all_direct_videos_are(
+            parent, video_files_by_parent, identities, "movie"
         )
+        if len(group_keys) != 1 or not entries or parent not in by_path:
+            continue
+        identity = entries[0]
         proposed[parent] = _render(
-            "movie_folder", "movie", {"Title": identity.title, "Year": identity.year}, configured
+            "movie_folder", "movie",
+            {"Title": identity.title, "Year": identity.year}, configured,
         )
 
-    # Season folder names are controlled by one global switch. Only rename a
-    # folder when all identified episodes directly inside it agree on season/year.
-    for parent, entries in identity_by_parent.items():
-        tv_entries = [item for item in entries if item.media_type == "tv"]
-        if not tv_entries or parent not in by_path or not by_path[parent].is_dir:
+    # Determine season folders only from an explicit season-folder layout.
+    # An ordinary folder holding episodes directly is a series folder, not a season.
+    season_directories: dict[Path, list[VideoIdentity]] = {}
+    for directory in (node.path for node in nodes if node.is_dir):
+        if not _is_season_folder(directory):
             continue
-        season_keys = {(item.season, item.season_year if season_year_enabled else None)
-                       for item in tv_entries}
+        entries = _all_direct_videos_are(
+            directory, video_files_by_parent, identities, "tv"
+        )
+        if not entries or not _same_show(entries):
+            continue
+        season_keys = {
+            (item.season, item.season_year if season_year_enabled else None)
+            for item in entries
+        }
         if len(season_keys) != 1:
             continue
         season_number, season_year = next(iter(season_keys))
         if season_number is None:
             continue
-        folder_name = _render(
+        proposed[directory] = _render(
             "season_folder", "season",
             {"SS": season_number, "SeasonYear": season_year}, configured,
         )
-        proposed[parent] = folder_name
+        season_directories[directory] = entries
+        if season_year_enabled and season_year is None:
+            plan.warnings.append(Finding(
+                "W_SEASON_YEAR", "warning", directory,
+                "The season's first-episode air year is unknown; the folder will use "
+                "the plain season number.",
+            ))
+
+    # A series folder is either the parent of recognized season folders, or a
+    # folder containing episode files directly. Mixed/partial layouts are left alone.
+    directories = [node.path for node in nodes if node.is_dir]
+    for directory in directories:
+        direct_files = video_files_by_parent.get(directory, [])
+        if direct_files:
+            entries = _all_direct_videos_are(
+                directory, video_files_by_parent, identities, "tv"
+            )
+            if not entries or _is_season_folder(directory) or not _same_show(entries):
+                continue
+            proposed[directory] = _render(
+                "series_folder", "series",
+                {
+                    "Series": entries[0].series,
+                    "FirstAirYear": entries[0].first_air_year,
+                },
+                configured,
+            )
+            continue
+
+        child_seasons = [
+            entries for path, entries in season_directories.items()
+            if path.parent == directory
+        ]
+        if not child_seasons:
+            continue
+        all_entries = [entry for entries in child_seasons for entry in entries]
+        if not _same_show(all_entries):
+            continue
+        proposed[directory] = _render(
+            "series_folder", "series",
+            {
+                "Series": all_entries[0].series,
+                "FirstAirYear": all_entries[0].first_air_year,
+            },
+            configured,
+        )
+
+    # Preserve sidecar language/forced/SDH suffixes, and refuse ambiguous matches.
+    for sidecar in nodes:
+        if sidecar.is_dir or sidecar.path.suffix.casefold() not in {
+            ".srt", ".ass", ".ssa", ".sub", ".idx", ".vtt", ".sup"
+        }:
+            continue
+        matches = [
+            video for video in video_nodes
+            if video.path in proposed
+            and _sidecar_suffix(sidecar.path, video.path) is not None
+        ]
+        if len(matches) != 1:
+            continue
+        video = matches[0]
+        suffix = _sidecar_suffix(sidecar.path, video.path)
+        assert suffix is not None
+        proposed[sidecar.path] = (
+            Path(proposed[video.path]).stem + suffix + sidecar.path.suffix
+        )
 
     if not proposed:
         return plan
