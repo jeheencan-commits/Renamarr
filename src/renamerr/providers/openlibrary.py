@@ -1,6 +1,8 @@
 """Open Library search and record adapter (fallback provider)."""
 from __future__ import annotations
 
+import os
+
 from typing import Any
 
 import httpx
@@ -43,6 +45,7 @@ class OpenLibraryProvider:
     ) -> None:
         if cache is None and client is None:
             cache = SQLiteCache()
+        contact_email = contact_email or os.environ.get("RENAMERR_CONTACT_EMAIL")
         options: dict[str, object] = {
             "client": client,
             "cache": cache,
