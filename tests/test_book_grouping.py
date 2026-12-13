@@ -1,7 +1,10 @@
 from pathlib import Path
 
 from renamerr.book_grouping import (
-    BookFile, build_chapter_order, chapter_filename, group_book_directory,
+    BookFile,
+    build_chapter_order,
+    chapter_filename,
+    group_book_directory,
 )
 from renamerr.parse.book import BookMetadata
 
