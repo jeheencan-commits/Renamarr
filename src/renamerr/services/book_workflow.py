@@ -7,6 +7,8 @@ from pathlib import Path
 from renamerr.exec.executor import ApplyResult, Executor
 from renamerr.exec.journal import Journal
 from renamerr.exec.undo import UndoService
+from renamerr.book_corrections import BookGroupingCorrectionStore
+from renamerr.book_grouping import BookUnit, group_book_directory
 from renamerr.models import FileNode, Plan, PlanOp
 from renamerr.naming.style import NamingStyle
 from renamerr.scanner import scan_tree
@@ -29,10 +31,25 @@ class BookWorkflowService:
             self.executor = executor
             self.undo_service = undo_service or UndoService(executor.journal)
         self.journal = self.executor.journal
+        self.grouping_corrections = BookGroupingCorrectionStore(self.journal.database)
 
     def scan(self, root: Path) -> list[FileNode]:
         """Return a read-only snapshot of a selected book folder."""
         return scan_tree(Path(root))
+
+    def group_directory(
+        self, paths: Sequence[Path], *, library_root: Path
+    ) -> list[BookUnit]:
+        """Group one source directory using any saved manual split/merge decision."""
+        return group_book_directory(
+            paths, root=library_root, correction_store=self.grouping_corrections
+        )
+
+    def save_grouping_correction(
+        self, library_root: Path, source_directory: Path, decision: str
+    ) -> None:
+        """Persist a user's explicit Split or Merge choice for future scans."""
+        self.grouping_corrections.save(library_root, source_directory, decision)
 
     def plan(
         self,
