@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from renamerr.book_grouping import BookFile, build_chapter_order
+from renamerr.messages import MESSAGES
 from renamerr.models import FileNode, Finding, Plan
 from renamerr.naming.sanitize import sanitize_component
 from renamerr.naming.style import DEFAULT_TEMPLATES, NamingStyle
@@ -65,26 +66,25 @@ def build_book_rename_plan(
         if not group.title.strip() or not group.author.strip():
             conflicts.append(Finding(
                 "E_BOOK_IDENTITY", "error", paths[0] if paths else None,
-                "A book needs a confirmed title and author before it can be renamed.",
+                MESSAGES["book_plan_missing_identity"],
             ))
             continue
         if not paths or any(path not in by_path or by_path[path].is_dir for path in paths):
             conflicts.append(Finding(
                 "E_BOOK_SOURCE", "error", paths[0] if paths else None,
-                "One or more book files are no longer in the scanned folder. "
-                "Rescan before planning.",
+                MESSAGES["book_plan_missing_source"],
             ))
             continue
         if len({path.parent for path in paths}) != 1:
             conflicts.append(Finding(
                 "E_BOOK_FOLDER", "error", paths[0],
-                "All files in one book group must be in the same source folder.",
+                MESSAGES["book_plan_mixed_folders"],
             ))
             continue
         if any(path in used_paths for path in paths):
             conflicts.append(Finding(
                 "E_BOOK_DUPLICATE", "error", paths[0],
-                "A file was assigned to more than one book group.",
+                MESSAGES["book_plan_duplicate_file"],
             ))
             continue
         used_paths.update(paths)
@@ -96,7 +96,7 @@ def build_book_rename_plan(
                 missing = ", ".join(str(value) for value in gap.missing_tracks)
                 warnings.append(Finding(
                     "W_TRACK_GAP", "warning", paths[0],
-                    f"Track-number gap{disc}: missing {missing}. Review chapter order.",
+                    MESSAGES["book_plan_track_gap"].format(disc=disc, missing=missing),
                 ))
             for chapter in chapter_plan.ordered:
                 source = chapter.path
@@ -111,7 +111,7 @@ def build_book_rename_plan(
             if len(paths) != 1:
                 conflicts.append(Finding(
                     "E_BOOK_GROUP", "error", paths[0],
-                    "A single-file book group must contain exactly one file.",
+                    MESSAGES["book_plan_single_file_count"],
                 ))
                 continue
             source = paths[0]
