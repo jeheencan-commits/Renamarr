@@ -68,19 +68,32 @@ def _tag_text(tags: dict[str, Any], *keys: str) -> str | None:
     return None
 
 
-def inspect_book_file(path: Path) -> BookFile:
+def inspect_book_file(
+    path: Path, *, parent_parts: tuple[str, ...] | list[str] = ()
+) -> BookFile:
     if path.suffix.casefold() in AUDIO_EXTENSIONS:
         tags, warnings = read_audio_tags(path)
     else:
         tags, warnings = {}, []
-    identity = parse_book_name(path, tags=tags)
+    identity = parse_book_name(path, tags=tags, parent_parts=parent_parts)
     identity.warnings.extend(warnings)
     return BookFile(path=path, tags=tags, identity=identity)
 
 
-def group_book_directory(paths: Iterable[Path]) -> list[BookUnit]:
-    """Apply conservative directory grouping rules; never infer from file size/duration."""
-    files = [inspect_book_file(Path(path)) for path in paths]
+def group_book_directory(
+    paths: Iterable[Path], *, root: Path | None = None
+) -> list[BookUnit]:
+    """Apply conservative grouping; use folder names only relative to a known root."""
+    files = []
+    for raw_path in paths:
+        path = Path(raw_path)
+        parent_parts: tuple[str, ...] = ()
+        if root is not None:
+            try:
+                parent_parts = path.parent.relative_to(root).parts
+            except ValueError:
+                parent_parts = ()
+        files.append(inspect_book_file(path, parent_parts=parent_parts))
     if not files:
         return []
     ebooks = [item for item in files if item.path.suffix.casefold() in BOOK_EXTENSIONS]
