@@ -5,7 +5,6 @@ from renamerr.database import Database
 from renamerr.exec.executor import Executor
 from renamerr.exec.journal import Journal
 from renamerr.parse.book import BookMetadata
-from renamerr.scanner import scan_tree
 from renamerr.services.book_workflow import BookWorkflowService
 from renamerr.services.books import BookRenameGroup
 
@@ -15,7 +14,7 @@ def test_book_workflow_applies_and_undoes_through_shared_journal(tmp_path: Path)
     source.write_bytes(b"ebook")
     journal = Journal(Database(tmp_path / "renamerr.sqlite3"), tmp_path / "batches")
     service = BookWorkflowService(Executor(journal))
-    snapshots = scan_tree(tmp_path)
+    snapshots = service.scan(tmp_path)
     book_file = BookFile(source, {}, BookMetadata(title="New Title"))
     group = BookRenameGroup((book_file,), "New Title", "A Writer")
 
