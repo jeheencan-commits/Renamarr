@@ -36,6 +36,7 @@ from renamerr.naming.dates import display_date
 from renamerr.parser import ParsedFilename, parse_filename
 from renamerr.providers.tmdb import TMDbProvider
 from renamerr.scanner import MediaFile, scan_folder
+from renamerr.services.video import VideoIdentity
 from renamerr.template_preview import TemplatePreviewWidget
 
 
@@ -227,6 +228,7 @@ class MainWindow(QMainWindow):
         self._files: list[MediaFile] = []
         self._parsed_by_row: dict[int, ParsedFilename] = {}
         self._selected_matches: dict[Path, MediaCandidate] = {}
+        self._confirmed_video_identities: dict[Path, VideoIdentity] = {}
         self._correction_store: CorrectionStore | None = None
         self._tmdb_token: str | None = None
         self._search_worker: TMDbSearchWorker | None = None
@@ -508,10 +510,11 @@ class MainWindow(QMainWindow):
                 f"Selected TMDb match: {selected.title} ({selected.year or 'year unknown'}). "
                 "This is a review choice only; no files changed."
             )
+            self._confirmed_video_identities.pop(media_path, None)
             if selected.media_type == "tv":
                 self._verify_selected_episode(parsed, selected, media_path)
             elif selected.media_type == "movie":
-                self._verify_selected_movie(parsed, selected)
+                self._verify_selected_movie(parsed, selected, media_path)
         else:
             self.status_label.setText(
                 f"TMDb returned {len(candidates)} candidate(s). "
@@ -519,7 +522,7 @@ class MainWindow(QMainWindow):
             )
 
     def _verify_selected_movie(
-        self, parsed: ParsedFilename, candidate: MediaCandidate
+        self, parsed: ParsedFilename, candidate: MediaCandidate, media_path: Path
     ) -> None:
         token = self._tmdb_token or get_tmdb_token()
         if not token:
@@ -530,7 +533,8 @@ class MainWindow(QMainWindow):
         worker = TMDbMovieWorker(token, candidate)
         self._movie_worker = worker
         worker.signals.results.connect(
-            lambda details, source=parsed: self._show_movie_details(source, details)
+            lambda details, source=parsed, path=media_path:
+                self._show_movie_details(source, details, path)
         )
         worker.signals.error.connect(self._show_movie_error)
         worker.signals.finished.connect(self._movie_finished)
@@ -539,7 +543,8 @@ class MainWindow(QMainWindow):
         QThreadPool.globalInstance().start(worker)
 
     def _show_movie_details(
-        self, parsed: ParsedFilename, details: MovieDetails
+        self, parsed: ParsedFilename, details: MovieDetails,
+        media_path: Path | None = None,
     ) -> None:
         issues: list[str] = []
         if _normalise_episode_title(parsed.title) != _normalise_episode_title(
@@ -565,7 +570,7 @@ class MainWindow(QMainWindow):
             )
 
         for issue in issues:
-            self._mark_file_for_review(parsed, issue)
+            self._mark_file_for_review(parsed, issue, media_path)
 
         title_result = (
             "The detected movie title matches TMDb."
@@ -606,6 +611,14 @@ class MainWindow(QMainWindow):
             f"TMDb movie details retrieved for {details.title} ({release_year or 'year unknown'}). "
             f"{review_state}; no files changed."
         )
+        if media_path is not None:
+            if not issues and release_year is not None:
+                self._confirmed_video_identities[media_path] = VideoIdentity(
+                    "movie", details.title, year=release_year
+                )
+            else:
+                self._confirmed_video_identities.pop(media_path, None)
+            self._identity_updated(media_path)
 
     def _show_movie_error(self, message: str) -> None:
         self.status_label.setText(
@@ -635,7 +648,7 @@ class MainWindow(QMainWindow):
         if parsed.season is None:
             self._load_seasons(token, candidate, parsed, media_path)
             return
-        self._start_episode_verification(token, candidate, parsed, parsed.season)
+        self._start_episode_verification(token, candidate, parsed, parsed.season, media_path)
 
     def _load_seasons(
         self,
@@ -731,7 +744,7 @@ class MainWindow(QMainWindow):
             f"Season {season_number:02d} selected for {candidate.title}. "
             "Checking the episode; no files changed."
         )
-        self._start_episode_verification(token, candidate, resolved, season_number)
+        self._start_episode_verification(token, candidate, resolved, season_number, media_path)
 
     def _start_episode_verification(
         self,
@@ -739,12 +752,14 @@ class MainWindow(QMainWindow):
         candidate: MediaCandidate,
         parsed: ParsedFilename,
         season_number: int,
+        media_path: Path,
     ) -> None:
         resolved = replace(parsed, season=season_number)
         worker = TMDbEpisodeWorker(token, candidate, resolved)
         self._episode_worker = worker
         worker.signals.results.connect(
-            lambda details, source=resolved: self._show_episode_details(source, details)
+            lambda details, source=resolved, match=candidate, path=media_path:
+                self._show_episode_details(source, details, match, path)
         )
         worker.signals.error.connect(self._show_episode_error)
         worker.signals.finished.connect(self._episode_finished)
@@ -757,7 +772,9 @@ class MainWindow(QMainWindow):
         self._season_worker = None
 
     def _show_episode_details(
-        self, parsed: ParsedFilename, details: EpisodeDetails
+        self, parsed: ParsedFilename, details: EpisodeDetails,
+        candidate: MediaCandidate | None = None,
+        media_path: Path | None = None,
     ) -> None:
         parsed_title = parsed.episode_title or "No episode title detected"
         filename_title = parsed.episode_title
@@ -790,7 +807,7 @@ class MainWindow(QMainWindow):
                     f"'{metadata_title}'."
                 )
         if title_issue:
-            self._mark_file_for_review(parsed, title_issue)
+            self._mark_file_for_review(parsed, title_issue, media_path)
         air_date = "Not supplied"
         if details.air_date:
             try:
@@ -829,6 +846,7 @@ class MainWindow(QMainWindow):
                         self._resolve_review_warning(
                             parsed,
                             "Date-like numeric token follows the episode number",
+                            media_path,
                         )
                     else:
                         date_issue = (
@@ -845,7 +863,7 @@ class MainWindow(QMainWindow):
                     "TMDb supplied no air date."
                 )
         if date_issue:
-            self._mark_file_for_review(parsed, date_issue)
+            self._mark_file_for_review(parsed, date_issue, media_path)
         numeric_check = (
             f"Unresolved numeric suffix: .{parsed.numeric_suffix}. "
             "Renamerr has not assigned it a meaning."
@@ -870,13 +888,44 @@ class MainWindow(QMainWindow):
             f"(S{details.season_number:02d}E{details.episode_number:02d}). "
             "Review only; no files changed."
         )
+        if media_path is not None and candidate is not None:
+            row = next(
+                (index for index, media in enumerate(self._files) if media.path == media_path),
+                None,
+            )
+            current = self._parsed_by_row.get(row, parsed) if row is not None else parsed
+            season_year = None
+            if details.episode_number == 1 and details.air_date:
+                try:
+                    season_year = date.fromisoformat(details.air_date[:10]).year
+                except ValueError:
+                    season_year = None
+            if (
+                not current.needs_review and not title_issue and not date_issue
+                and details.name.strip()
+            ):
+                self._confirmed_video_identities[media_path] = VideoIdentity(
+                    "tv",
+                    candidate.title,
+                    series=candidate.title,
+                    first_air_year=candidate.year,
+                    season=details.season_number,
+                    episode=details.episode_number,
+                    episode_title=details.name.strip(),
+                    air_date=details.air_date,
+                    season_year=season_year,
+                )
+            else:
+                self._confirmed_video_identities.pop(media_path, None)
+            self._identity_updated(media_path)
 
     def _mark_file_for_review(
-        self, parsed: ParsedFilename, warning: str
+        self, parsed: ParsedFilename, warning: str,
+        media_path: Path | None = None,
     ) -> None:
         """Keep episode-title uncertainty visible in the corresponding file row."""
         for row, media in enumerate(self._files):
-            if media.path.name == parsed.original:
+            if media.path == media_path if media_path is not None else media.path.name == parsed.original:
                 current = self._parsed_by_row.get(row, parsed)
                 warnings = current.warnings
                 if warning not in warnings:
@@ -890,11 +939,12 @@ class MainWindow(QMainWindow):
                 break
 
     def _resolve_review_warning(
-        self, parsed: ParsedFilename, warning_prefix: str
+        self, parsed: ParsedFilename, warning_prefix: str,
+        media_path: Path | None = None,
     ) -> None:
         """Remove a parser warning only after metadata has resolved it."""
         for row, media in enumerate(self._files):
-            if media.path.name == parsed.original:
+            if media.path == media_path if media_path is not None else media.path.name == parsed.original:
                 current = self._parsed_by_row.get(row, parsed)
                 updated = replace(
                     current,
@@ -915,6 +965,11 @@ class MainWindow(QMainWindow):
                         else "Metadata validated the date token against the episode air date."
                     )
                 break
+
+    def _identity_updated(self, media_path: Path) -> None:
+        refresh = getattr(self, "_refresh_review_model", None)
+        if callable(refresh):
+            refresh()
 
     def _show_episode_error(self, message: str) -> None:
         self.status_label.setText(
