@@ -8,8 +8,8 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
 from PySide6.QtWidgets import (
     QMessageBox,
     QStackedWidget,
-    QTabWidget,
     QTableWidgetItem,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -20,7 +20,7 @@ from renamerr.main import MainWindow
 from renamerr.messages import MESSAGES
 from renamerr.parser import parse_filename
 from renamerr.plan.planner import build_rename_plan
-from renamerr.scanner import MediaFile, VIDEO_EXTENSIONS, scan_folder
+from renamerr.scanner import VIDEO_EXTENSIONS, MediaFile, scan_folder
 from renamerr.services.video_workflow import VideoWorkflowService
 
 
