@@ -189,6 +189,7 @@ MESSAGES = {
     "library_organizer_leave_extra": "Leave",
     "library_organizer_skip_extra": "Skip",
     "library_organizer_auto_label": "Automatic",
+    "book_grouping_auto_label": "Automatic",
     "book_grouping_manual_split_label": "Manual split",
     "book_grouping_manual_merge_label": "Manual merge",
     "book_grouping_multi_file_label": "Multi-file book",
