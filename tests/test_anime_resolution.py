@@ -268,3 +268,34 @@ def test_absolute_mapping_rejects_empty_group_parts():
     assert result.confidence == Confidence.RED
     assert result.selected is None
     assert "contains an empty group" in result.reasons[0]
+
+
+def test_absolute_mapping_rejects_missing_group_order_without_crashing():
+    groups = [
+        EpisodeGroup("absolute-missing-order", "Part 1", None, (_episode(1, 1),), group_type=2),
+    ]
+    result = resolve_episode(_parsed(1), [], episode_groups=groups)
+
+    assert result.confidence == Confidence.RED
+    assert result.selected is None
+    assert "missing or invalid group order" in result.reasons[0]
+
+
+def test_absolute_mapping_rejects_mixed_series_ids():
+    groups = [
+        EpisodeGroup(
+            "absolute-mixed-series",
+            "Part 1",
+            1,
+            (
+                _episode(1, 1),
+                EpisodeDetails("TMDb", 99, 1, 2, "Wrong series", "2010-01-02"),
+            ),
+            group_type=2,
+        ),
+    ]
+    result = resolve_episode(_parsed(2), [], episode_groups=groups)
+
+    assert result.confidence == Confidence.RED
+    assert result.selected is None
+    assert "mixes series identities" in result.reasons[0]
