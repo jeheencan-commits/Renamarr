@@ -38,7 +38,11 @@ from renamerr.credentials import (
 from renamerr.gui.first_run_wizard import FirstRunWizard
 from renamerr.match.corrections import CorrectionStore
 from renamerr.messages import MESSAGES
-from renamerr.metadata import EpisodeDetails, MediaCandidate, MovieDetails, SeasonDetails
+from renamerr.match.episode import resolve_episode
+from renamerr.metadata import (
+    EpisodeDetails, EpisodeGroup, MediaCandidate, MovieDetails, SeasonDetails, SeasonInfo,
+)
+from renamerr.models import Kind, ParsedName
 from renamerr.naming.dates import display_date
 from renamerr.parser import ParsedFilename, parse_filename
 from renamerr.providers.tmdb import TMDbProvider
@@ -127,6 +131,30 @@ class TMDbSeasonsWorker(QRunnable):
         finally:
             self.signals.finished.emit()
 
+
+class TMDbAnimeMappingWorker(QRunnable):
+    """Load TMDb seasons and Absolute ordering groups for an anime candidate."""
+
+    def __init__(self, token: str, candidate: MediaCandidate) -> None:
+        super().__init__()
+        self.token = token
+        self.candidate = candidate
+        self.signals = SearchSignals()
+
+    def run(self) -> None:
+        try:
+            with TMDbProvider(self.token) as provider:
+                summaries = provider.get_seasons(int(self.candidate.provider_id))
+                seasons = [
+                    provider.get_season(int(self.candidate.provider_id), item.season_number)
+                    for item in summaries
+                ]
+                groups = provider.get_absolute_episode_groups(int(self.candidate.provider_id))
+            self.signals.results.emit((seasons, groups))
+        except Exception as exc:
+            self.signals.error.emit(str(exc))
+        finally:
+            self.signals.finished.emit()
 
 class TMDbEpisodeWorker(QRunnable):
     """Fetch an exact episode in the background after the series is selected."""
@@ -242,6 +270,7 @@ class MainWindow(QMainWindow):
         self._hardcover_token: str | None = get_hardcover_token()
         self._search_worker: TMDbSearchWorker | None = None
         self._episode_worker: TMDbEpisodeWorker | None = None
+        self._anime_mapping_worker: TMDbAnimeMappingWorker | None = None
         self._season_worker: TMDbSeasonsWorker | None = None
         self._movie_worker: TMDbMovieWorker | None = None
 
@@ -676,6 +705,13 @@ class MainWindow(QMainWindow):
     def _verify_selected_episode(
         self, parsed: ParsedFilename, candidate: MediaCandidate, media_path: Path
     ) -> None:
+        if parsed.absolute is not None:
+            token = self._tmdb_token or get_tmdb_token()
+            if not token:
+                self.status_label.setText("Anime selected, but the TMDb token is unavailable for episode mapping.")
+                return
+            self._load_anime_mapping(token, candidate, parsed, media_path)
+            return
         if parsed.episode is None or parsed.episode_end is not None:
             self.status_label.setText(
                 "Series selected. Episode verification needs a single, "
