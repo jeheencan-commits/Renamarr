@@ -75,3 +75,11 @@ def test_settings_store_reports_malformed_json(tmp_path: Path) -> None:
 
     with pytest.raises(SettingsError, match="Unable to read"):
         SettingsStore(path).load()
+
+
+def test_settings_reject_invalid_first_run_flag() -> None:
+    values = default_settings()
+    values["first_run_completed"] = "yes"
+
+    with pytest.raises(SettingsError, match="first-run setting"):
+        validate_settings(values)
