@@ -106,40 +106,61 @@ def group_book_directory(
     if not audio:
         return units
 
-    albums = {_tag_text(item.tags, "album") for item in audio}
+    single_file_audio = [
+        item for item in audio
+        if item.path.suffix.casefold() in {".m4b", ".m4a"}
+    ]
+    chapter_audio = [item for item in audio if item not in single_file_audio]
+
+    if single_file_audio:
+        reason = (
+            "Several single-file audiobook files share this directory; review their separation."
+            if len(single_file_audio) > 1 or chapter_audio
+            else ""
+        )
+        for item in single_file_audio:
+            units.append(BookUnit(
+                item.path.parent, (item,), False,
+                "yellow" if reason else ("yellow" if item.identity.warnings else "green"),
+                (reason,) if reason else tuple(item.identity.warnings),
+            ))
+
+    if not chapter_audio:
+        return units
+
+    albums = {_tag_text(item.tags, "album") for item in chapter_audio}
     albums.discard(None)
-    tracks = [_tag_text(item.tags, "tracknumber", "track") for item in audio]
+    tracks = [
+        _tag_text(item.tags, "tracknumber", "track") for item in chapter_audio
+    ]
     has_track_tags = any(value is not None for value in tracks)
-    distinct_single_file_names = len(audio) > 1 and all(
-        item.path.suffix.casefold() in {".m4b", ".m4a"} for item in audio
-    )
-    if len(albums) > 1 or distinct_single_file_names:
-        for item in audio:
+    if len(albums) > 1:
+        for item in chapter_audio:
             units.append(BookUnit(
                 item.path.parent, (item,), False, "yellow",
-                ("Separate books inferred from distinct album tags or audiobook filenames.",),
+                ("Distinct album tags indicate separate books.",),
             ))
         return units
 
-    if not has_track_tags and len(audio) > 1:
-        for item in audio:
+    if not has_track_tags and len(chapter_audio) > 1:
+        for item in chapter_audio:
             units.append(BookUnit(
                 item.path.parent, (item,), False, "yellow",
                 ("No track-number tags were found; decide whether these files form one book.",),
             ))
         return units
 
-    if len(albums) <= 1:
-        confidence = (
-            "green" if len(audio) == 1 or all(value is not None for value in tracks)
-            else "yellow"
-        )
-        reasons = () if confidence == "green" else (
-            "Some chapter track numbers are missing; review the natural filename fallback.",
-        )
-        units.append(BookUnit(
-            audio[0].path.parent, tuple(audio), len(audio) > 1, confidence, reasons
-        ))
+    confidence = (
+        "green" if len(chapter_audio) == 1 or all(value is not None for value in tracks)
+        else "yellow"
+    )
+    reasons = () if confidence == "green" else (
+        "Some chapter track numbers are missing; review the natural filename fallback.",
+    )
+    units.append(BookUnit(
+        chapter_audio[0].path.parent, tuple(chapter_audio),
+        len(chapter_audio) > 1, confidence, reasons,
+    ))
     return units
 
 
