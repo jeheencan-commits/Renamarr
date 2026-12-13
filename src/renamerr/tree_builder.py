@@ -42,6 +42,10 @@ class TreeBuildResult:
     def requires_review(self) -> bool:
         return bool(self.unknown_files)
 
+    @property
+    def requires_empty_folder_confirmation(self) -> bool:
+        return any(operation.op == "rmdir" for operation in self.plan.ops)
+
 
 def _resolve_target_folder(
     root: Path,
