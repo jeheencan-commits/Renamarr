@@ -29,7 +29,7 @@ jobs:
       - name: Run tests
         env:
           QT_QPA_PLATFORM: offscreen
-        run: pytest
+        run: timeout --signal=TERM --kill-after=30s 15m pytest -vv
       - name: Benchmark anime parsers
         run: python tools/anime_parser_bakeoff.py
       - name: Check formatting and lint
