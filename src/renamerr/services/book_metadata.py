@@ -1,10 +1,10 @@
 """Provider orchestration for book and audiobook candidate discovery."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
 import unicodedata
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from renamerr.book_metadata import BookCandidate
 from renamerr.providers.audnexus import AudnexusProvider
