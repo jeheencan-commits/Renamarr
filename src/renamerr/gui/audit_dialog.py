@@ -26,12 +26,12 @@ from renamerr.audit import (
 )
 from renamerr.models import FileNode, Finding, Plan
 from renamerr.naming.style import NamingStyle
+from renamerr.providers.tmdb import TMDbProvider
 from renamerr.services.video import (
     SeasonCompleteness,
     VideoIdentity,
     build_completeness_report,
 )
-from renamerr.providers.tmdb import TMDbProvider
 
 
 class AuditSignals(QObject):
