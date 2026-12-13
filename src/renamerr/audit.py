@@ -121,7 +121,7 @@ def audit_video_library(
                     season=season,
                     episode=episode,
                     series=series,
-                    year=first_air_year or "year unknown",
+                    year=first_air_year or MESSAGES["audit_year_unknown"],
                     others=", ".join(others),
                 ),
             ))
