@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMessageBox,
+    QPushButton,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -38,6 +39,7 @@ class SettingsDialog(QDialog):
         self.setWindowTitle("Renamerr Settings")
         self.resize(760, 620)
         self._settings = deepcopy(settings)
+        self._active_template_key: str | None = None
 
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("Naming templates"))
@@ -73,7 +75,19 @@ class SettingsDialog(QDialog):
             ["Character", "Replace with"]
         )
         self.replacement_table.horizontalHeader().setStretchLastSection(True)
+        self.replacement_table.setSelectionBehavior(
+            QTableWidget.SelectionBehavior.SelectRows
+        )
         layout.addWidget(self.replacement_table, 1)
+        replacement_controls = QHBoxLayout()
+        self.add_replacement_button = QPushButton("Add replacement")
+        self.remove_replacement_button = QPushButton("Remove selected")
+        replacement_controls.addWidget(self.add_replacement_button)
+        replacement_controls.addWidget(self.remove_replacement_button)
+        replacement_controls.addStretch(1)
+        layout.addLayout(replacement_controls)
+        self.add_replacement_button.clicked.connect(self._add_replacement)
+        self.remove_replacement_button.clicked.connect(self._remove_replacement)
         self._load_replacements()
 
         self.season_year_checkbox = QCheckBox(
@@ -118,7 +132,12 @@ class SettingsDialog(QDialog):
     def _template_selected(self, index: int) -> None:
         if index < 0:
             return
+        if self._active_template_key is not None:
+            self._settings["templates"][self._active_template_key] = (
+                self.preview.template_edit.text()
+            )
         key = self.template_selector.itemData(index)
+        self._active_template_key = key
         template_type = TEMPLATE_TYPES[key]
         self.preview.template_type = template_type
         from renamerr.template_preview import SAMPLE_VALUES
@@ -129,6 +148,21 @@ class SettingsDialog(QDialog):
             self._settings["templates"].get(key, DEFAULT_TEMPLATES[key])
         )
         self.preview.update_preview()
+
+    def _add_replacement(self) -> None:
+        row = self.replacement_table.rowCount()
+        self.replacement_table.insertRow(row)
+        self.replacement_table.setItem(row, 0, QTableWidgetItem(""))
+        self.replacement_table.setItem(row, 1, QTableWidgetItem(""))
+        self.replacement_table.setCurrentCell(row, 0)
+
+    def _remove_replacement(self) -> None:
+        rows = sorted(
+            {index.row() for index in self.replacement_table.selectedIndexes()},
+            reverse=True,
+        )
+        for row in rows:
+            self.replacement_table.removeRow(row)
 
     def _collect_replacements(self) -> dict[str, str]:
         replacements: dict[str, str] = {}
