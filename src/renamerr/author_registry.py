@@ -19,6 +19,16 @@ def _display_name(name: str) -> str:
     return " ".join(unicodedata.normalize("NFC", name).split())
 
 
+def normalize_author_display(name: str) -> str:
+    """Convert the common surname-first form to the required First Last display."""
+    value = _display_name(name)
+    if value.count(",") == 1:
+        surname, given = (part.strip() for part in value.split(",", 1))
+        if surname and given:
+            return f"{given} {surname}"
+    return value
+
+
 class AuthorRegistry:
     """Persist canonical author spellings and aliases in the application database."""
 
@@ -27,7 +37,7 @@ class AuthorRegistry:
         self.database.initialize()
 
     def add(self, canonical: str, aliases: tuple[str, ...] | list[str] = ()) -> str:
-        name = _display_name(canonical)
+        name = normalize_author_display(canonical)
         if not name:
             raise ValueError("An author name cannot be empty.")
         alias_values = {_display_name(item) for item in aliases if _display_name(item)}
@@ -71,6 +81,17 @@ class AuthorRegistry:
             if any(normalize_author_key(alias) == key for alias in aliases):
                 return canonical
         return None
+
+    def canonicalize_authors(self, names: tuple[str, ...] | list[str]) -> str:
+        """Return canonical First Last names joined with the library's ampersand."""
+        canonical_names: list[str] = []
+        for raw_name in names:
+            display = normalize_author_display(raw_name)
+            if not display:
+                continue
+            canonical = self.resolve(display)
+            canonical_names.append(canonical or self.add(display))
+        return " & ".join(dict.fromkeys(canonical_names))
 
     def list_authors(self) -> list[tuple[str, tuple[str, ...]]]:
         with self.database.connection() as connection:
