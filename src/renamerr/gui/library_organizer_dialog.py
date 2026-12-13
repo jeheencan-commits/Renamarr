@@ -213,6 +213,7 @@ class LibraryOrganizerDialog(QDialog):
                     unit_id=f"book:{directory.name}:{index}",
                     templates=self.settings["templates"],
                     style=NamingStyle(self.settings["replacements"]),
+                    author_registry=self.book_service.author_registry,
                     sidecars=sidecars,
                 )
                 self._builder_conflicts.extend(built.conflicts)
