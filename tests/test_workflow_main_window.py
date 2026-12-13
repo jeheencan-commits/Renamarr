@@ -105,7 +105,10 @@ def test_gui_review_apply_and_undo_round_trip(
 
     group = window.review_page.model.index(0, 0)
     item = window.review_page.model.index(0, 0, group)
-    assert window.review_page.model.data(item, Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
+    assert (
+        window.review_page.model.data(item, Qt.ItemDataRole.CheckStateRole)
+        == Qt.CheckState.Checked
+    )
     window._apply_approved_plan()
     qtbot.waitUntil(
         lambda: window._apply_worker is None and window._last_batch_id is not None,
