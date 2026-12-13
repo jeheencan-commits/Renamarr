@@ -1,0 +1,60 @@
+from pathlib import Path
+
+from renamerr.book_grouping import (
+    BookFile, build_chapter_order, chapter_filename, group_book_directory,
+)
+from renamerr.parse.book import BookMetadata
+
+
+def _file(name, tags):
+    path = Path(name)
+    return BookFile(path, tags, BookMetadata(title=path.stem))
+
+
+def test_multi_disc_chapters_sort_disc_then_track_then_natural_name():
+    files = [
+        _file("Part 10.mp3", {"discnumber": "2", "tracknumber": "1"}),
+        _file("Part 2.mp3", {"discnumber": "1", "tracknumber": "2"}),
+        _file("Part 1.mp3", {"discnumber": "1", "tracknumber": "1"}),
+    ]
+    plan = build_chapter_order(files)
+    assert [item.path.name for item in plan.ordered] == [
+        "Part 1.mp3", "Part 2.mp3", "Part 10.mp3"
+    ]
+    assert plan.width == 2
+    assert not plan.gaps
+
+
+def test_track_gap_is_reported_per_disc():
+    files = [
+        _file("a.mp3", {"discnumber": "1", "tracknumber": "1"}),
+        _file("b.mp3", {"discnumber": "1", "tracknumber": "3"}),
+        _file("c.mp3", {"discnumber": "2", "tracknumber": "1"}),
+    ]
+    plan = build_chapter_order(files)
+    assert plan.gaps[0].disc_number == 1
+    assert plan.gaps[0].missing_tracks == (2,)
+
+
+def test_chapter_names_use_two_digit_minimum_and_widen_for_24_parts():
+    assert chapter_filename(1) == "Part 01.mp3"
+    assert chapter_filename(24, 2) == "Part 24.mp3"
+    assert chapter_filename(100, 3) == "Part 100.mp3"
+
+
+def test_multiple_m4b_files_are_separate_books_and_yellow(tmp_path):
+    paths = [tmp_path / "Book A.m4b", tmp_path / "Book B.m4b"]
+    for path in paths:
+        path.touch()
+    units = group_book_directory(paths)
+    assert len(units) == 2
+    assert all(not unit.multi_file and unit.confidence == "yellow" for unit in units)
+
+
+def test_epubs_are_each_individual_books(tmp_path):
+    paths = [tmp_path / "Book A.epub", tmp_path / "Book B.epub"]
+    for path in paths:
+        path.touch()
+    units = group_book_directory(paths)
+    assert len(units) == 2
+    assert all(len(unit.files) == 1 for unit in units)
