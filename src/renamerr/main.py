@@ -237,6 +237,7 @@ class MainWindow(QMainWindow):
         self._movie_worker: TMDbMovieWorker | None = None
 
         settings_menu = self.menuBar().addMenu("Settings")
+        self.settings_menu = settings_menu
         token_action = QAction("TMDb access token…", self)
         token_action.triggered.connect(self.configure_tmdb_token)
         settings_menu.addAction(token_action)
