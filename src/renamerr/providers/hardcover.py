@@ -84,7 +84,9 @@ class HardcoverProvider:
             raise ProviderError("Hardcover returned an unexpected response.")
         errors = payload.get("errors")
         if errors:
-            message = str(errors[0].get("message", "GraphQL query failed")) if isinstance(errors, list) and errors else "GraphQL query failed"
+            message = "GraphQL query failed"
+            if isinstance(errors, list) and errors:
+                message = str(errors[0].get("message", message))
             if "token" in message.casefold() or "auth" in message.casefold():
                 raise AuthError("Hardcover rejected the API token. Update it in Settings.")
             raise ProviderError(f"Hardcover search failed: {message}")
@@ -102,7 +104,11 @@ class HardcoverProvider:
             if not isinstance(title, str) or not title.strip() or book_id is None:
                 continue
             isbns = item.get("isbns")
-            isbn = next((value for value in isbns if isinstance(value, str)), None) if isinstance(isbns, list) else None
+            isbn = (
+                next((value for value in isbns if isinstance(value, str)), None)
+                if isinstance(isbns, list)
+                else None
+            )
             series = item.get("featured_series")
             series_name = series.get("name") if isinstance(series, dict) else None
             position = item.get("featured_series_position")
