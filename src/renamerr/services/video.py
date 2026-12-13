@@ -266,10 +266,17 @@ def build_video_rename_plan(
             continue
         proposed[directory] = _render(
             "season_folder", "season",
-            {"SS": season_number, "SeasonYear": season_year}, configured,
+            {
+                "SS": season_number,
+                "SeasonYear": (
+                    season_year
+                    if season_year_enabled and season_number != 0
+                    else None
+                ),
+            }, configured,
         )
         season_directories[directory] = entries
-        if season_year_enabled and season_year is None:
+        if season_year_enabled and season_number != 0 and season_year is None:
             plan.warnings.append(Finding(
                 "W_SEASON_YEAR", "warning", directory,
                 "The season's first-episode air year is unknown; the folder will use "
