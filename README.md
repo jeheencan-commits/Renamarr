@@ -20,11 +20,11 @@ This table is a progress summary, not a replacement for the approved developer h
 | M7 — Library Audit | AU001–AU005, fix previews, completeness report, and shared Undo integration implemented; T1 and T5 waived by the project owner |
 | M8 — Books and audiobooks | Core implementation recorded complete; manual ABS checks T2 and T3 remain pending |
 | M9 — Folder Tree Builder and Structure Check | Core implementation recorded complete; manual ABS check T4 remains pending |
-| M10 — Anime | In progress: Anitopy 2.1.1 is integrated; TMDb Absolute mapping and AniList search adapter are present. Provider and resolver fail closed on malformed entries, incomplete or non-contiguous group order, empty groups, duplicate episode coordinates, mixed series IDs, and summary/detail count mismatches. Provisional regular-season fallback requires explicit confirmation. The 90% season/episode resolution gate remains open; parser accuracy is not a substitute for labelled mapping accuracy. |
+| M10 — Anime | In progress: Anitopy 2.1.1 is integrated; TMDb Absolute mapping and AniList search adapter are present. Provider and resolver fail closed on malformed entries, incomplete or non-contiguous group order, empty groups, duplicate episode coordinates, mixed series IDs, and summary/detail count mismatches. Ambiguous series and episode mappings may be resolved through explicit user selection/confirmation. The former 90% automatic season/episode resolution gate is removed; anime is manual-review-first and must not delay the core movie/TV workflow. |
 | M11 — Packaging and release | Not started |
 | M12 — Tag writing | Optional; outside v1 |
 
-The anime workflow must preserve independent review warnings. Resolving an absolute episode number does not make an item fully verified when, for example, the filename contains no episode title. Unresolved identity or mapping ambiguity must remain visible for user review.
+The anime workflow must preserve independent review warnings. Resolving an absolute episode number does not make an item fully verified when, for example, the filename contains no episode title. The user may identify the correct series using provider artwork, title and description, then explicitly select a valid Absolute episode group or confirm a clearly labelled provisional regular-season fallback. Unresolved identity or mapping ambiguity must remain visible and must not be silently approved as a green rename plan.
 
 The 20 movie and 26 TV filenames supplied by the project owner are a fixed regression corpus. Preserve their exact spelling, punctuation, and visible truncation.
 
