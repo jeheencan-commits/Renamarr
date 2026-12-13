@@ -513,9 +513,9 @@ class WorkflowMainWindow(MainWindow):
     def _apply_completed(self, result) -> None:
         if result.state in {"applied", "partial"} and result.batch_id:
             self._last_batch_id = result.batch_id
+        if self.workflow_service is not None:
+            self.apply_page.set_history(self.workflow_service.history())
         if result.state == "applied":
-            if self.workflow_service is not None:
-                self.apply_page.set_history(self.workflow_service.history())
             self.apply_page.progress.setValue(self.apply_page.progress.maximum())
             self.apply_page.set_result(
                 [MESSAGES["apply_success"].format(count=result.applied_count)],
