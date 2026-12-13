@@ -91,6 +91,7 @@ class EpisodeGroup:
     name: str
     order: int
     episodes: tuple[EpisodeDetails, ...] = ()
+    group_type: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
