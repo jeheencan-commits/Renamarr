@@ -767,7 +767,25 @@ class MainWindow(QMainWindow):
             normalized, seasons, episode_groups=groups, source_path=media_path
         )
         if resolution.selected is None and resolution.candidates:
-            group_labels = {group.group_id: group.name for group in groups}
+            # Offer only Absolute groups that actually contain this absolute
+            # episode number. A group with fewer episodes cannot be a valid
+            # mapping choice for this file.
+            groups_by_id: dict[str, list[EpisodeGroup]] = {}
+            for group in groups:
+                if group.group_type == 2:
+                    groups_by_id.setdefault(group.group_id, []).append(group)
+            group_labels: dict[str, str] = {}
+            for group_id, parts in groups_by_id.items():
+                ordered_episodes = [
+                    episode
+                    for part in sorted(parts, key=lambda item: item.order)
+                    for episode in part.episodes
+                ]
+                if (
+                    parsed.absolute is not None
+                    and 1 <= parsed.absolute <= len(ordered_episodes)
+                ):
+                    group_labels[group_id] = parts[0].name
             choices = [
                 f"{name} ({group_id})" for group_id, name in group_labels.items()
             ]
