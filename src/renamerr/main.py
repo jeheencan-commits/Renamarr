@@ -29,7 +29,12 @@ from PySide6.QtWidgets import (
 )
 
 from renamerr import __version__
-from renamerr.credentials import get_tmdb_token, save_tmdb_token
+from renamerr.credentials import (
+    get_hardcover_token,
+    get_tmdb_token,
+    save_hardcover_token,
+    save_tmdb_token,
+)
 from renamerr.gui.first_run_wizard import FirstRunWizard
 from renamerr.match.corrections import CorrectionStore
 from renamerr.metadata import EpisodeDetails, MediaCandidate, MovieDetails, SeasonDetails
@@ -233,6 +238,7 @@ class MainWindow(QMainWindow):
         self._confirmed_video_identities: dict[Path, VideoIdentity] = {}
         self._correction_store: CorrectionStore | None = None
         self._tmdb_token: str | None = None
+        self._hardcover_token: str | None = None
         self._search_worker: TMDbSearchWorker | None = None
         self._episode_worker: TMDbEpisodeWorker | None = None
         self._season_worker: TMDbSeasonsWorker | None = None
@@ -243,6 +249,9 @@ class MainWindow(QMainWindow):
         token_action = QAction("TMDb access token…", self)
         token_action.triggered.connect(self.configure_tmdb_token)
         settings_menu.addAction(token_action)
+        hardcover_action = QAction("Hardcover API token…", self)
+        hardcover_action.triggered.connect(self.configure_hardcover_token)
+        settings_menu.addAction(hardcover_action)
 
         tools_menu = self.menuBar().addMenu("Tools")
         preview_action = QAction("Naming template preview…", self)
@@ -348,6 +357,32 @@ class MainWindow(QMainWindow):
             )
         else:
             self._tmdb_token = token
+            QMessageBox.information(
+                self,
+                "Token for this session",
+                "Secure credential storage is unavailable. The token will be kept "
+                "in memory until Renamerr closes; it was not written to a settings file.",
+            )
+
+    def configure_hardcover_token(self) -> None:
+        token, accepted = QInputDialog.getText(
+            self,
+            "Hardcover API token",
+            "Paste your Hardcover API token. Renamerr stores it only in your "
+            "operating system's credential store when available.",
+            QLineEdit.EchoMode.Password,
+        )
+        if not accepted or not token.strip():
+            return
+        token = token.strip()
+        if save_hardcover_token(token):
+            self._hardcover_token = None
+            QMessageBox.information(
+                self, "Hardcover token saved",
+                "The token was saved in your OS credential store.",
+            )
+        else:
+            self._hardcover_token = token
             QMessageBox.information(
                 self,
                 "Token for this session",
