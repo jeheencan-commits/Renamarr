@@ -12,6 +12,7 @@ from renamerr.http import (
     NotFound,
     RateLimited,
     RateLimiter,
+    QuotaExceeded,
     cache_key,
 )
 
@@ -200,3 +201,26 @@ def test_before_request_hook_runs_only_for_outbound_requests() -> None:
         "https://example.test/resource", cache_ttl=60, refresh=True
     ) == {"fresh": True}
     assert calls == [1]
+
+
+
+def test_quota_exhaustion_uses_stale_cache_when_available() -> None:
+    cache = MemoryCache(CacheRecord('{"cached":true}', fetched_at=1, ttl=1))
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, json={"fresh": True}))
+    )
+
+    def exhausted() -> None:
+        raise QuotaExceeded("quota exhausted")
+
+    transport = HttpClient(
+        "Hardcover",
+        client=client,
+        cache=cache,
+        rate_limiter=RateLimiter(0),
+        before_request=exhausted,
+    )
+    assert transport.get_json(
+        "https://example.test/resource", cache_ttl=60
+    ) == {"cached": True}
+    assert transport.used_stale_cache
