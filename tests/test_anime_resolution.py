@@ -95,16 +95,17 @@ def test_user_selected_absolute_group_resolves_ambiguity():
     assert result.source_path == Path("episode.mkv")
 
 
-def test_non_absolute_tmdb_groups_do_not_override_regular_episode_order():
+def test_non_absolute_tmdb_groups_are_ignored_and_fallback_requires_review():
     dvd = EpisodeGroup(
         "dvd", "DVD order", 1, (_episode(2, 1),), group_type=3
     )
     seasons = [_season(1, [_episode(1, 1)]), _season(2, [_episode(2, 1)])]
     result = resolve_episode(_parsed(2), seasons, episode_groups=[dvd])
 
-    assert result.confidence == Confidence.GREEN
+    assert result.confidence == Confidence.YELLOW
     assert result.selected is not None
     assert result.selected.season_number == 2
+    assert "Explicit user confirmation is required." in result.reasons[0]
 
 
 def test_absolute_episode_outside_available_group_is_red():
