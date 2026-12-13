@@ -177,6 +177,19 @@ class WorkflowMainWindow(MainWindow):
         self.apply_page.undoRequested.connect(self._undo_last_batch)
         self._navigate(0)
 
+    def _open_settings(self) -> None:
+        dialog = SettingsDialog(self.app_settings, self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        try:
+            saved = self.settings_store.save(dialog.settings)
+        except SettingsError as exc:
+            QMessageBox.warning(self, "Settings could not be saved", str(exc))
+            return
+        self.app_settings = saved
+        if self.workflow_service is not None:
+            self._refresh_review_model()
+
     def _navigate(self, step: int) -> None:
         if step == 0:
             self.pages.setCurrentIndex(0)
