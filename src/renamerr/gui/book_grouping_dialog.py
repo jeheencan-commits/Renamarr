@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections import defaultdict
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QObject, QRunnable, QThreadPool, Qt, Signal
 from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
@@ -23,6 +23,53 @@ from renamerr.scanner import AUDIO_EXTENSIONS, BOOK_EXTENSIONS, scan_tree
 from renamerr.services.book_workflow import BookWorkflowService
 
 
+class GroupingScanSignals(QObject):
+    completed = Signal(object)
+    failed = Signal(str)
+    finished = Signal()
+
+
+class GroupingScanWorker(QRunnable):
+    """Read source folders and compute grouping decisions outside the GUI thread."""
+
+    def __init__(
+        self, source: Path, library_root: Path, service: BookWorkflowService
+    ) -> None:
+        super().__init__()
+        self.source = source
+        self.library_root = library_root
+        self.service = service
+        self.signals = GroupingScanSignals()
+
+    def run(self) -> None:
+        try:
+            nodes = scan_tree(self.source)
+            by_parent: dict[Path, list[Path]] = defaultdict(list)
+            supported = AUDIO_EXTENSIONS | BOOK_EXTENSIONS
+            for node in nodes:
+                if not node.is_dir and node.path.suffix.casefold() in supported:
+                    by_parent[node.path.parent].append(node.path)
+            result = []
+            for directory in sorted(
+                by_parent, key=lambda item: str(item).casefold()
+            ):
+                paths = sorted(
+                    by_parent[directory], key=lambda item: item.name.casefold()
+                )
+                units = self.service.group_directory(
+                    paths, library_root=self.library_root
+                )
+                saved = self.service.grouping_corrections.get(
+                    self.library_root, directory
+                )
+                result.append((directory, paths, units, saved))
+            self.signals.completed.emit(result)
+        except Exception as exc:
+            self.signals.failed.emit(str(exc))
+        finally:
+            self.signals.finished.emit()
+
+
 class BookGroupingDialog(QDialog):
     """Inspect book groups and persist explicit Split/Merge choices per directory."""
 
@@ -33,6 +80,7 @@ class BookGroupingDialog(QDialog):
     ) -> None:
         super().__init__(parent)
         self.service = service or BookWorkflowService()
+        self._scan_worker: GroupingScanWorker | None = None
         self.setWindowTitle(MESSAGES["book_grouping_dialog_title"])
         self.resize(850, 560)
 
@@ -111,19 +159,19 @@ class BookGroupingDialog(QDialog):
                 self, self.windowTitle(), MESSAGES["book_grouping_scan_first"]
             )
             return
+        if self._scan_worker is not None:
+            return
+        worker = GroupingScanWorker(source, root, self.service)
+        self._scan_worker = worker
+        worker.signals.completed.connect(self._scan_completed)
+        worker.signals.failed.connect(self._scan_failed)
+        worker.signals.finished.connect(self._scan_finished)
+        self.scan_button.setEnabled(False)
+        QThreadPool.globalInstance().start(worker)
 
-        nodes = scan_tree(source)
-        by_parent: dict[Path, list[Path]] = defaultdict(list)
-        supported = AUDIO_EXTENSIONS | BOOK_EXTENSIONS
-        for node in nodes:
-            if not node.is_dir and node.path.suffix.casefold() in supported:
-                by_parent[node.path.parent].append(node.path)
-
+    def _scan_completed(self, result: object) -> None:
         self.tree.clear()
-        for directory in sorted(by_parent, key=lambda item: str(item).casefold()):
-            paths = sorted(by_parent[directory], key=lambda item: item.name.casefold())
-            units = self.service.group_directory(paths, library_root=root)
-            saved = self.service.grouping_corrections.get(root, directory)
+        for directory, paths, units, saved in result:
             if saved:
                 decision = (
                     MESSAGES["book_grouping_manual_split_label"]
@@ -149,7 +197,7 @@ class BookGroupingDialog(QDialog):
                 ])
                 group_item.setData(0, Qt.ItemDataRole.UserRole, str(directory))
                 if unit.reasons:
-                    group_item.setToolTip(0, "\n".join(unit.reasons))
+                    group_item.setToolTip(0, "\\n".join(unit.reasons))
                 directory_item.addChild(group_item)
                 for item in unit.files:
                     file_item = QTreeWidgetItem([item.path.name, "", "", ""])
@@ -157,10 +205,17 @@ class BookGroupingDialog(QDialog):
                     group_item.addChild(file_item)
             directory_item.setExpanded(True)
 
-        if not by_parent:
+        if not result:
             self.tree.setToolTip(MESSAGES["book_grouping_no_files"])
         self.tree.resizeColumnToContents(0)
         self._selection_changed()
+
+    def _scan_failed(self, message: str) -> None:
+        QMessageBox.warning(self, self.windowTitle(), message)
+
+    def _scan_finished(self) -> None:
+        self._scan_worker = None
+        self.scan_button.setEnabled(True)
 
     def _selected_directory(self) -> Path | None:
         item = self.tree.currentItem()
