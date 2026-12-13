@@ -232,11 +232,42 @@ class TMDbProvider:
         raw_episodes = payload.get("episodes")
         if not isinstance(raw_episodes, list):
             raise MetadataProviderError("TMDb returned an unexpected episode list.")
-        episodes = tuple(
-            episode
+        parsed_episodes = [
+            _parse_episode(item, series_id, season_number)
             for item in raw_episodes
-            if (episode := _parse_episode(item, series_id, season_number)) is not None
+        ]
+        if any(episode is None for episode in parsed_episodes):
+            raise MetadataProviderError(
+                "TMDb returned an incomplete season episode entry; "
+                "episode ordering cannot be verified."
+            )
+        episodes = tuple(
+            episode for episode in parsed_episodes if episode is not None
         )
+        episode_numbers = [episode.episode_number for episode in episodes]
+        if len(set(episode_numbers)) != len(episode_numbers):
+            raise MetadataProviderError(
+                "TMDb returned duplicate episode numbers for this season; "
+                "episode ordering cannot be verified."
+            )
+        if season_number > 0 and set(episode_numbers) != set(
+            range(1, len(episodes) + 1)
+        ):
+            raise MetadataProviderError(
+                "TMDb returned a gap in regular-season episode numbering; "
+                "absolute fallback mapping cannot be verified."
+            )
+        raw_count = payload.get("episode_count")
+        if (
+            isinstance(raw_count, int)
+            and not isinstance(raw_count, bool)
+            and raw_count >= 0
+            and raw_count != len(episodes)
+        ):
+            raise MetadataProviderError(
+                "TMDb season episode count does not match the returned details; "
+                "episode ordering cannot be verified."
+            )
         name = payload.get("name")
         if not isinstance(name, str) or not name.strip():
             name = f"Season {season_number}"
@@ -246,8 +277,11 @@ class TMDbProvider:
         season_air_date = air_dates[0] if air_dates else _optional_string(
             payload.get("air_date")
         )
-        raw_count = payload.get("episode_count")
-        count = raw_count if isinstance(raw_count, int) and raw_count >= 0 else len(episodes)
+        count = (
+            raw_count
+            if isinstance(raw_count, int) and not isinstance(raw_count, bool)
+            else len(episodes)
+        )
         return SeasonInfo(
             provider="TMDb",
             series_id=series_id,
