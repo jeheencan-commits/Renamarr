@@ -8,7 +8,6 @@ from renamerr.exec.journal import Journal
 from renamerr.exec.undo import UndoService
 from renamerr.models import FileNode, Plan, PlanOp
 from renamerr.naming.style import NamingStyle
-
 from renamerr.services.books import BookRenameGroup, build_book_rename_plan
 
 
