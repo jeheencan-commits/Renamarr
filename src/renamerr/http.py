@@ -33,6 +33,10 @@ class RateLimited(ProviderError):
     """The provider continued returning HTTP 429 after retries."""
 
 
+class QuotaExceeded(ProviderError):
+    """The local request quota for a provider has been reached."""
+
+
 class ProviderDown(ProviderError):
     """The provider or network remained unavailable after retries."""
 
@@ -141,6 +145,7 @@ class HttpClient:
         rate_limiter: RateLimiter | None = None,
         sleep: Callable[[float], None] = time.sleep,
         retry_delays: tuple[float, ...] = (1.0, 2.0, 4.0, 8.0),
+        before_request: Callable[[], None] | None = None,
     ) -> None:
         self.provider = provider
         self._owns_client = client is None
@@ -153,6 +158,7 @@ class HttpClient:
         self.rate_limiter = rate_limiter or default_rate_limiter(provider)
         self._sleep = sleep
         self.retry_delays = retry_delays
+        self.before_request = before_request
         self.cache_error: str | None = None
         self.used_stale_cache = False
 
@@ -187,6 +193,8 @@ class HttpClient:
         last_error: Exception | None = None
 
         for attempt in range(len(self.retry_delays) + 1):
+            if self.before_request is not None:
+                self.before_request()
             self.rate_limiter.acquire()
             try:
                 response = self._client.request(
