@@ -73,8 +73,10 @@ class TemplatePreviewWidget(QWidget):
             rendered = parse_template(
                 self.template_edit.text(), self.template_type
             ).render(self.values)
-            rendered = sanitize_component(rendered, style=self.style)
-        except TemplateError as exc:
+            rendered = (
+                sanitize_component(rendered, style=self.style) if rendered else ""
+            )
+        except (TemplateError, ValueError) as exc:
             self.preview_label.setText(f"Template error: {exc}")
             return
         self.preview_label.setText(rendered or "(empty preview)")
