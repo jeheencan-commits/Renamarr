@@ -25,6 +25,7 @@ def test_book_grouping_dialog_saves_and_resets_manual_merge(tmp_path, qtbot, mon
     monkeypatch.setattr(book_grouping_dialog.QMessageBox, "information", lambda *args: None)
 
     dialog._scan()
+    qtbot.waitUntil(lambda: dialog._scan_worker is None)
     assert dialog.tree.topLevelItemCount() == 1
     directory_item = dialog.tree.topLevelItem(0)
     assert directory_item.childCount() == 2
@@ -32,11 +33,13 @@ def test_book_grouping_dialog_saves_and_resets_manual_merge(tmp_path, qtbot, mon
     assert dialog.merge_button.isEnabled()
 
     dialog._save_decision("merge")
+    qtbot.waitUntil(lambda: dialog._scan_worker is None)
     assert service.grouping_corrections.get(root, source) == "merge"
     directory_item = dialog.tree.topLevelItem(0)
     assert directory_item.text(2) == "Manual merge"
     assert directory_item.childCount() == 1
 
     dialog._reset_decision()
+    qtbot.waitUntil(lambda: dialog._scan_worker is None)
     assert service.grouping_corrections.get(root, source) is None
     dialog.close()
