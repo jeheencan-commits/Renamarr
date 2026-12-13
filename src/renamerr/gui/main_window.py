@@ -16,12 +16,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from renamerr.credentials import get_tmdb_token
 from renamerr.gui.audit_dialog import AuditDialog, AuditWorker
 from renamerr.gui.pages import AddPage, ApplyPage, ReviewPage, StepIndicator
 from renamerr.gui.review_model import ReviewModel, ReviewNode
 from renamerr.gui.settings_dialog import SettingsDialog
 from renamerr.main import MainWindow
-from renamerr.credentials import get_tmdb_token
 from renamerr.messages import MESSAGES
 from renamerr.naming.dates import display_date
 from renamerr.naming.style import NamingStyle
