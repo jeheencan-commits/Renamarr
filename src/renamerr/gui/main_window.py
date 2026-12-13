@@ -188,7 +188,7 @@ class WorkflowMainWindow(MainWindow):
     def _open_audit(self) -> None:
         if not self._scanned or self.workflow_service is None:
             QMessageBox.information(
-                self, "Library Audit", "Scan a library folder before running the audit."
+                self, MESSAGES["audit_title"], MESSAGES["audit_scan_first"]
             )
             return
         if self._audit_worker is not None:
@@ -205,7 +205,7 @@ class WorkflowMainWindow(MainWindow):
         worker.signals.completed.connect(self._audit_completed)
         worker.signals.failed.connect(self._audit_failed)
         worker.signals.finished.connect(self._audit_finished)
-        self.statusBar().showMessage("Auditing the selected library…")
+        self.statusBar().showMessage(MESSAGES["audit_running"])
         QThreadPool.globalInstance().start(worker)
 
     def _audit_completed(self, result: object) -> None:
@@ -223,11 +223,11 @@ class WorkflowMainWindow(MainWindow):
         dialog.fixRequested.connect(self._apply_audit_fix)
         dialog.exec()
         self.statusBar().showMessage(
-            f"Library audit complete: {len(findings)} findings."
+            MESSAGES["audit_complete"].format(count=len(findings))
         )
 
     def _audit_failed(self, message: str) -> None:
-        QMessageBox.warning(self, "Library Audit", message)
+        QMessageBox.warning(self, MESSAGES["audit_title"], message)
 
     def _audit_finished(self) -> None:
         self._audit_worker = None
@@ -244,12 +244,13 @@ class WorkflowMainWindow(MainWindow):
         self.apply_page.progress.setRange(0, len(plan.ops))
         self.apply_page.progress.setValue(0)
         self.apply_page.set_summary(
-            f"Applying {len(plan.ops)} audit fixes.", len(plan.ops)
+            MESSAGES["audit_fix_running_summary"].format(count=len(plan.ops)),
+            len(plan.ops),
         )
         self.apply_page.apply_button.setEnabled(False)
         self.pages.setCurrentIndex(2)
         self.step_indicator.set_current(2)
-        self.statusBar().showMessage("Applying approved audit fixes…")
+        self.statusBar().showMessage(MESSAGES["audit_fix_running"])
         QThreadPool.globalInstance().start(worker)
 
     def _open_settings(self) -> None:
