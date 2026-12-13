@@ -40,6 +40,8 @@ class VideoIdentity:
     air_date: str | None = None
     season_year: int | None = None
     part_number: int | None = None
+    provider: str | None = None
+    provider_id: int | str | None = None
 
 
 @dataclass(frozen=True, slots=True)
