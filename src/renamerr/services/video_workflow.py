@@ -5,13 +5,13 @@ all filesystem changes go through the journaled Executor.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from renamerr.exec.executor import ApplyResult, Executor
 from renamerr.exec.journal import Journal
 from renamerr.exec.undo import UndoService
-from renamerr.models import FileNode, Plan
+from renamerr.models import FileNode, Plan, PlanOp
 from renamerr.scanner import scan_tree
 
 from .video import VideoIdentity, build_video_rename_plan
@@ -60,6 +60,7 @@ class VideoWorkflowService:
         snapshots: Sequence[FileNode],
         *,
         label: str = "Renamerr video batch",
+        progress: Callable[[int, int, PlanOp], None] | None = None,
     ) -> ApplyResult:
         """Apply an approved plan using the existing validator and journal."""
         if not plan.ops and not plan.conflicts:
@@ -68,6 +69,7 @@ class VideoWorkflowService:
             plan,
             snapshots={node.path: node for node in snapshots},
             label=label,
+            progress=progress,
         )
 
     def undo(self, batch_id: str) -> None:
