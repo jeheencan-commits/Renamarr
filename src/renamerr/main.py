@@ -883,7 +883,7 @@ class MainWindow(QMainWindow):
             self.table.item(row, 7).setToolTip(
                 "\\n".join(resolved.warnings)
                 if resolved.warnings else
-                "TMDb Absolute ordering mapped this episode; details are being verified."
+                "The absolute episode number was mapped to this season and episode; details are being verified."
             )
         self.status_label.setText(
             f"Absolute episode {parsed.absolute} maps to "
