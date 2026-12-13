@@ -5,9 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
-from typing import Any
-
-from PySide6.QtCore import QObject, QRunnable, Signal, Qt
+from PySide6.QtCore import QObject, QRunnable, Signal
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -169,7 +167,7 @@ class CompletenessDialog(QDialog):
         self.setWindowTitle("Episode Completeness")
         self.resize(760, 420)
         layout = QVBoxLayout(self)
-        self.table = QTableWidget(0, 5)
+        self.table = QTableWidget(0, 6)
         self.table.setHorizontalHeaderLabels(
             ["Show", "Season", "Aired", "Found", "Missing"]
         )
@@ -285,7 +283,6 @@ class AuditDialog(QDialog):
                     lambda _checked=False, current=finding: self._preview_fix(current)
                 )
                 self.table.setCellWidget(row, 5, button)
-        self.table.setColumnCount(6)
         self.table.setHorizontalHeaderLabels(
             ["Code", "Severity", "Location", "Finding", "Suggested action", "Fix"]
         )
