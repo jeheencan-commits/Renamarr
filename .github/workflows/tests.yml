@@ -24,5 +24,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: pytest
+      - name: Benchmark anime parsers
+        run: python tools/anime_parser_bakeoff.py
       - name: Check formatting and lint
         run: ruff check .
