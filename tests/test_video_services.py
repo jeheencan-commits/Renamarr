@@ -1,5 +1,4 @@
 """Tests for metadata-backed movie and TV workflow services."""
-from datetime import date
 from pathlib import Path
 
 from renamerr.models import FileNode
