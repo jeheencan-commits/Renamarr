@@ -116,6 +116,68 @@ def _absolute_resolution(
     ] = {}
     for group_id, groups in absolute_groups.items():
         ordered_groups = sorted(groups, key=lambda item: item.order)
+        group_orders = [group.order for group in ordered_groups]
+        if group_orders != list(range(1, len(ordered_groups) + 1)):
+            return EpisodeResolution(
+                source_path,
+                Confidence.RED,
+                (),
+                None,
+                (
+                    f"TMDb Absolute group {group_id} has missing or invalid "
+                    "group ordering; mapping cannot be verified.",
+                ),
+            )
+        seen_episode_keys: set[tuple[int, int, int]] = set()
+        series_ids: set[int] = set()
+        for group in ordered_groups:
+            if not group.episodes:
+                return EpisodeResolution(
+                    source_path,
+                    Confidence.RED,
+                    (),
+                    None,
+                    (
+                        f"TMDb Absolute group {group_id} contains an empty "
+                        "group; mapping cannot be verified.",
+                    ),
+                )
+            for episode in group.episodes:
+                episode_key = (
+                    episode.series_id,
+                    episode.season_number,
+                    episode.episode_number,
+                )
+                if (
+                    episode.series_id < 1
+                    or episode.season_number < 1
+                    or episode.episode_number < 1
+                    or episode_key in seen_episode_keys
+                ):
+                    return EpisodeResolution(
+                        source_path,
+                        Confidence.RED,
+                        (),
+                        None,
+                        (
+                            f"TMDb Absolute group {group_id} contains invalid "
+                            "or duplicate episode coordinates; mapping cannot "
+                            "be verified.",
+                        ),
+                    )
+                seen_episode_keys.add(episode_key)
+                series_ids.add(episode.series_id)
+        if len(series_ids) != 1:
+            return EpisodeResolution(
+                source_path,
+                Confidence.RED,
+                (),
+                None,
+                (
+                    f"TMDb Absolute group {group_id} mixes series identities; "
+                    "mapping cannot be verified.",
+                ),
+            )
         ordered_episodes = [
             episode
             for group in ordered_groups
