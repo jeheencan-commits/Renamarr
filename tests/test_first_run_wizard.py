@@ -14,4 +14,5 @@ def test_first_run_wizard_explains_safe_workflow_and_optional_token(qtbot) -> No
     assert wizard.token_edit.echoMode() == QLineEdit.EchoMode.Password
     wizard.token_edit.setText("example-token")
     assert wizard.token == "example-token"
-    assert "undone" in wizard.page(0).findChild(type(wizard.page(0).layout().itemAt(0).widget())).text().lower()
+    welcome_text = wizard.page(0).layout().itemAt(0).widget().text()
+    assert "undone" in welcome_text.lower()
