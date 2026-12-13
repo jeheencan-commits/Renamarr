@@ -66,8 +66,18 @@ ANIME_CORPUS = [
     ("Attack on Titan - 25 - The Wall [720p].mkv", "Attack on Titan", 25, "The Wall"),
     ("My Hero Academia - 138 - Final [1080p].mkv", "My Hero Academia", 138, "Final"),
     ("Naruto - 220 (1080p).mkv", "Naruto", 220, None),
-    ("Steins;Gate - 24 - Achievement Point [1080p].mkv", "Steins;Gate", 24, "Achievement Point"),
-    ("[Group] Violet Evergarden - 13 - Auto Memory Doll [1080p].mkv", "Violet Evergarden", 13, "Auto Memory Doll"),
+    (
+        "Steins;Gate - 24 - Achievement Point [1080p].mkv",
+        "Steins;Gate",
+        24,
+        "Achievement Point",
+    ),
+    (
+        "[Group] Violet Evergarden - 13 - Auto Memory Doll [1080p].mkv",
+        "Violet Evergarden",
+        13,
+        "Auto Memory Doll",
+    ),
 ]
 
 
