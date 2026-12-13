@@ -1,4 +1,5 @@
 from renamerr.book_corrections import BookGroupingCorrectionStore
+import renamerr.book_grouping as grouping
 from renamerr.book_grouping import group_book_directory
 from renamerr.database import Database
 
@@ -27,8 +28,6 @@ def test_saved_split_overrides_automatic_track_tag_grouping(tmp_path, monkeypatc
     paths = [source / "Part 1.mp3", source / "Part 2.mp3"]
     for path in paths:
         path.touch()
-    import renamerr.book_grouping as grouping
-
     def fake_tags(path):
         number = "1" if path.stem.endswith("1") else "2"
         return {
