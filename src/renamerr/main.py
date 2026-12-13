@@ -246,13 +246,13 @@ class MainWindow(QMainWindow):
 
         central = QWidget(self)
         layout = QVBoxLayout(central)
-        intro = QLabel(
+        self.intro_label = QLabel(
             "Choose a media folder to inspect its contents, review filename guesses, "
             "and search TMDb for possible matches. This version is read-only: it will "
             "not rename or move anything."
         )
-        intro.setWordWrap(True)
-        layout.addWidget(intro)
+        self.intro_label.setWordWrap(True)
+        layout.addWidget(self.intro_label)
 
         controls = QHBoxLayout()
         self.folder_label = QLabel("No folder selected")
