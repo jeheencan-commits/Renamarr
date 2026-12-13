@@ -72,7 +72,7 @@ class AddPage(QWidget):
 
         controls = QHBoxLayout()
         self.type_selector = QComboBox()
-        self.type_selector.addItems(["Auto", "Movies", "TV", "Books", "Audiobooks"])
+        self.type_selector.addItems(MESSAGES["media_types"])
         self.add_button = QPushButton(MESSAGES["add_folder"])
         self.remove_button = QPushButton(MESSAGES["remove_selected"])
         self.scan_button = QPushButton(MESSAGES["scan_folders"])
