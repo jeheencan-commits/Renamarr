@@ -92,6 +92,11 @@ def test_anime_regression_corpus_resolves_at_least_ninety_percent():
     resolved = 0
     for item in ANIME_CORPUS:
         parsed = parse_video_filename(item["filename"])
+        assert parsed.needs_review
+        assert (
+            "Absolute episode number requires a season/episode mapping."
+            in parsed.warnings
+        )
         if (
             parsed.kind.value == "episode"
             and parsed.series == item["series"]
