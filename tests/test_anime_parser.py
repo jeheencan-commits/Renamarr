@@ -88,7 +88,7 @@ ANIME_CORPUS = json.loads(
 )
 
 
-def test_anime_regression_corpus_resolves_at_least_ninety_percent():
+def test_anime_parser_corpus_matches_at_least_ninety_percent():
     resolved = 0
     for item in ANIME_CORPUS:
         parsed = parse_video_filename(item["filename"])
