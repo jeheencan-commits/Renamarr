@@ -968,7 +968,9 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("Renamerr")
     app.setOrganizationName("Renamerr")
-    window = MainWindow()
+    from renamerr.gui.main_window import WorkflowMainWindow
+
+    window = WorkflowMainWindow()
     window.show()
     return app.exec()
 
