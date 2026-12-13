@@ -107,6 +107,7 @@ def test_date_like_suffix_is_compared_with_tmdb_air_date(
 
     assert "160304" in messages[0]
     assert "matches TMDb air date 2016-03-04" in messages[0]
+    assert "Air date: 2016-03-04" in messages[0]
 
 
 def test_date_like_suffix_conflict_is_explicitly_reported(
