@@ -45,3 +45,13 @@ def test_standard_season_episode_filename_is_not_reclassified_as_anime():
     assert parsed.episodes == [1]
     assert parsed.absolute is None
     assert "anime_candidate" not in parsed.flags
+
+
+def test_parenthesized_resolution_is_removed_from_anime_episode_identity():
+    parsed = parse_video_filename(
+        "[SubsPlease] Frieren - 01 (1080p) [ABCD1234].mkv"
+    )
+    assert parsed.series == "Frieren"
+    assert parsed.absolute == 1
+    assert parsed.episode_title is None
+    assert "1080p" not in (parsed.episode_title or "")
