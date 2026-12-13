@@ -9,7 +9,6 @@ import re
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date
 from pathlib import Path
 
 from renamerr.models import FileNode, Finding, Plan
@@ -282,7 +281,14 @@ def build_video_rename_plan(
     directories = [node.path for node in nodes if node.is_dir]
     for directory in directories:
         direct_files = video_files_by_parent.get(directory, [])
+        child_seasons = [
+            entries for path, entries in season_directories.items()
+            if path.parent == directory
+        ]
         if direct_files:
+            # A mixed flat/nested layout is ambiguous; do not rename its parent.
+            if child_seasons:
+                continue
             entries = _all_direct_videos_are(
                 directory, video_files_by_parent, identities, proposed, "tv"
             )
@@ -298,10 +304,6 @@ def build_video_rename_plan(
             )
             continue
 
-        child_seasons = [
-            entries for path, entries in season_directories.items()
-            if path.parent == directory
-        ]
         if not child_seasons:
             continue
         all_entries = [entry for entries in child_seasons for entry in entries]
