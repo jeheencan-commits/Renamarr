@@ -377,3 +377,54 @@ def test_tmdb_show_details_include_status_and_seasons() -> None:
     assert show.title == "Signal"
     assert show.status == "Ended"
     assert [season.season_number for season in show.seasons] == [1, 2]
+
+
+
+def test_tmdb_absolute_episode_group_helper_fetches_only_type_two_groups():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/3/tv/42/episode_groups":
+            return httpx.Response(
+                200,
+                json={
+                    "results": [
+                        {
+                            "id": "absolute-1", "name": "Absolute", "type": 2,
+                            "group_count": 1, "episode_count": 2,
+                        },
+                        {
+                            "id": "dvd-1", "name": "DVD order", "type": 3,
+                            "group_count": 1, "episode_count": 2,
+                        },
+                    ]
+                },
+            )
+        if request.url.path == "/3/tv/episode_group/absolute-1":
+            return httpx.Response(
+                200,
+                json={
+                    "name": "Absolute",
+                    "groups": [{
+                        "name": "Season 1",
+                        "order": 1,
+                        "episodes": [
+                            {
+                                "name": "Episode 1", "episode_number": 1,
+                                "season_number": 1, "air_date": "2020-01-01",
+                            },
+                            {
+                                "name": "Episode 2", "episode_number": 2,
+                                "season_number": 1, "air_date": "2020-01-08",
+                            },
+                        ],
+                    }],
+                },
+            )
+        raise AssertionError(f"Unexpected request: {request.url}")
+
+    with TMDbProvider("token", client=_client(handler)) as provider:
+        groups = provider.get_absolute_episode_groups(42)
+
+    assert len(groups) == 1
+    assert groups[0].group_id == "absolute-1"
+    assert groups[0].group_type == 2
+    assert [episode.episode_number for episode in groups[0].episodes] == [1, 2]
