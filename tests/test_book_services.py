@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from renamerr.book_grouping import BookFile
 from renamerr.models import FileNode
 from renamerr.parse.book import BookMetadata
