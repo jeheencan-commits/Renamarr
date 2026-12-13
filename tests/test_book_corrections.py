@@ -1,5 +1,5 @@
-from renamerr.book_corrections import BookGroupingCorrectionStore
 import renamerr.book_grouping as grouping
+from renamerr.book_corrections import BookGroupingCorrectionStore
 from renamerr.book_grouping import group_book_directory
 from renamerr.database import Database
 
