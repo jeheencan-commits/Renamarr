@@ -9,7 +9,7 @@ def test_first_run_wizard_explains_safe_workflow_and_optional_token(qtbot) -> No
     wizard = FirstRunWizard()
     qtbot.addWidget(wizard)
 
-    assert wizard.pageCount() == 2
+    assert len(wizard.pageIds()) == 2
     assert wizard.token is None
     assert wizard.token_edit.echoMode() == QLineEdit.EchoMode.Password
     wizard.token_edit.setText("example-token")
