@@ -62,7 +62,7 @@ def test_seasonless_episode_requires_user_season_choice(
     monkeypatch.setattr(
         window,
         "_start_episode_verification",
-        lambda token, match, resolved, number: chosen.append(
+        lambda token, match, resolved, number, _path: chosen.append(
             (token, match, resolved, number)
         ),
     )
