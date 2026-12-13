@@ -44,6 +44,7 @@ def default_settings() -> dict[str, Any]:
         "replacements": dict(DEFAULT_REPLACEMENTS),
         "date_format": DATE_FORMAT,
         "season_year_enabled": True,
+        "first_run_completed": False,
     }
 
 
@@ -59,6 +60,8 @@ def validate_settings(values: dict[str, Any]) -> dict[str, Any]:
         raise SettingsError("Renamerr dates must use yyyy-mm-dd.")
     if not isinstance(result.get("season_year_enabled"), bool):
         raise SettingsError("The season-year setting must be on or off.")
+    if not isinstance(result.get("first_run_completed"), bool):
+        raise SettingsError("The first-run setting must be on or off.")
 
     templates = result.get("templates")
     if not isinstance(templates, dict):
