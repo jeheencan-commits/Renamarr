@@ -37,10 +37,15 @@ from renamerr.credentials import (
 )
 from renamerr.gui.first_run_wizard import FirstRunWizard
 from renamerr.match.corrections import CorrectionStore
-from renamerr.messages import MESSAGES
 from renamerr.match.episode import resolve_episode
+from renamerr.messages import MESSAGES
 from renamerr.metadata import (
-    EpisodeDetails, EpisodeGroup, MediaCandidate, MovieDetails, SeasonDetails, SeasonInfo,
+    EpisodeDetails,
+    EpisodeGroup,
+    MediaCandidate,
+    MovieDetails,
+    SeasonDetails,
+    SeasonInfo,
 )
 from renamerr.models import Kind, ParsedName
 from renamerr.naming.dates import display_date
@@ -708,7 +713,9 @@ class MainWindow(QMainWindow):
         if parsed.absolute is not None:
             token = self._tmdb_token or get_tmdb_token()
             if not token:
-                self.status_label.setText("Anime selected, but the TMDb token is unavailable for episode mapping.")
+                self.status_label.setText(
+                    "Anime selected, but the TMDb token is unavailable for episode mapping."
+                )
                 return
             self._load_anime_mapping(token, candidate, parsed, media_path)
             return
