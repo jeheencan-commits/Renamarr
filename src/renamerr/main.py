@@ -799,9 +799,34 @@ class MainWindow(QMainWindow):
             return
         selected = resolution.selected
         episode = selected.episodes[0]
-        resolved = replace(
-            parsed, season=selected.season_number, episode=episode.episode_number
+        remaining_warnings = tuple(
+            warning for warning in parsed.warnings
+            if not warning.startswith(
+                "Absolute episode number requires a season/episode mapping"
+            )
         )
+        resolved = replace(
+            parsed,
+            season=selected.season_number,
+            episode=episode.episode_number,
+            warnings=remaining_warnings,
+            needs_review=bool(remaining_warnings),
+        )
+        row = next(
+            (index for index, media in enumerate(self._files) if media.path == media_path),
+            None,
+        )
+        if row is not None and row < self.table.rowCount():
+            self._parsed_by_row[row] = resolved
+            self.table.item(row, 5).setText(
+                f"S{selected.season_number:02d}E{episode.episode_number:02d}"
+            )
+            self.table.item(row, 7).setText("Review" if resolved.needs_review else "OK")
+            self.table.item(row, 7).setToolTip(
+                "\\n".join(resolved.warnings)
+                if resolved.warnings else
+                "TMDb Absolute ordering mapped this episode; details are being verified."
+            )
         self.status_label.setText(
             f"Absolute episode {parsed.absolute} maps to "
             f"S{selected.season_number:02d}E{episode.episode_number:02d}; "
