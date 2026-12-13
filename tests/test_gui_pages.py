@@ -9,6 +9,7 @@ from renamerr.gui.review_model import ReviewModel, ReviewNode
 def test_step_indicator_emits_requested_step(qtbot) -> None:
     indicator = StepIndicator()
     qtbot.addWidget(indicator)
+    indicator.set_current(1)
     with qtbot.waitSignal(indicator.stepSelected, timeout=1000) as signal:
         qtbot.mouseClick(indicator.buttons[1], Qt.MouseButton.LeftButton)
     assert signal.args == [1]
