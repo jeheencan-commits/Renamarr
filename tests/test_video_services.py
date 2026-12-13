@@ -174,3 +174,22 @@ def test_sidecar_prefix_collision_does_not_match_unrelated_video(tmp_path: Path)
 
     destinations = {op.src: op.dst for op in plan.ops}
     assert destinations[subtitle] == tmp_path / "Director's Cut (2020).en.srt"
+
+
+def test_disabling_season_year_removes_year_from_existing_folder(tmp_path: Path) -> None:
+    season = tmp_path / "Season 01 (2026)"
+    season.mkdir()
+    episode = season / "Show.S01E01.mkv"
+    episode.write_bytes(b"episode")
+    identity = VideoIdentity(
+        "tv", "Show", series="Show", first_air_year=2026,
+        season=1, episode=1, episode_title="Pilot", season_year=2026,
+    )
+
+    plan = build_video_rename_plan(
+        [node(season, True), node(episode)],
+        {episode: identity},
+        season_year_enabled=False,
+    )
+
+    assert any(op.dst == tmp_path / "Season 01" for op in plan.ops)
