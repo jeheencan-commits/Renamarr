@@ -19,14 +19,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from renamerr.naming.style import NamingStyle
+from renamerr.naming.style import DEFAULT_TEMPLATES, NamingStyle
 from renamerr.settings import (
     DATE_FORMAT,
     TEMPLATE_TYPES,
     SettingsError,
     validate_settings,
 )
-from renamerr.template_preview import TemplatePreviewWidget
+from renamerr.template_preview import SAMPLE_VALUES, TemplatePreviewWidget
 
 
 class SettingsDialog(QDialog):
@@ -140,9 +140,6 @@ class SettingsDialog(QDialog):
         self._active_template_key = key
         template_type = TEMPLATE_TYPES[key]
         self.preview.template_type = template_type
-        from renamerr.template_preview import SAMPLE_VALUES
-        from renamerr.naming.style import DEFAULT_TEMPLATES
-
         self.preview.values = dict(SAMPLE_VALUES[template_type])
         self.preview.template_edit.setText(
             self._settings["templates"].get(key, DEFAULT_TEMPLATES[key])
