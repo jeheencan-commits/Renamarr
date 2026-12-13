@@ -63,7 +63,7 @@ def test_provider_failure_does_not_hide_other_provider_results():
         BookCandidate("Libex", "B012345678", "Example", asin="B012345678")
     ])
     service = BookMetadataService(
-        openlibrary_factory=BrokenProvider,
+        openlibrary_factory=lambda: BrokenProvider([]),
         libex_factory=lambda: working,
     )
     result = service.search(title="Example")
