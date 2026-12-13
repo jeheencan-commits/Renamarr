@@ -5,7 +5,8 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QLineEdit, QVBoxLayout, QWidget
 
-from renamerr.naming.style import DEFAULT_TEMPLATES
+from renamerr.naming.sanitize import sanitize_component
+from renamerr.naming.style import DEFAULT_TEMPLATES, NamingStyle
 from renamerr.naming.template import TemplateError, parse_template
 
 SAMPLE_VALUES: dict[str, dict[str, object]] = {
@@ -33,11 +34,13 @@ class TemplatePreviewWidget(QWidget):
         template_type: str = "movie",
         template: str | None = None,
         parent: QWidget | None = None,
+        style: NamingStyle | None = None,
     ) -> None:
         super().__init__(parent)
         if template_type not in SAMPLE_VALUES:
             raise ValueError(f"Unknown template type: {template_type}")
         self.template_type = template_type
+        self.style = style or NamingStyle.default()
         self.values = dict(SAMPLE_VALUES[template_type])
         if template is None:
             template = {
@@ -70,6 +73,7 @@ class TemplatePreviewWidget(QWidget):
             rendered = parse_template(
                 self.template_edit.text(), self.template_type
             ).render(self.values)
+            rendered = sanitize_component(rendered, style=self.style)
         except TemplateError as exc:
             self.preview_label.setText(f"Template error: {exc}")
             return
