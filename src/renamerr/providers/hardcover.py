@@ -11,8 +11,10 @@ import httpx
 from renamerr.book_metadata import BookCandidate
 from renamerr.cache import SQLiteCache
 from renamerr.http import AuthError, HttpClient, ProviderError, RateLimiter
+from renamerr.providers.usage import DailyUsageCounter
 
 SEARCH_TTL = 24 * 60 * 60
+DAILY_REQUEST_LIMIT = 5_000
 ENDPOINT = "https://api.hardcover.app/v1/graphql"
 _SEARCH_QUERY = """
 query SearchBooks($query: String!, $query_type: String!, $per_page: Int!, $page: Int!) {
@@ -54,12 +56,22 @@ class HardcoverProvider:
         if cache is None and client is None:
             cache = SQLiteCache()
         contact_email = os.environ.get("RENAMERR_CONTACT_EMAIL")
+        self.usage = DailyUsageCounter(
+            "Hardcover",
+            daily_limit=DAILY_REQUEST_LIMIT,
+            database=cache.database if cache is not None else None,
+        )
         self._http = HttpClient(
             "Hardcover", client=client, cache=cache,
             contact_email=contact_email,
             rate_limiter=rate_limiter or RateLimiter(1.0),
+            before_request=self.usage.consume,
         )
         self._headers = {"Authorization": f"Bearer {token.strip()}"}
+
+    @property
+    def remaining_requests_today(self) -> int:
+        return self.usage.remaining_today()
 
     def close(self) -> None:
         self._http.close()
