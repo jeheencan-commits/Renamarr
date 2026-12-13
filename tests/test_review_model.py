@@ -72,4 +72,5 @@ def test_review_model_status_and_tooltip_are_visible(tmp_path: Path) -> None:
     index = model.index(0, 2, model.index(0, 0))
 
     assert model.data(index) == "Green"
+    assert model.data(index, Qt.ItemDataRole.DecorationRole).isNull() is False
     assert model.data(index, Qt.ItemDataRole.ToolTipRole) == str(video.path)
