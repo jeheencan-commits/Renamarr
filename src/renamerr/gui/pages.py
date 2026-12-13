@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from renamerr.gui.review_model import ReviewModel
+from renamerr.messages import MESSAGES
 
 
 class StepIndicator(QWidget):
@@ -28,7 +29,7 @@ class StepIndicator(QWidget):
 
     stepSelected = Signal(int)
 
-    LABELS = ("1  Add", "2  Review", "3  Apply")
+    LABELS = tuple(MESSAGES[key] for key in ("step_add", "step_review", "step_apply"))
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -57,10 +58,10 @@ class AddPage(QWidget):
         super().__init__(parent)
         self.setAcceptDrops(True)
         layout = QVBoxLayout(self)
-        title = QLabel("Add media folders")
+        title = QLabel(MESSAGES["add_title"])
         title.setStyleSheet("font-weight: 600;")
         layout.addWidget(title)
-        self.drop_hint = QLabel("Drop folders here, or choose Add Folder.")
+        self.drop_hint = QLabel(MESSAGES["drop_hint"])
         self.drop_hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.drop_hint.setMinimumHeight(72)
         self.drop_hint.setStyleSheet("border: 1px dashed palette(mid); padding: 12px;")
@@ -72,15 +73,15 @@ class AddPage(QWidget):
         controls = QHBoxLayout()
         self.type_selector = QComboBox()
         self.type_selector.addItems(["Auto", "Movies", "TV", "Books", "Audiobooks"])
-        self.add_button = QPushButton("Add Folder…")
-        self.remove_button = QPushButton("Remove Selected")
-        self.scan_button = QPushButton("Scan Folders")
+        self.add_button = QPushButton(MESSAGES["add_folder"])
+        self.remove_button = QPushButton(MESSAGES["remove_selected"])
+        self.scan_button = QPushButton(MESSAGES["scan_folders"])
         self.add_button.clicked.connect(self.choose_folders)
         self.remove_button.clicked.connect(self.remove_selected)
         self.scan_button.clicked.connect(
             lambda: self.scanRequested.emit(self.selected_folders())
         )
-        controls.addWidget(QLabel("Type:"))
+        controls.addWidget(QLabel(MESSAGES["type_label"]))
         controls.addWidget(self.type_selector)
         controls.addStretch(1)
         controls.addWidget(self.add_button)
@@ -92,7 +93,7 @@ class AddPage(QWidget):
         self.folder_list.itemSelectionChanged.connect(self._selection_changed)
 
     def choose_folders(self) -> None:
-        selected = QFileDialog.getExistingDirectory(self, "Add media folder")
+        selected = QFileDialog.getExistingDirectory(self, MESSAGES["folder_dialog"])
         if selected:
             self.add_folder(Path(selected))
 
@@ -150,11 +151,11 @@ class ReviewPage(QWidget):
         self.model = model or ReviewModel()
         layout = QVBoxLayout(self)
         toolbar = QHBoxLayout()
-        self.select_all_button = QPushButton("Select All")
-        self.select_none_button = QPushButton("Select None")
-        self.only_green_button = QPushButton("Only Green")
-        self.step_button = QPushButton("Step-by-step")
-        self.search_again_button = QPushButton("Search again…")
+        self.select_all_button = QPushButton(MESSAGES["review_select_all"])
+        self.select_none_button = QPushButton(MESSAGES["review_select_none"])
+        self.only_green_button = QPushButton(MESSAGES["review_only_green"])
+        self.step_button = QPushButton(MESSAGES["review_step_by_step"])
+        self.search_again_button = QPushButton(MESSAGES["review_search_again"])
         for button in (
             self.select_all_button,
             self.select_none_button,
@@ -178,7 +179,7 @@ class ReviewPage(QWidget):
         self.tree.setColumnWidth(1, 360)
         self.tree.setColumnWidth(2, 110)
         layout.addWidget(self.tree, 1)
-        self.details = QLabel("Select an item to see its match and review notes.")
+        self.details = QLabel(MESSAGES["review_details_hint"])
         self.details.setWordWrap(True)
         layout.addWidget(self.details)
         self.select_all_button.clicked.connect(lambda: self._set_all(True))
@@ -214,7 +215,7 @@ class ReviewPage(QWidget):
 
     def _show_details(self, current, _previous) -> None:
         if not current.isValid():
-            self.details.setText("Select an item to see its match and review notes.")
+            self.details.setText(MESSAGES["review_details_hint"])
             return
         node = current.internalPointer()
         self.details.setText(
@@ -233,10 +234,10 @@ class ApplyPage(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         layout = QVBoxLayout(self)
-        title = QLabel("Apply changes")
+        title = QLabel(MESSAGES["apply_title"])
         title.setStyleSheet("font-weight: 600;")
         layout.addWidget(title)
-        self.summary = QLabel("No rename plan is ready.")
+        self.summary = QLabel(MESSAGES["apply_empty_summary"])
         self.summary.setWordWrap(True)
         layout.addWidget(self.summary)
         self.progress = QProgressBar()
@@ -247,8 +248,8 @@ class ApplyPage(QWidget):
         layout.addWidget(self.results, 1)
         controls = QHBoxLayout()
         controls.addStretch(1)
-        self.undo_button = QPushButton("Undo Last Batch")
-        self.apply_button = QPushButton("Apply Approved Changes")
+        self.undo_button = QPushButton(MESSAGES["undo_last_batch"])
+        self.apply_button = QPushButton(MESSAGES["apply_changes"])
         self.apply_button.clicked.connect(self.applyRequested.emit)
         self.undo_button.clicked.connect(self.undoRequested.emit)
         controls.addWidget(self.undo_button)
