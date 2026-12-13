@@ -139,7 +139,11 @@ class HardcoverProvider:
         errors = payload.get("errors")
         if errors:
             first = errors[0] if isinstance(errors, list) and errors else {}
-            message = str(first.get("message", "GraphQL query failed")) if isinstance(first, dict) else "GraphQL query failed"
+            message = (
+                str(first.get("message", "GraphQL query failed"))
+                if isinstance(first, dict)
+                else "GraphQL query failed"
+            )
             extensions = first.get("extensions", {}) if isinstance(first, dict) else {}
             code = str(extensions.get("code", "")).upper() if isinstance(extensions, dict) else ""
             if code in {"UNAUTHENTICATED", "INVALID_TOKEN", "UNAUTHORIZED"}:
