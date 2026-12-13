@@ -931,6 +931,8 @@ class MainWindow(QMainWindow):
                     episode_title=details.name.strip(),
                     air_date=details.air_date,
                     season_year=season_year,
+                    provider=candidate.provider,
+                    provider_id=candidate.provider_id,
                 )
             else:
                 self._confirmed_video_identities.pop(media_path, None)
