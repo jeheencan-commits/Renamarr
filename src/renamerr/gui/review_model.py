@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from collections.abc import Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from PySide6.QtCore import QAbstractItemModel, QModelIndex, Qt
@@ -75,7 +75,9 @@ class ReviewModel(QAbstractItemModel):
         del parent
         return len(self.HEADERS)
 
-    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
+    def rowCount(self, parent: QModelIndex | None = None) -> int:
+        if parent is None:
+            parent = _INVALID_INDEX
         if parent.isValid() and parent.column() != 0:
             return 0
         if not parent.isValid():
@@ -87,8 +89,10 @@ class ReviewModel(QAbstractItemModel):
         self,
         row: int,
         column: int,
-        parent: QModelIndex = QModelIndex(),
+        parent: QModelIndex | None = None,
     ) -> QModelIndex:
+        if parent is None:
+            parent = _INVALID_INDEX
         if row < 0 or column < 0 or column >= len(self.HEADERS):
             return QModelIndex()
         if parent.isValid() and parent.column() != 0:
