@@ -1,7 +1,11 @@
-from renamerr.book_grouping import BookFile
+from renamerr.book_grouping import BookFile, BookUnit
 from renamerr.models import FileNode
 from renamerr.parse.book import BookMetadata
-from renamerr.services.books import BookRenameGroup, build_book_rename_plan
+from renamerr.services.books import (
+    BookRenameGroup,
+    build_book_rename_plan,
+    build_book_tree_unit,
+)
 
 
 def _node(path):
@@ -73,3 +77,55 @@ def test_multi_disc_book_uses_disc_track_order_and_warns_about_gaps(tmp_path):
         "a.mp3": "Part 03.mp3",
     }
     assert any(item.code == "W_TRACK_GAP" for item in plan.warnings)
+
+
+
+def test_series_book_tree_unit_renders_author_series_and_decimal_book_folder(tmp_path):
+    source = tmp_path / "old-name.m4b"
+    source.touch()
+    item = BookFile(
+        source, {},
+        BookMetadata(
+            title="The Return", author="A Writer",
+            series="A Saga", number="1.5",
+        ),
+    )
+    source_unit = BookUnit(tmp_path, (item,), False, "green")
+    result = build_book_tree_unit(source_unit, unit_id="book-1")
+    assert result.unit is not None
+    assert result.unit.target_folder == (
+        Path("A Writer") / "A Saga" / "A Saga - Book 01.5 - The Return"
+    )
+    assert result.unit.target_names[source] == "A Saga - Book 01.5 - The Return.m4b"
+
+
+def test_standalone_book_tree_unit_uses_author_and_title_folders(tmp_path):
+    source = tmp_path / "book.epub"
+    source.touch()
+    item = BookFile(
+        source, {}, BookMetadata(title="A Novel", author="A Writer")
+    )
+    result = build_book_tree_unit(
+        BookUnit(tmp_path, (item,), False, "green"), unit_id="book-2"
+    )
+    assert result.unit is not None
+    assert result.unit.target_folder == Path("A Writer") / "A Novel"
+    assert result.unit.target_names[source] == "A Novel.epub"
+
+
+def test_multi_file_book_tree_unit_uses_chapter_order(tmp_path):
+    sources = [tmp_path / "track-2.mp3", tmp_path / "track-1.mp3"]
+    files = (
+        BookFile(sources[0], {"tracknumber": "2"},
+                 BookMetadata(title="Book", author="A Writer", series="Saga", number="1")),
+        BookFile(sources[1], {"tracknumber": "1"},
+                 BookMetadata(title="Book", author="A Writer", series="Saga", number="1")),
+    )
+    result = build_book_tree_unit(
+        BookUnit(tmp_path, files, True, "green"), unit_id="book-3"
+    )
+    assert result.unit is not None
+    assert result.unit.target_names == {
+        sources[0]: "Part 02.mp3",
+        sources[1]: "Part 01.mp3",
+    }
