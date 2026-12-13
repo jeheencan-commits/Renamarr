@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from renamerr.database import Database
 from renamerr.exec.executor import Executor
 from renamerr.exec.journal import Journal
