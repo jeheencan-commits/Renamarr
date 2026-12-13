@@ -109,7 +109,7 @@ def parse_book_name(
 
     tag_title = _clean(_first_tag(tag_values, "title"))
     tag_author = _clean(_first_tag(tag_values, "artist", "albumartist", "author"))
-    tag_series = _clean(_first_tag(tag_values, "series", "series-part"))
+    tag_series = _clean(_first_tag(tag_values, "series"))
     tag_number = _clean(_first_tag(tag_values, "series-part", "seriespart", "movement"))
     tag_album = _clean(_first_tag(tag_values, "album"))
     tag_subtitle = _clean(_first_tag(tag_values, "subtitle"))
@@ -135,12 +135,12 @@ def parse_book_name(
 
     # Folder structure is interpreted only when enough levels are present.
     parts = [part for part in parent_parts if part and part not in {".", ".."}]
-    if len(parts) >= 2:
+    if len(parts) >= 3:
         if author is None:
-            author = parts[-2]
+            author = parts[-3]
             sources["author"] = "folder"
-        if series is None and len(parts) >= 3:
-            series = parts[-1]
+        if series is None:
+            series = parts[-2]
             sources["series"] = "folder"
 
     # Filename patterns fill only fields not already supplied by higher-priority evidence.
