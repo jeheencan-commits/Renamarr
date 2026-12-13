@@ -7,7 +7,6 @@ import unicodedata
 from collections.abc import Callable
 
 from renamerr.book_metadata import BookCandidate
-from renamerr.http import ProviderError
 from renamerr.providers.audnexus import AudnexusProvider
 from renamerr.providers.hardcover import HardcoverProvider
 from renamerr.providers.libex import LibexProvider
