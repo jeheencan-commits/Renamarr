@@ -9,6 +9,7 @@ from pathlib import Path
 
 from renamerr.metadata import (
     EpisodeDetails,
+    EpisodeGroup,
     EpisodeResolution,
     EpisodeResolutionCandidate,
     SeasonInfo,
@@ -66,23 +67,155 @@ def _candidate_key(candidate: EpisodeResolutionCandidate) -> tuple[int, tuple[in
     )
 
 
+def _absolute_resolution(
+    parsed: ParsedName,
+    seasons: list[SeasonInfo],
+    episode_groups: list[EpisodeGroup],
+    *,
+    selected_episode_group: str | None,
+    source_path: Path | None,
+) -> EpisodeResolution:
+    absolute = parsed.absolute
+    if absolute is None or absolute < 1:
+        return EpisodeResolution(
+            source_path, Confidence.RED, (), None,
+            ("A positive absolute episode number is required.",),
+        )
+
+    absolute_groups: dict[str, list[EpisodeGroup]] = {}
+    for group in episode_groups:
+        if group.group_type == 2:
+            absolute_groups.setdefault(group.group_id, []).append(group)
+
+    if selected_episode_group is not None:
+        absolute_groups = {
+            key: value for key, value in absolute_groups.items()
+            if key == selected_episode_group
+        }
+        if not absolute_groups:
+            return EpisodeResolution(
+                source_path, Confidence.RED, (), None,
+                ("The selected TMDb Absolute episode group is unavailable.",),
+            )
+
+    season_years = {season.season_number: season.season_year for season in seasons}
+    mapped: dict[
+        tuple[int, int, int], tuple[str, EpisodeResolutionCandidate]
+    ] = {}
+    for group_id, groups in absolute_groups.items():
+        ordered_groups = sorted(groups, key=lambda item: item.order)
+        ordered_episodes = [
+            episode
+            for group in ordered_groups
+            for episode in group.episodes
+        ]
+        if absolute > len(ordered_episodes):
+            continue
+        episode = ordered_episodes[absolute - 1]
+        candidate = EpisodeResolutionCandidate(
+            season_number=episode.season_number,
+            episodes=(episode,),
+            season_year=season_years.get(episode.season_number)
+            or _parse_air_date(episode.air_date).year
+            if _parse_air_date(episode.air_date) is not None
+            else None,
+        )
+        key = (
+            episode.series_id,
+            episode.season_number,
+            episode.episode_number,
+        )
+        mapped[key] = (group_id, candidate)
+
+    if mapped:
+        candidates = tuple(value[1] for value in mapped.values())
+        if len(candidates) == 1:
+            group_id, selected = next(iter(mapped.values()))
+            return EpisodeResolution(
+                source_path,
+                Confidence.GREEN,
+                candidates,
+                selected,
+                (
+                    f"TMDb Absolute episode group {group_id} maps absolute "
+                    f"episode {absolute} to S{selected.season_number:02d}"
+                    f"E{selected.episodes[0].episode_number:02d}.",
+                ),
+            )
+        return EpisodeResolution(
+            source_path,
+            Confidence.YELLOW,
+            candidates,
+            None,
+            (
+                "TMDb has multiple Absolute episode groups with different "
+                "season/episode mappings; choose the correct mapping.",
+            ),
+        )
+
+    if absolute_groups:
+        return EpisodeResolution(
+            source_path,
+            Confidence.RED,
+            (), None,
+            ("The absolute episode number is outside the available TMDb Absolute groups.",),
+        )
+
+    regular_episodes = [
+        episode
+        for season in sorted(seasons, key=lambda item: item.season_number)
+        if season.season_number > 0
+        for episode in sorted(season.episodes, key=lambda item: item.episode_number)
+    ]
+    if absolute > len(regular_episodes):
+        return EpisodeResolution(
+            source_path,
+            Confidence.RED,
+            (), None,
+            (
+                "The absolute episode number is outside the regular-season episode "
+                "count; specials were excluded.",
+            ),
+        )
+    episode = regular_episodes[absolute - 1]
+    candidate = EpisodeResolutionCandidate(
+        season_number=episode.season_number,
+        episodes=(episode,),
+        season_year=season_years.get(episode.season_number)
+        or (_parse_air_date(episode.air_date).year
+            if _parse_air_date(episode.air_date) is not None else None),
+    )
+    return EpisodeResolution(
+        source_path,
+        Confidence.GREEN,
+        (candidate,),
+        candidate,
+        (
+            "No TMDb Absolute episode group was available; mapped by regular-season "
+            "episode order, excluding Specials.",
+        ),
+    )
+
+
 def resolve_episode(
     parsed: ParsedName,
     seasons: Iterable[SeasonInfo],
     *,
     selected_season: int | None = None,
     source_path: Path | None = None,
+    episode_groups: Iterable[EpisodeGroup] = (),
+    selected_episode_group: str | None = None,
 ) -> EpisodeResolution:
     """Resolve explicit or seasonless numbering without silently choosing ambiguity."""
     season_list = list(seasons)
     numbers = _episode_numbers(parsed)
     if parsed.absolute is not None:
-        return EpisodeResolution(
-            source_path,
-            Confidence.YELLOW,
-            (),
-            None,
-            ("Absolute episode number requires an explicit episode-group mapping.",),
+        return _absolute_resolution(
+            parsed,
+            season_list,
+            list(episode_groups),
+            selected_episode_group=selected_episode_group,
+            source_path=source_path,
         )
     if not numbers:
         return EpisodeResolution(
