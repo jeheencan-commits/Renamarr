@@ -178,7 +178,10 @@ class UndoService:
                         problems.append(
                             f"Cannot undo: created folder is missing: {current_dst}"
                         )
-                    elif any(current_dst.iterdir()):
+                    elif any(
+                        _key(child) not in final_destinations
+                        for child in current_dst.iterdir()
+                    ):
                         problems.append(
                             f"Cannot undo: created folder is not empty: {current_dst}"
                         )
