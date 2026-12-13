@@ -38,6 +38,59 @@ MESSAGES = {
     "apply_blocked": "Safety checks stopped the batch before any files were changed.",
     "undo_success": "The selected batch was undone.",
     "undo_running": "Undoing the selected batch…",
+    "audit_title": "Library Audit",
+    "audit_scan_first": "Scan a library folder before running the audit.",
+    "audit_running": "Auditing the selected library…",
+    "audit_complete": "Library audit complete: {count} findings.",
+    "audit_fix_running_summary": "Applying {count} audit fixes.",
+    "audit_fix_running": "Applying approved audit fixes…",
+    "audit_summary": "{count} audit findings. Fixes are previewed before any files change.",
+    "audit_headers": ("Code", "Severity", "Location", "Finding", "Suggested action", "Fix"),
+    "audit_completeness_title": "Episode Completeness",
+    "audit_completeness_headers": ("Show", "Season", "Aired", "Found", "Missing"),
+    "audit_completeness_button": "Completeness report",
+    "audit_preview_fix_button": "Preview fix",
+    "audit_close": "Close",
+    "audit_fix_preview_title": "Preview Audit Fix",
+    "audit_current_name": "Current name",
+    "audit_proposed_name": "Proposed name",
+    "audit_no_safe_fix": "No safe automatic fix",
+    "audit_already_matches": "This item already matches the current naming rules.",
+    "audit_none_missing": "None",
+    "audit_au001_message": "Current name: {current}; expected: {expected}.",
+    "audit_au001_suggestion": "Build a preview plan to rename this item to the current template.",
+    "audit_au002_message": (
+        "Duplicate episode S{season:02d}E{episode:02d} for {series} ({year}): {others}."
+    ),
+    "audit_au002_suggestion": (
+        "Choose which duplicate file to keep; Renamerr will not delete either file."
+    ),
+    "audit_au003_message": (
+        "Season {season:02d} is missing {missing}. "
+        "{present} of {aired} aired episodes found."
+    ),
+    "audit_au003_suggestion": (
+        "Review the missing episode list; unaired episodes are not counted."
+    ),
+    "audit_au004_message": (
+        "Season folder format differs from the current setting. "
+        "Current: {current}; expected: {expected}."
+    ),
+    "audit_au004_suggestion": "Build a preview plan to update this season folder.",
+    "audit_au005_message": "Filename style issue: {problems}.",
+    "audit_au005_suggestion": (
+        "Use the current filename style settings to normalize this name."
+    ),
+    "audit_manual_fix_error": (
+        "This audit finding needs a user decision and cannot be fixed automatically."
+    ),
+    "audit_stale_error": (
+        "The item no longer has a safe expected name. Rescan the library."
+    ),
+    "audit_completeness_unavailable": "Completeness data could not be loaded for {show}.",
+    "audit_completeness_suggestion": (
+        "Check the TMDb connection and try the audit again."
+    ),
     "metadata_tab_intro": (
         "Use the Add step to choose folders. Select a video here to check its match; "
         "no files change during review."
