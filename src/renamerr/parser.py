@@ -20,6 +20,7 @@ class ParsedFilename:
     episode_title: str | None = None
     date_token: str | None = None
     numeric_suffix: str | None = None
+    absolute: int | None = None
     needs_review: bool = False
     warnings: tuple[str, ...] = ()
 
@@ -44,6 +45,7 @@ def parse_filename(filename: str) -> ParsedFilename:
         episode_title=parsed.episode_title,
         date_token=parsed.date_token,
         numeric_suffix=parsed.numeric_suffix,
+        absolute=parsed.absolute,
         needs_review=parsed.needs_review,
         warnings=tuple(parsed.warnings),
     )
