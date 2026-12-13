@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 
 from renamerr.credentials import get_tmdb_token
 from renamerr.gui.audit_dialog import AuditDialog, AuditWorker
+from renamerr.gui.book_grouping_dialog import BookGroupingDialog
 from renamerr.gui.pages import AddPage, ApplyPage, ReviewPage, StepIndicator
 from renamerr.gui.review_model import ReviewModel, ReviewNode
 from renamerr.gui.settings_dialog import SettingsDialog
@@ -28,6 +29,7 @@ from renamerr.naming.style import NamingStyle
 from renamerr.parser import parse_filename
 from renamerr.plan.planner import build_rename_plan
 from renamerr.scanner import VIDEO_EXTENSIONS, MediaFile, scan_folder
+from renamerr.services.book_workflow import BookWorkflowService
 from renamerr.services.video_workflow import VideoWorkflowService
 from renamerr.settings import SettingsError, SettingsStore, default_settings
 
@@ -140,6 +142,9 @@ class WorkflowMainWindow(MainWindow):
         audit_action = QAction(MESSAGES["audit_action"], self)
         audit_action.triggered.connect(self._open_audit)
         tools_menu.addAction(audit_action)
+        grouping_action = QAction(MESSAGES["book_grouping_action"], self)
+        grouping_action.triggered.connect(self._open_book_grouping)
+        tools_menu.addAction(grouping_action)
         self._audit_worker = None
         version = self.windowTitle().removeprefix("Renamerr ")
         self.setWindowTitle(f"Renamerr {version}")
@@ -184,6 +189,10 @@ class WorkflowMainWindow(MainWindow):
         self.apply_page.applyRequested.connect(self._apply_approved_plan)
         self.apply_page.undoRequested.connect(self._undo_selected_batch)
         self._navigate(0)
+
+    def _open_book_grouping(self) -> None:
+        dialog = BookGroupingDialog(BookWorkflowService(), self)
+        dialog.exec()
 
     def _open_audit(self) -> None:
         if not self._scanned or self.workflow_service is None:
