@@ -598,21 +598,27 @@ class MainWindow(QMainWindow):
             f"{details.overview or 'No movie overview supplied.'}\n\n"
             "Review only; no files were changed.",
         )
-        current = next(
+        row = next(
             (
-                item
-                for item in self._parsed_by_row.values()
+                index for index, media in enumerate(self._files)
+                if media.path == media_path
+            ),
+            None,
+        ) if media_path is not None else next(
+            (
+                index for index, item in self._parsed_by_row.items()
                 if item.original == parsed.original
             ),
-            parsed,
+            None,
         )
+        current = self._parsed_by_row.get(row, parsed) if row is not None else parsed
         review_state = "Review required" if current.needs_review else "No unresolved warnings"
         self.status_label.setText(
             f"TMDb movie details retrieved for {details.title} ({release_year or 'year unknown'}). "
             f"{review_state}; no files changed."
         )
         if media_path is not None:
-            if not issues and release_year is not None:
+            if not issues and release_year is not None and not current.needs_review:
                 self._confirmed_video_identities[media_path] = VideoIdentity(
                     "movie", details.title, year=release_year
                 )
@@ -808,6 +814,13 @@ class MainWindow(QMainWindow):
                 )
         if title_issue:
             self._mark_file_for_review(parsed, title_issue, media_path)
+        numeric_issue = ""
+        if parsed.episode != details.episode_number:
+            numeric_issue = "TMDb episode number does not match the filename episode number."
+        elif parsed.season is not None and parsed.season != details.season_number:
+            numeric_issue = "TMDb season number does not match the filename season number."
+        if numeric_issue:
+            self._mark_file_for_review(parsed, numeric_issue, media_path)
         air_date = "Not supplied"
         if details.air_date:
             try:
@@ -815,7 +828,7 @@ class MainWindow(QMainWindow):
             except ValueError:
                 air_date = "Invalid date supplied"
                 self._mark_file_for_review(
-                    parsed, "TMDb supplied an unreadable episode air date."
+                    parsed, "TMDb supplied an unreadable episode air date.", media_path
                 )
         date_check = ""
         date_issue = ""
@@ -902,6 +915,7 @@ class MainWindow(QMainWindow):
                     season_year = None
             if (
                 not current.needs_review and not title_issue and not date_issue
+                and not numeric_issue
                 and details.name.strip()
             ):
                 self._confirmed_video_identities[media_path] = VideoIdentity(
@@ -925,7 +939,12 @@ class MainWindow(QMainWindow):
     ) -> None:
         """Keep episode-title uncertainty visible in the corresponding file row."""
         for row, media in enumerate(self._files):
-            if media.path == media_path if media_path is not None else media.path.name == parsed.original:
+            matches = (
+                media.path == media_path
+                if media_path is not None
+                else media.path.name == parsed.original
+            )
+            if matches:
                 current = self._parsed_by_row.get(row, parsed)
                 warnings = current.warnings
                 if warning not in warnings:
