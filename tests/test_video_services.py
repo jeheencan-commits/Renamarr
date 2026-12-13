@@ -52,7 +52,7 @@ def test_episode_plan_uses_iso_air_date_and_season_year_switch(tmp_path: Path) -
     with_year = build_video_rename_plan(nodes, {episode: identity}, season_year_enabled=True)
     without_year = build_video_rename_plan(nodes, {episode: identity}, season_year_enabled=False)
 
-    assert any(op.dst == season / "Season 01 (2026)" for op in with_year.ops)
+    assert any(op.dst == tmp_path / "Season 01 (2026)" for op in with_year.ops)
     assert any(op.dst == season / "Ride or Die - S01E03 - Strangers on a Train.mkv"
                for op in with_year.ops)
     assert any(op.dst == season / "Season 01" for op in without_year.ops) is False
@@ -74,7 +74,7 @@ def test_multi_episode_and_movie_part_templates(tmp_path: Path) -> None:
         },
     )
     destinations = {op.src: op.dst for op in plan.ops}
-    assert destinations[movie] == tmp_path / "Movie (2020)  - part1.mkv"
+    assert destinations[movie] == tmp_path / "Movie (2020) - part1.mkv"
     assert destinations[episode] == tmp_path / "Show - S01E01-E02 - Pilot & Part Two.mkv"
 
 
