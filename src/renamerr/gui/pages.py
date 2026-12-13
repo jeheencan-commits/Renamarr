@@ -219,8 +219,7 @@ class ReviewPage(QWidget):
             return
         node = current.internalPointer()
         self.details.setText(
-            f"{node.match or 'No confirmed match'}
-"
+            f"{node.match or MESSAGES['review_no_match']}\\n"
             f"{node.tooltip or node.current_name}"
         )
 
