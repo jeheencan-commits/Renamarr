@@ -13,14 +13,8 @@ from renamerr.gui.audit_dialog import (
 )
 from renamerr.models import FileNode
 from renamerr.naming.style import DEFAULT_REPLACEMENTS, DEFAULT_TEMPLATES, NamingStyle
-from renamerr.services.video import (
-    EpisodeDetails,
-    SeasonCompleteness,
-    SeasonDetails,
-    SeasonInfo,
-    VideoIdentity,
-)
-from renamerr.providers.tmdb import ShowDetails
+from renamerr.metadata import EpisodeDetails, SeasonDetails, SeasonInfo, ShowDetails
+from renamerr.services.video import SeasonCompleteness, VideoIdentity
 
 
 def _node(path: Path, is_dir: bool = False) -> FileNode:
