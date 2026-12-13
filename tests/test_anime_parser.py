@@ -1,0 +1,47 @@
+from renamerr.parser import parse_filename
+from renamerr.video import parse_video_filename
+
+
+def test_bracketed_anime_filename_parses_absolute_number_and_group():
+    parsed = parse_video_filename(
+        "[SubsPlease] Frieren - 01 (1080p) [ABCD1234].mkv"
+    )
+    assert parsed.series == "Frieren"
+    assert parsed.absolute == 1
+    assert parsed.episode_title is None
+    assert "group:SubsPlease" in parsed.tags
+    assert "anime_candidate" in parsed.flags
+    assert parsed.needs_review
+
+
+def test_bracketed_anime_filename_parses_episode_title():
+    parsed = parse_video_filename(
+        "[Erai-raws] Frieren - 02 - A New Journey [1080p].mkv"
+    )
+    assert parsed.series == "Frieren"
+    assert parsed.absolute == 2
+    assert parsed.episode_title == "A New Journey"
+
+
+def test_dash_style_anime_filename_without_release_group_is_parsed():
+    parsed = parse_video_filename(
+        "One Piece - 1098 - The World Shakes [1080p].mkv"
+    )
+    assert parsed.series == "One Piece"
+    assert parsed.absolute == 1098
+    assert parsed.episode_title == "The World Shakes"
+
+
+def test_anime_parser_facade_exposes_absolute_episode_number():
+    parsed = parse_filename("[Group] Naruto - 220 (1080p).mkv")
+    assert parsed.media_type == "tv"
+    assert parsed.absolute == 220
+    assert parsed.needs_review
+
+
+def test_standard_season_episode_filename_is_not_reclassified_as_anime():
+    parsed = parse_video_filename("My Hero Academia S01E01 - Izuku Midoriya.mkv")
+    assert parsed.season == 1
+    assert parsed.episodes == [1]
+    assert parsed.absolute is None
+    assert "anime_candidate" not in parsed.flags
