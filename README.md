@@ -2,20 +2,44 @@
 
 Open-source, cross-platform desktop media organiser and renamer.
 
-Renamerr is being built as a graphical desktop application for organising movies, television, anime, books, and audiobooks. The initial development and testing priority is Linux Mint, with a shared codebase intended for Windows and macOS as well.
+Renamerr is a graphical desktop application for organising movies, television, anime, books, and audiobooks. Linux Mint is the first implementation and acceptance target. Windows and macOS are planned targets using the same Python/PySide6 codebase; they are not supported release targets until native packages and acceptance tests pass.
 
 ## Project status
 
-**Early development — not ready for production use.**
+**Active development — not yet a production release.**
 
-The first milestone is a launchable desktop shell with a read-only media-folder scanner. It does not rename, move, delete, or edit media files.
+The project has progressed beyond the initial scanner prototype. The current codebase includes the naming and filesystem safety core, media scanning and parsing, TMDb matching and episode verification, book/audiobook metadata workflows, Library Audit, Folder Tree Builder, Structure Check, and reversible filesystem operations.
+
+### Milestone tracking
+
+This table is a progress summary, not a replacement for the approved developer handover plan. The handover plan remains the authority for requirements, milestone order, and each Definition of Done.
+
+| Milestone | Current status |
+| --- | --- |
+| M0–M6 | Implemented; completion recorded in the approved handover plan |
+| M7 — Library Audit | AU001–AU005, fix previews, completeness report, and shared Undo integration implemented; T1 and T5 waived by the project owner |
+| M8 — Books and audiobooks | Core implementation recorded complete; manual ABS checks T2 and T3 remain pending |
+| M9 — Folder Tree Builder and Structure Check | Core implementation recorded complete; manual ABS check T4 remains pending |
+| M10 — Anime | In progress: anime filename parsing, absolute-episode resolution, TMDb ordering integration, and regression tests are present; remaining bake-off, acceptance, and optional-provider work must be verified against the handover plan |
+| M11 — Packaging and release | Not started |
+| M12 — Tag writing | Optional; outside v1 |
+
+The anime workflow must preserve independent review warnings. Resolving an absolute episode number does not make an item fully verified when, for example, the filename contains no episode title. Unresolved identity or mapping ambiguity must remain visible for user review.
+
+The 20 movie and 26 TV filenames supplied by the project owner are a fixed regression corpus. Preserve their exact spelling, punctuation, and visible truncation.
+
+## Source of truth
+
+The approved, self-contained **Renamerr Final Developer Handover Plan** is authoritative for product requirements, safety invariants, approved decisions, milestone order, and Definitions of Done. This README is only a repository overview and progress summary. If this README or an implementation choice conflicts with an explicit handover-plan requirement, the handover plan takes precedence. Record genuine ambiguities for the project owner rather than silently inventing behavior.
+
+GitHub `main` is the record of implemented code. Milestone completion must be supported by the relevant tests and acceptance checks; a commit alone does not establish that a milestone is complete.
 
 ## Development
 
 - Python 3.12+
 - PySide6 desktop interface
-- SQLite for application-owned data (planned)
-- Platform-specific user data paths through Platformdirs
+- SQLite for application-owned cache, corrections, and operation journal
+- JSON settings managed by the application
 - pytest for automated tests
 
 Create and activate a virtual environment, then install the project with development dependencies:
@@ -25,34 +49,36 @@ python -m venv .venv
 # Linux/macOS:
 source .venv/bin/activate
 # Windows PowerShell:
-# .venv\Scripts\Activate.ps1
-
+# .venv\\Scripts\\Activate.ps1
 python -m pip install -e ".[dev]"
-renamerr
 ```
 
-Run the tests:
+Run the automated tests:
 
 ```bash
 pytest
 ```
 
+The `renamerr` entry point launches the graphical application; it is not a user-facing command-line workflow. Developers may use terminal tools for development and testing. End users must be able to install, launch, configure, operate, and troubleshoot the released application through its GUI.
+
 ## Safety principles
 
-- Scanning is read-only.
-- Renaming and moving will require an explicit preview and confirmation.
-- Existing files must never be overwritten.
-- Operations will be journalled and designed for recovery and undo.
-- A single operation will not move files across filesystem/volume boundaries.
-- Technical media properties are not used to identify a title or included in output filenames.
+- The engine plans the complete set of operations before any filesystem changes.
+- The user reviews and approves the proposed operations before applying them.
+- Only the executor performs filesystem changes, with a journal for recovery and Undo.
+- Existing files are never overwritten.
+- A batch never moves files across filesystem/volume boundaries.
+- Only green-confidence items are preselected; uncertain matches require review.
+- Technical media properties are not identity evidence and are not written into media files or output filenames in v1.
+- Normal user workflows never require a terminal, CLI, direct database editing, or manual configuration-file editing.
 
-## Supported content (planned)
+## Supported content
 
 - Movies and television
 - Anime
 - Books and audiobooks
-- Plex, Jellyfin, and Audiobookshelf-friendly naming
+- Plex-, Jellyfin-, and Audiobookshelf-friendly naming and organisation
 
 ## Licensing
 
-The project licence has not yet been selected. No licence is implied by the public repository status.
+The project licence has not yet been selected. No licence is implied by the public repository status. Select and document the licence before the first public source or binary release.
