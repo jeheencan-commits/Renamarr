@@ -24,6 +24,7 @@ from renamerr.audit import (
     audit_video_library,
     build_audit_fix_plan,
 )
+from renamerr.messages import MESSAGES
 from renamerr.models import FileNode, Finding, Plan
 from renamerr.naming.style import NamingStyle
 from renamerr.providers.tmdb import TMDbProvider
@@ -134,19 +135,24 @@ class AuditWorker(QRunnable):
                                     "AU003",
                                     "warning",
                                     None,
-                                    f"{series_name}: Season {season_report.season:02d} "
-                                    f"is missing {missing}. {len(season_report.present)} "
-                                    f"of {len(season_report.aired)} aired episodes found.",
-                                    "Review the missing episode list; unaired episodes "
-                                    "are not counted.",
+                                    f"{series_name}: "
+                                    + MESSAGES["audit_au003_message"].format(
+                                        season=season_report.season,
+                                        missing=missing,
+                                        present=len(season_report.present),
+                                        aired=len(season_report.aired),
+                                    ),
+                                    MESSAGES["audit_au003_suggestion"],
                                 ))
                         except Exception:
                             findings.append(Finding(
                                 "AU003",
                                 "warning",
                                 None,
-                                f"Completeness data could not be loaded for {series_name}.",
-                                "Check the TMDb connection and try the audit again.",
+                                MESSAGES["audit_completeness_unavailable"].format(
+                                    show=series_name
+                                ),
+                                MESSAGES["audit_completeness_suggestion"],
                             ))
             self.signals.completed.emit((tuple(findings), tuple(reports)))
         except Exception as exc:
@@ -164,19 +170,22 @@ class CompletenessDialog(QDialog):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Episode Completeness")
+        self.setWindowTitle(MESSAGES["audit_completeness_title"])
         self.resize(760, 420)
         layout = QVBoxLayout(self)
         self.table = QTableWidget(0, 5)
         self.table.setHorizontalHeaderLabels(
-            ["Show", "Season", "Aired", "Found", "Missing"]
+            list(MESSAGES["audit_completeness_headers"])
         )
         self.table.horizontalHeader().setStretchLastSection(True)
         for show, seasons in reports:
             for season in seasons:
                 row = self.table.rowCount()
                 self.table.insertRow(row)
-                missing = ", ".join(f"E{number:02d}" for number in season.missing) or "None"
+                missing = (
+                    ", ".join(f"E{number:02d}" for number in season.missing)
+                    or MESSAGES["audit_none_missing"]
+                )
                 values = (
                     show,
                     f"Season {season.season:02d}",
@@ -198,11 +207,13 @@ class AuditFixPreviewDialog(QDialog):
 
     def __init__(self, plan: Plan, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Preview Audit Fix")
+        self.setWindowTitle(MESSAGES["audit_fix_preview_title"])
         self.resize(760, 420)
         layout = QVBoxLayout(self)
         self.table = QTableWidget(0, 2)
-        self.table.setHorizontalHeaderLabels(["Current name", "Proposed name"])
+        self.table.setHorizontalHeaderLabels([
+            MESSAGES["audit_current_name"], MESSAGES["audit_proposed_name"]
+        ])
         self.table.horizontalHeader().setStretchLastSection(True)
         for operation in plan.ops:
             if operation.src is None or operation.dst is None:
@@ -244,7 +255,7 @@ class AuditDialog(QDialog):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Library Audit")
+        self.setWindowTitle(MESSAGES["audit_title"])
         self.resize(1080, 560)
         self.nodes = nodes
         self.identities = identities
@@ -255,14 +266,12 @@ class AuditDialog(QDialog):
 
         layout = QVBoxLayout(self)
         self.summary = QLabel(
-            f"{len(findings)} audit findings. Fixes are previewed before any files change."
+            MESSAGES["audit_summary"].format(count=len(findings))
         )
         self.summary.setWordWrap(True)
         layout.addWidget(self.summary)
         self.table = QTableWidget(0, 6)
-        self.table.setHorizontalHeaderLabels(
-            ["Code", "Severity", "Location", "Finding", "Suggested action", "Fix"]
-        )
+        self.table.setHorizontalHeaderLabels(list(MESSAGES["audit_headers"]))
         self.table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.table, 1)
         for finding in findings:
@@ -278,7 +287,7 @@ class AuditDialog(QDialog):
             for column, value in enumerate(values):
                 self.table.setItem(row, column, QTableWidgetItem(value))
             if finding.code in FIXABLE_AUDIT_CODES and finding.path is not None:
-                button = QPushButton("Preview fix")
+                button = QPushButton(MESSAGES["audit_preview_fix_button"])
                 button.clicked.connect(
                     lambda _checked=False, current=finding: self._preview_fix(current)
                 )
@@ -288,12 +297,12 @@ class AuditDialog(QDialog):
         )
 
         controls = QHBoxLayout()
-        self.completeness_button = QPushButton("Completeness report")
+        self.completeness_button = QPushButton(MESSAGES["audit_completeness_button"])
         self.completeness_button.setEnabled(bool(reports))
         self.completeness_button.clicked.connect(self._show_completeness)
         controls.addWidget(self.completeness_button)
         controls.addStretch(1)
-        close = QPushButton("Close")
+        close = QPushButton(MESSAGES["audit_close"])
         close.clicked.connect(self.accept)
         controls.addWidget(close)
         layout.addLayout(controls)
@@ -314,8 +323,8 @@ class AuditDialog(QDialog):
             message = "\n".join(item.message for item in plan.conflicts)
             QMessageBox.information(
                 self,
-                "No safe automatic fix",
-                message or "This item already matches the current naming rules.",
+                MESSAGES["audit_no_safe_fix"],
+                message or MESSAGES["audit_already_matches"],
             )
             return
         preview = AuditFixPreviewDialog(plan, self)
