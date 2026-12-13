@@ -108,13 +108,22 @@ def group_book_directory(paths: Iterable[Path]) -> list[BookUnit]:
             ))
         return units
 
-    if has_track_tags or len(albums) <= 1:
-        confidence = "green" if has_track_tags or len(audio) == 1 else "yellow"
+    if not has_track_tags and len(audio) > 1:
+        for item in audio:
+            units.append(BookUnit(
+                item.path.parent, (item,), False, "yellow",
+                ("No track-number tags were found; decide whether these files form one book.",),
+            ))
+        return units
+
+    if len(albums) <= 1:
+        confidence = "green" if all(value is not None for value in tracks) else "yellow"
         reasons = () if confidence == "green" else (
-            "Files were grouped by directory because no conflicting album tags were found.",
+            "Some chapter track numbers are missing; review the natural filename fallback.",
         )
-        units.append(BookUnit(audio[0].path.parent, tuple(audio), len(audio) > 1,
-                              confidence, reasons))
+        units.append(BookUnit(
+            audio[0].path.parent, tuple(audio), len(audio) > 1, confidence, reasons
+        ))
     return units
 
 
