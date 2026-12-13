@@ -175,7 +175,12 @@ class ReviewModel(QAbstractItemModel):
             while current.parent_node is not None:
                 current = current.parent_node
                 changed.append(current)
-            for changed_node in dict.fromkeys(changed):
+            seen: set[int] = set()
+            for changed_node in changed:
+                marker = id(changed_node)
+                if marker in seen:
+                    continue
+                seen.add(marker)
                 changed_index = self._index_for_node(changed_node)
                 self.dataChanged.emit(
                     changed_index, changed_index, [Qt.ItemDataRole.CheckStateRole]
