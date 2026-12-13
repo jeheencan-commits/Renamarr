@@ -1,6 +1,6 @@
 # Audiobookshelf compatibility validation record
 
-**Status:** Live-server compatibility not verified. Automated application tests are the evidence available for the relevant code paths.
+**Status:** Folder-tree layout compatibility is manually verified by the project owner. Live ABS server/API behavior for book naming and chapter ordering remains unverified; automated application tests are the evidence available for those code paths.
 
 **Reason:** The project owner has no Audiobookshelf instance available to connect to this development workflow and has directed development to proceed without waiting for live ABS checks. No ABS server response, library scan, or playback result is claimed.
 
@@ -10,9 +10,9 @@
 | --- | --- | --- |
 | T2 | Book/audiobook naming behavior specified in the developer handover plan | Waived as untestable in the current environment. Automated book parser, naming, and workflow tests are the substitute evidence; live ABS interpretation remains unverified. |
 | T3 | Chapter/part naming and ordering behavior specified in the developer handover plan | Waived as untestable in the current environment. Automated multi-file, tag-order, natural-order, gap-warning, and reversible workflow tests are the substitute evidence; live ABS ordering remains unverified. |
-| T4 | Folder-tree layout produced by the Folder Tree Builder | Waived as untestable in the current environment. Automated tree planning, collision, same-device, apply, and nested-folder Undo tests are the substitute evidence; live ABS folder recognition remains unverified. |
+| T4 | Folder-tree layout produced by the Folder Tree Builder | Owner-verified: the project owner manually checked the planned folder tree and confirmed that it works with Audiobookshelf. This is a manual layout verification, not a live ABS server/API test. Automated tree planning, collision, same-device, apply, and nested-folder Undo tests provide additional application evidence. |
 
-This is a waiver of the external manual checks, **not** evidence that Audiobookshelf accepted the formats.
+T2/T3 remain waived external checks, **not** evidence that Audiobookshelf accepted the formats. T4 is separately owner-verified by manual inspection of the resulting folder tree.
 
 ## Current conservative conventions
 
@@ -43,4 +43,4 @@ The latest verified full CI run before this documentation-only record was GitHub
 
 ## Release caveat
 
-Do not describe T2/T3/T4 as passed or Audiobookshelf as live-compatibility-tested. Before a large real-library migration, the owner should try a small representative sample in their own ABS library and confirm the resulting grouping/order. If ABS interprets a layout differently, adjust the relevant naming setting or template and keep the operation reversible. This caveat does not block continued implementation or Linux packaging work.
+Do not describe T2/T3 as passed or Audiobookshelf as live-server/API-tested. The project owner has manually verified the Folder Tree Builder's planned layout (T4). Before a large real-library migration, the owner should still try a small representative sample in their own ABS library and confirm actual grouping/order. If ABS interprets a layout differently, adjust the relevant naming setting or template and keep the operation reversible. This caveat does not block continued implementation or Linux packaging work.
