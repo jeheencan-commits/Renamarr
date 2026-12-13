@@ -104,7 +104,7 @@ MESSAGES = {
         "Check the TMDb connection and try the audit again."
     ),
     "book_grouping_single_file_review": (
-        "Several single-file audiobooks share this directory with other audio files; "
+        "A single-file audiobook is mixed with other audio files; "
         "review their separation."
     ),
     "book_grouping_distinct_albums": "Distinct album tags indicate separate books.",
