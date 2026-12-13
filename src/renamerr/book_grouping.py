@@ -150,8 +150,11 @@ def group_book_directory(
             ))
         return units
 
+    complete_track_tags = all(value is not None for value in tracks)
+    complete_identity = all(not item.identity.warnings for item in chapter_audio)
     confidence = (
-        "green" if len(chapter_audio) == 1 or all(value is not None for value in tracks)
+        "green"
+        if len(chapter_audio) == 1 or (complete_track_tags and complete_identity)
         else "yellow"
     )
     reasons = () if confidence == "green" else (
