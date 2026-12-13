@@ -103,6 +103,8 @@ MESSAGES = {
     "audit_completeness_suggestion": (
         "Check the TMDb connection and try the audit again."
     ),
+    "tree_root_symlink": "Choose the real library folder, not a symbolic link.",
+    "tree_invalid_target_path": "A target folder cannot contain parent-folder references.",
     "tree_different_devices": (
         "These folders are on different drives. Move them onto the same drive first."
     ),
