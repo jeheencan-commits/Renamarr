@@ -1,9 +1,8 @@
 """Hardcover GraphQL book metadata adapter."""
 from __future__ import annotations
 
-import os
-
 import json
+import os
 from typing import Any
 
 import httpx
@@ -50,13 +49,14 @@ class HardcoverProvider:
     def __init__(
         self, token: str, *, client: httpx.Client | None = None,
         cache: SQLiteCache | None = None, rate_limiter: RateLimiter | None = None,
+        usage_counter: DailyUsageCounter | None = None,
     ) -> None:
         if not token or not token.strip():
             raise ValueError("A Hardcover API token is required.")
         if cache is None and client is None:
             cache = SQLiteCache()
         contact_email = os.environ.get("RENAMERR_CONTACT_EMAIL")
-        self.usage = DailyUsageCounter(
+        self.usage = usage_counter or DailyUsageCounter(
             "Hardcover",
             daily_limit=DAILY_REQUEST_LIMIT,
             database=cache.database if cache is not None else None,
