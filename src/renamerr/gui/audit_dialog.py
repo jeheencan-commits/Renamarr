@@ -321,3 +321,4 @@ class AuditDialog(QDialog):
         preview = AuditFixPreviewDialog(plan, self)
         if preview.exec() == QDialog.DialogCode.Accepted:
             self.fixRequested.emit(plan)
+            self.accept()
