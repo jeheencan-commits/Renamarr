@@ -23,8 +23,8 @@ _CURLY_QUOTES = {"“", "”", "‘", "’"}
 FIXABLE_AUDIT_CODES = frozenset({"AU001", "AU004", "AU005"})
 
 
-def _style_problems(name: str) -> tuple[str, ...]:
-    stem = Path(name).stem
+def _style_problems(name: str, *, is_dir: bool = False) -> tuple[str, ...]:
+    stem = name if is_dir else Path(name).stem
     problems: list[str] = []
     if "  " in name:
         problems.append(MESSAGES["audit_style_double_spaces"])
@@ -155,7 +155,7 @@ def audit_video_library(
             ))
 
     for node in nodes:
-        problems = _style_problems(node.path.name)
+        problems = _style_problems(node.path.name, is_dir=node.is_dir)
         if not problems:
             continue
         findings.append(Finding(
