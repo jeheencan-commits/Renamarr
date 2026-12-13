@@ -224,3 +224,21 @@ def test_quota_exhaustion_uses_stale_cache_when_available() -> None:
         "https://example.test/resource", cache_ttl=60
     ) == {"cached": True}
     assert transport.used_stale_cache
+
+
+
+def test_cache_key_includes_graphql_json_body_but_not_headers():
+    first = cache_key(
+        "Hardcover", "POST", "https://api.hardcover.app/v1/graphql", None,
+        {"query": "search", "variables": {"query": "Dune", "query_type": "book"}},
+    )
+    same = cache_key(
+        "Hardcover", "POST", "https://api.hardcover.app/v1/graphql", None,
+        {"variables": {"query_type": "book", "query": "Dune"}, "query": "search"},
+    )
+    different = cache_key(
+        "Hardcover", "POST", "https://api.hardcover.app/v1/graphql", None,
+        {"query": "search", "variables": {"query": "Foundation", "query_type": "book"}},
+    )
+    assert first == same
+    assert first != different
