@@ -95,6 +95,9 @@ MESSAGES = {
     "audit_stale_error": (
         "The item no longer has a safe expected name. Rescan the library."
     ),
+    "audit_style_fix_error": (
+        "The current filename style would leave this name empty. Rename it manually."
+    ),
     "audit_completeness_unavailable": "Completeness data could not be loaded for {show}.",
     "audit_completeness_suggestion": (
         "Check the TMDb connection and try the audit again."
