@@ -193,3 +193,21 @@ def test_disabling_season_year_removes_year_from_existing_folder(tmp_path: Path)
     )
 
     assert any(op.dst == tmp_path / "Season 01" for op in plan.ops)
+
+
+def test_special_season_zero_never_receives_a_year(tmp_path: Path) -> None:
+    season = tmp_path / "Season 00 (2026)"
+    season.mkdir()
+    episode = season / "Show.S00E01.mkv"
+    episode.write_bytes(b"episode")
+    identity = VideoIdentity(
+        "tv", "Show", series="Show", season=0, episode=1,
+        episode_title="Special", season_year=2026,
+    )
+
+    plan = build_video_rename_plan(
+        [node(season, True), node(episode)], {episode: identity}
+    )
+
+    assert any(op.dst == tmp_path / "Season 00" for op in plan.ops)
+    assert not any(item.code == "W_SEASON_YEAR" for item in plan.warnings)
