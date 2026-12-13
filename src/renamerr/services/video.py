@@ -228,7 +228,7 @@ def build_video_rename_plan(
                     "EpisodeTitle": identity.episode_title,
                     "AirDate": display_date(identity.air_date) if identity.air_date else "",
                 }
-            proposed[node.path] = _render(key, "episode", values, configured) + extension
+            proposed[node.path] = _render(key, "episode", values, configured, configured_style) + extension
         else:
             plan.conflicts.append(Finding(
                 "E_KIND", "error", node.path,
@@ -246,7 +246,7 @@ def build_video_rename_plan(
         identity = entries[0]
         proposed[parent] = _render(
             "movie_folder", "movie",
-            {"Title": identity.title, "Year": identity.year}, configured,
+            {"Title": identity.title, "Year": identity.year}, configured, configured_style,
         )
 
     # Determine season folders only from an explicit season-folder layout.
