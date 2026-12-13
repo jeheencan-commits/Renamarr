@@ -221,8 +221,8 @@ def test_custom_movie_template_and_character_style_are_used(tmp_path: Path) -> N
     plan = build_video_rename_plan(
         [node(movie)],
         {movie: VideoIdentity("movie", "Film: Special", year=2024)},
-        templates={"movie_file": "{Title} [{Year}]"},
+        templates={"movie_file": "{Title} - {Year}"},
         style=NamingStyle({":": "_"}),
     )
 
-    assert plan.ops[0].dst == tmp_path / "Film_ Special [2024].mkv"
+    assert plan.ops[0].dst == tmp_path / "Film_ Special - 2024.mkv"
