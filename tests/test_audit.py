@@ -123,3 +123,27 @@ def test_au005_reports_style_problems_and_builds_fix_plan(tmp_path: Path) -> Non
     assert plan.ops[0].src == bad
     assert plan.ops[0].dst is not None
     assert plan.ops[0].dst.name != bad.name
+
+
+def test_au005_detects_mixed_separators_in_directory_names(tmp_path: Path) -> None:
+    folder = tmp_path / "Show.-Season"
+    folder.mkdir()
+    findings = audit_video_library([node(folder, is_dir=True)], {})
+
+    finding = next(item for item in findings if item.code == "AU005")
+    assert "mixed separators" in finding.message
+
+
+def test_au005_returns_a_manual_conflict_when_sanitizing_would_empty_name(
+    tmp_path: Path,
+) -> None:
+    folder = tmp_path / "???"
+    folder.mkdir()
+    nodes = [node(folder, is_dir=True)]
+    finding = next(
+        item for item in audit_video_library(nodes, {}) if item.code == "AU005"
+    )
+
+    plan = build_audit_fix_plan(finding, nodes, {})
+    assert not plan.ops
+    assert any(item.code == "E_AUDIT_STYLE" for item in plan.conflicts)
