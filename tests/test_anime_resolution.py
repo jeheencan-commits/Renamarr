@@ -232,3 +232,39 @@ def test_tmdb_provider_to_anime_absolute_mapping_integration():
     assert result.selected is not None
     assert result.selected.season_number == 2
     assert result.selected.episodes[0].episode_number == 1
+
+
+def test_absolute_mapping_rejects_gapped_group_order_values():
+    groups = [
+        EpisodeGroup("absolute-gap", "Part 1", 1, (_episode(1, 1),), group_type=2),
+        EpisodeGroup("absolute-gap", "Part 3", 3, (_episode(2, 1),), group_type=2),
+    ]
+    result = resolve_episode(_parsed(2), [], episode_groups=groups)
+
+    assert result.confidence == Confidence.RED
+    assert result.selected is None
+    assert "missing or invalid group ordering" in result.reasons[0]
+
+
+def test_absolute_mapping_rejects_duplicate_canonical_episode_coordinates():
+    groups = [
+        EpisodeGroup("absolute-duplicate", "Part 1", 1, (_episode(1, 1),), group_type=2),
+        EpisodeGroup("absolute-duplicate", "Part 2", 2, (_episode(1, 1),), group_type=2),
+    ]
+    result = resolve_episode(_parsed(2), [], episode_groups=groups)
+
+    assert result.confidence == Confidence.RED
+    assert result.selected is None
+    assert "duplicate episode coordinates" in result.reasons[0]
+
+
+def test_absolute_mapping_rejects_empty_group_parts():
+    groups = [
+        EpisodeGroup("absolute-empty", "Part 1", 1, (_episode(1, 1),), group_type=2),
+        EpisodeGroup("absolute-empty", "Part 2", 2, (), group_type=2),
+    ]
+    result = resolve_episode(_parsed(2), [], episode_groups=groups)
+
+    assert result.confidence == Confidence.RED
+    assert result.selected is None
+    assert "contains an empty group" in result.reasons[0]
