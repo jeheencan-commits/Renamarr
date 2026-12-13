@@ -91,7 +91,7 @@ def test_multiple_single_file_audiobooks_are_separate_from_mp3_chapters(tmp_path
     def fake_tags(path):
         if path.suffix.casefold() == ".mp3":
             number = "1" if path.stem.endswith("1") else "2"
-            return {"album": "Chaptered Book", "tracknumber": number}, []
+            return {"album": "Chaptered Book", "artist": "A Writer", "tracknumber": number}, []
         return {"title": path.stem, "artist": "A Writer"}, []
 
     monkeypatch.setattr(grouping, "read_audio_tags", fake_tags)
