@@ -194,7 +194,10 @@ class HttpClient:
 
         for attempt in range(len(self.retry_delays) + 1):
             if self.before_request is not None:
-                self.before_request()
+                try:
+                    self.before_request()
+                except QuotaExceeded as error:
+                    return self._stale_or_raise(stale_record, error)
             self.rate_limiter.acquire()
             try:
                 response = self._client.request(
