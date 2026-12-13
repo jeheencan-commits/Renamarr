@@ -9,10 +9,9 @@ from pathlib import Path
 
 from renamerr.models import FileNode, Finding, Plan
 from renamerr.naming.sanitize import sanitize_component
-from renamerr.naming.style import DEFAULT_TEMPLATES, NamingStyle
+from renamerr.naming.style import NamingStyle
 from renamerr.plan.planner import build_rename_plan
 from renamerr.services.video import (
-    SeasonCompleteness,
     VideoIdentity,
     build_completeness_report,
     build_video_rename_plan,
