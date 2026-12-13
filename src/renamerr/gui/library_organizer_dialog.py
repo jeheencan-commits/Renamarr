@@ -25,16 +25,15 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from renamerr.book_grouping import BookUnit
 from renamerr.messages import MESSAGES
 from renamerr.models import FileNode, Finding
 from renamerr.naming.style import NamingStyle
 from renamerr.scanner import AUDIO_EXTENSIONS, BOOK_EXTENSIONS
 from renamerr.services.book_workflow import BookWorkflowService
 from renamerr.services.books import build_book_tree_unit
+from renamerr.services.tree_workflow import TreeWorkflowService
 from renamerr.services.video import VideoIdentity, build_video_tree_units
 from renamerr.services.video_workflow import VideoWorkflowService
-from renamerr.services.tree_workflow import TreeWorkflowService
 from renamerr.tree_builder import TreeBuildResult, TreeUnit
 
 
@@ -315,7 +314,6 @@ class LibraryOrganizerDialog(QDialog):
         self.plan_tree.clear()
         if self._tree_result is None:
             return
-        units_by_id = {unit.unit_id: unit for unit in self._units}
         parents: dict[str, QTreeWidgetItem] = {}
         for unit in self._units:
             parent = QTreeWidgetItem([
