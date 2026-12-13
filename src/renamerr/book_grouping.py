@@ -1,0 +1,161 @@
+"""Read-only book grouping, chapter ordering, and completeness checks."""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Iterable
+
+from renamerr.parse.book import BookMetadata, parse_book_name, read_audio_tags
+from renamerr.scanner import AUDIO_EXTENSIONS, BOOK_EXTENSIONS
+
+_NATURAL = re.compile(r"(\d+)")
+
+
+def natural_key(value: str) -> tuple[object, ...]:
+    return tuple(int(part) if part.isdigit() else part.casefold()
+                 for part in _NATURAL.split(value))
+
+
+@dataclass(frozen=True, slots=True)
+class BookFile:
+    path: Path
+    tags: dict[str, Any]
+    identity: BookMetadata
+
+
+@dataclass(frozen=True, slots=True)
+class BookUnit:
+    directory: Path
+    files: tuple[BookFile, ...]
+    multi_file: bool
+    confidence: str
+    reasons: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ChapterOrder:
+    path: Path
+    part_number: int
+    disc_number: int | None
+    track_number: int | None
+    source: str
+
+
+@dataclass(frozen=True, slots=True)
+class TrackGap:
+    disc_number: int | None
+    missing_tracks: tuple[int, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ChapterPlan:
+    ordered: tuple[ChapterOrder, ...]
+    gaps: tuple[TrackGap, ...]
+    width: int
+
+
+def _tag_text(tags: dict[str, Any], *keys: str) -> str | None:
+    lowered = {str(key).casefold().replace("_", "").replace("-", ""): value
+               for key, value in tags.items()}
+    for key in keys:
+        value = lowered.get(key.casefold().replace("_", "").replace("-", ""))
+        if isinstance(value, (list, tuple)):
+            value = value[0] if value else None
+        if value is not None and str(value).strip():
+            return str(value).strip()
+    return None
+
+
+def inspect_book_file(path: Path) -> BookFile:
+    tags, warnings = read_audio_tags(path) if path.suffix.casefold() in AUDIO_EXTENSIONS else ({}, [])
+    identity = parse_book_name(path, tags=tags)
+    identity.warnings.extend(warnings)
+    return BookFile(path=path, tags=tags, identity=identity)
+
+
+def group_book_directory(paths: Iterable[Path]) -> list[BookUnit]:
+    """Apply conservative directory grouping rules; never infer from file size/duration."""
+    files = [inspect_book_file(Path(path)) for path in paths]
+    if not files:
+        return []
+    ebooks = [item for item in files if item.path.suffix.casefold() in BOOK_EXTENSIONS]
+    audio = [item for item in files if item.path.suffix.casefold() in AUDIO_EXTENSIONS]
+    units: list[BookUnit] = [
+        BookUnit(item.path.parent, (item,), False, "yellow" if item.identity.warnings else "green",
+                 tuple(item.identity.warnings))
+        for item in ebooks
+    ]
+    if not audio:
+        return units
+
+    albums = {_tag_text(item.tags, "album") for item in audio}
+    albums.discard(None)
+    tracks = [_tag_text(item.tags, "tracknumber", "track") for item in audio]
+    has_track_tags = any(value is not None for value in tracks)
+    distinct_single_file_names = len(audio) > 1 and all(
+        item.path.suffix.casefold() in {".m4b", ".m4a"} for item in audio
+    )
+    if len(albums) > 1 or distinct_single_file_names:
+        for item in audio:
+            units.append(BookUnit(
+                item.path.parent, (item,), False, "yellow",
+                ("Separate books inferred from distinct album tags or audiobook filenames.",),
+            ))
+        return units
+
+    if has_track_tags or len(albums) <= 1:
+        confidence = "green" if has_track_tags or len(audio) == 1 else "yellow"
+        reasons = () if confidence == "green" else (
+            "Files were grouped by directory because no conflicting album tags were found.",
+        )
+        units.append(BookUnit(audio[0].path.parent, tuple(audio), len(audio) > 1,
+                              confidence, reasons))
+    return units
+
+
+def _positive_number(value: str | None) -> int | None:
+    if not value:
+        return None
+    token = value.split("/", 1)[0].strip()
+    match = re.match(r"^\d+", token)
+    return int(match.group()) if match else None
+
+
+def build_chapter_order(files: Iterable[BookFile]) -> ChapterPlan:
+    """Order by disc then track; natural filename order is the deterministic fallback."""
+    items = list(files)
+    def order_key(item: BookFile) -> tuple[object, ...]:
+        disc = _positive_number(_tag_text(item.tags, "discnumber", "disc"))
+        track = _positive_number(_tag_text(item.tags, "tracknumber", "track"))
+        return (disc if disc is not None else 10**9,
+                track if track is not None else 10**9,
+                natural_key(item.path.name))
+    ordered_files = sorted(items, key=order_key)
+    result: list[ChapterOrder] = []
+    track_map: dict[int | None, set[int]] = {}
+    for index, item in enumerate(ordered_files, start=1):
+        disc = _positive_number(_tag_text(item.tags, "discnumber", "disc"))
+        track = _positive_number(_tag_text(item.tags, "tracknumber", "track"))
+        if track is not None:
+            track_map.setdefault(disc, set()).add(track)
+        source = "tags" if track is not None or disc is not None else "natural filename"
+        result.append(ChapterOrder(item.path, index, disc, track, source))
+    gaps: list[TrackGap] = []
+    for disc, tracks in sorted(track_map.items(), key=lambda item: -1 if item[0] is None else item[0]):
+        if tracks:
+            missing = tuple(number for number in range(min(tracks), max(tracks) + 1)
+                            if number not in tracks)
+            if missing:
+                gaps.append(TrackGap(disc, missing))
+    width = max(2, len(str(len(result))))
+    return ChapterPlan(tuple(result), tuple(gaps), width)
+
+
+def chapter_filename(part_number: int, width: int = 2, extension: str = ".mp3") -> str:
+    if part_number < 1:
+        raise ValueError("Part numbers start at 1.")
+    if width < 2:
+        width = 2
+    suffix = extension if extension.startswith(".") else f".{extension}"
+    return f"Part {part_number:0{width}d}{suffix}"
