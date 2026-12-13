@@ -3,7 +3,11 @@ import json
 import httpx
 import pytest
 
+from renamerr.cache import SQLiteCache
+from renamerr.database import Database
+from renamerr.http import QuotaExceeded
 from renamerr.providers.hardcover import HardcoverProvider
+from renamerr.providers.usage import DailyUsageCounter
 
 
 def test_hardcover_search_maps_series_and_book_fields():
@@ -47,6 +51,36 @@ def test_hardcover_requires_token_and_query():
     try:
         with pytest.raises(ValueError):
             provider.search_book(" ")
+    finally:
+        provider.close()
+        client.close()
+
+
+def test_hardcover_quota_counts_network_requests_not_cache_hits(tmp_path):
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.params["variables"])
+        return httpx.Response(200, json={"data": {"search": {"results": []}}})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    database = Database(tmp_path / "hardcover.sqlite3")
+    provider = HardcoverProvider(
+        "secret-token",
+        client=client,
+        cache=SQLiteCache(database),
+        usage_counter=DailyUsageCounter(
+            "Hardcover", daily_limit=1, database=database
+        ),
+    )
+    try:
+        provider.search_book("Example Book")
+        assert provider.remaining_requests_today == 0
+        provider.search_book("Example Book")
+        assert len(calls) == 1
+        with pytest.raises(QuotaExceeded):
+            provider.search_book("Different Book")
+        assert len(calls) == 1
     finally:
         provider.close()
         client.close()
