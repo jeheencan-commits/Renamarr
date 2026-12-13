@@ -169,7 +169,7 @@ class ReviewModel(QAbstractItemModel):
             self.dataChanged.emit(index, index, [Qt.ItemDataRole.DisplayRole, role])
             return True
         if role == Qt.ItemDataRole.CheckStateRole and index.column() == 0:
-            checked = value == Qt.CheckState.Checked or value == int(Qt.CheckState.Checked)
+            checked = value == Qt.CheckState.Checked or value == Qt.CheckState.Checked.value
             changed = self._set_checked(node, checked)
             current = node
             while current.parent_node is not None:
