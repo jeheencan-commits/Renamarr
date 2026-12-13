@@ -1,7 +1,6 @@
 """Plan a same-device library tree without changing files during review."""
 from __future__ import annotations
 
-import os
 import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
