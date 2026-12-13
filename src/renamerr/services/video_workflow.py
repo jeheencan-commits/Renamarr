@@ -45,6 +45,7 @@ class VideoWorkflowService:
         *,
         season_year_enabled: bool = True,
         templates: Mapping[str, str] | None = None,
+        style: NamingStyle | None = None,
     ) -> Plan:
         """Build a preview plan without touching the scanned files."""
         return build_video_rename_plan(
@@ -52,6 +53,7 @@ class VideoWorkflowService:
             identities,
             season_year_enabled=season_year_enabled,
             templates=templates,
+            style=style,
         )
 
     def apply(
