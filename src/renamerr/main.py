@@ -770,8 +770,7 @@ class MainWindow(QMainWindow):
             (
                 reason for reason in resolution.reasons
                 if reason.startswith(
-                    "No TMDb Absolute episode group was available; mapped by "
-                    "regular-season episode order"
+                    "No TMDb Absolute episode group was available;"
                 )
             ),
             None,
