@@ -51,6 +51,12 @@ class BookWorkflowService:
         """Persist a user's explicit Split or Merge choice for future scans."""
         self.grouping_corrections.save(library_root, source_directory, decision)
 
+    def reset_grouping_correction(
+        self, library_root: Path, source_directory: Path
+    ) -> bool:
+        """Remove a saved Split/Merge choice and return to automatic grouping."""
+        return self.grouping_corrections.delete(library_root, source_directory)
+
     def plan(
         self,
         nodes: Sequence[FileNode],
