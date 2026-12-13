@@ -33,7 +33,7 @@ def test_audnexus_asin_lookup():
 def test_libex_search_and_asin_lookup():
     def handler(request):
         if request.url.path == "/db/search/books":
-            return httpx.Response(200, json={"matches": [{
+            return httpx.Response(200, json=[{
                 "asin": "B012345678", "title": "A Book",
                 "authors": [{"name": "A Writer"}],
                 "series": [{"name": "A Series", "position": "2"}],
