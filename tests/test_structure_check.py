@@ -5,7 +5,10 @@ from renamerr.structure_check import run_structure_check
 
 
 def _book_file(path, *, series=None, tags=None):
-    return BookFile(path, tags or {}, BookMetadata(title=path.stem, author="A Writer", series=series))
+    return BookFile(
+        path, tags or {},
+        BookMetadata(title=path.stem, author="A Writer", series=series),
+    )
 
 
 def test_sc001_detects_audio_directly_inside_author_folder(tmp_path):
