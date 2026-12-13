@@ -7,8 +7,30 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from PySide6.QtCore import QAbstractItemModel, QModelIndex, Qt
+from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 
 _INVALID_INDEX = QModelIndex()
+_STATUS_ICONS: dict[str, QIcon] = {}
+
+
+def _status_icon(status: str) -> QIcon:
+    if status not in _STATUS_ICONS:
+        colours = {
+            "Green": "#238636",
+            "Yellow": "#bf8700",
+            "Red": "#cf222e",
+            "Grey": "#6e7781",
+        }
+        pixmap = QPixmap(12, 12)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(colours.get(status, colours["Grey"])))
+        painter.drawEllipse(1, 1, 10, 10)
+        painter.end()
+        _STATUS_ICONS[status] = QIcon(pixmap)
+    return _STATUS_ICONS[status]
 
 
 @dataclass(slots=True)
@@ -128,6 +150,8 @@ class ReviewModel(QAbstractItemModel):
             return node.new_name
         if role == Qt.ItemDataRole.CheckStateRole and column == 0:
             return self._check_state(node)
+        if role == Qt.ItemDataRole.DecorationRole and column == 2:
+            return _status_icon(node.status)
         if role == Qt.ItemDataRole.ToolTipRole:
             return node.tooltip or (str(node.path) if node.path is not None else node.current_name)
         return None
