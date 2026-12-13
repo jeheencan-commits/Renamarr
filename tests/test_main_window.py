@@ -4,7 +4,12 @@ from renamerr.database import Database
 from renamerr.main import MainWindow, QDialog, QInputDialog, QMessageBox
 from renamerr.match.corrections import CorrectionStore
 from renamerr.metadata import (
-    EpisodeDetails, EpisodeGroup, MediaCandidate, MovieDetails, SeasonDetails, SeasonInfo,
+    EpisodeDetails,
+    EpisodeGroup,
+    MediaCandidate,
+    MovieDetails,
+    SeasonDetails,
+    SeasonInfo,
 )
 from renamerr.parser import parse_filename
 
