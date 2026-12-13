@@ -17,15 +17,15 @@ from PySide6.QtWidgets import (
 
 from renamerr.gui.pages import AddPage, ApplyPage, ReviewPage, StepIndicator
 from renamerr.gui.review_model import ReviewModel, ReviewNode
+from renamerr.gui.settings_dialog import SettingsDialog
 from renamerr.main import MainWindow
 from renamerr.messages import MESSAGES
 from renamerr.naming.dates import display_date
+from renamerr.naming.style import NamingStyle
 from renamerr.parser import parse_filename
 from renamerr.plan.planner import build_rename_plan
 from renamerr.scanner import VIDEO_EXTENSIONS, MediaFile, scan_folder
 from renamerr.services.video_workflow import VideoWorkflowService
-from renamerr.gui.settings_dialog import SettingsDialog
-from renamerr.naming.style import NamingStyle
 from renamerr.settings import SettingsError, SettingsStore, default_settings
 
 
