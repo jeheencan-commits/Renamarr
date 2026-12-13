@@ -109,9 +109,7 @@ class BookMetadataService:
             except Exception as exc:
                 warnings.append(f"Libex: {exc}")
             finally:
-                close = getattr(provider, "close", None)
-                if close:
-                    close()
+                provider.close()
         else:
             if self.hardcover_token:
                 provider = self.hardcover_factory(self.hardcover_token)
@@ -130,18 +128,14 @@ class BookMetadataService:
             except Exception as exc:
                 warnings.append(f"Open Library: {exc}")
             finally:
-                close = getattr(provider, "close", None)
-                if close:
-                    close()
+                provider.close()
             provider = self.libex_factory()
             try:
                 candidates.extend(provider.search_book(title=title, author=author))
             except Exception as exc:
                 warnings.append(f"Libex: {exc}")
             finally:
-                close = getattr(provider, "close", None)
-                if close:
-                    close()
+                provider.close()
 
         unique: dict[tuple[str, ...], BookCandidate] = {}
         for candidate in candidates:
