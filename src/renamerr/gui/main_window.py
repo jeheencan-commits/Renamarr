@@ -18,6 +18,7 @@ from renamerr.gui.pages import AddPage, ApplyPage, ReviewPage, StepIndicator
 from renamerr.gui.review_model import ReviewModel, ReviewNode
 from renamerr.main import MainWindow
 from renamerr.messages import MESSAGES
+from renamerr.naming.dates import display_date
 from renamerr.parser import parse_filename
 from renamerr.plan.planner import build_rename_plan
 from renamerr.scanner import VIDEO_EXTENSIONS, MediaFile, scan_folder
@@ -294,6 +295,8 @@ class WorkflowMainWindow(MainWindow):
                         f"{identity.series} S{identity.season:02d}E{identity.episode:02d} "
                         f"— {identity.episode_title}"
                     )
+                    if identity.air_date:
+                        match += f" · Air date: {display_date(identity.air_date)}"
                 elif operation is not None and media.kind == "Subtitle":
                     match = "Attached subtitle"
                 elif media.kind == "Video":
