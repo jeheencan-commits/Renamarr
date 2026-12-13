@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from renamerr.messages import MESSAGES
 from renamerr.parse.book import BookMetadata, parse_book_name, read_audio_tags
 from renamerr.scanner import AUDIO_EXTENSIONS, BOOK_EXTENSIONS
 
@@ -114,7 +115,7 @@ def group_book_directory(
 
     if single_file_audio:
         reason = (
-            "Several single-file audiobook files share this directory; review their separation."
+            MESSAGES["book_grouping_single_file_review"]
             if len(single_file_audio) > 1 or chapter_audio
             else ""
         )
@@ -138,7 +139,7 @@ def group_book_directory(
         for item in chapter_audio:
             units.append(BookUnit(
                 item.path.parent, (item,), False, "yellow",
-                ("Distinct album tags indicate separate books.",),
+                (MESSAGES["book_grouping_distinct_albums"],),
             ))
         return units
 
@@ -146,7 +147,7 @@ def group_book_directory(
         for item in chapter_audio:
             units.append(BookUnit(
                 item.path.parent, (item,), False, "yellow",
-                ("No track-number tags were found; decide whether these files form one book.",),
+                (MESSAGES["book_grouping_no_track_tags"],),
             ))
         return units
 
@@ -157,9 +158,12 @@ def group_book_directory(
         if len(chapter_audio) == 1 or (complete_track_tags and complete_identity)
         else "yellow"
     )
-    reasons = () if confidence == "green" else (
-        "Some chapter track numbers are missing; review the natural filename fallback.",
-    )
+    reasons_list: list[str] = []
+    if not complete_track_tags:
+        reasons_list.append(MESSAGES["book_grouping_missing_tracks"])
+    if not complete_identity:
+        reasons_list.append(MESSAGES["book_grouping_missing_identity"])
+    reasons = tuple(reasons_list)
     units.append(BookUnit(
         chapter_audio[0].path.parent, tuple(chapter_audio),
         len(chapter_audio) > 1, confidence, reasons,
