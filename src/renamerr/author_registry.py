@@ -10,8 +10,11 @@ from renamerr.database import Database
 
 def normalize_author_key(name: str) -> str:
     """Return a comparison key without changing the displayed canonical spelling."""
-    value = unicodedata.normalize("NFKC", name).casefold()
+    value = normalize_author_display(
+        unicodedata.normalize("NFKC", name).casefold()
+    )
     value = re.sub(r"[.,']", "", value)
+    value = re.sub(r"\b([a-z])\s+(?=[a-z]\b)", r"\1", value)
     return " ".join(value.split())
 
 
