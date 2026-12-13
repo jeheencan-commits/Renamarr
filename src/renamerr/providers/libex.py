@@ -92,7 +92,11 @@ class LibexProvider:
             f"{self.base_url}/db/search/books", params=params,
             cache_ttl=SEARCH_TTL, refresh=refresh,
         )
-        items = payload.get("books", payload.get("results", [])) if isinstance(payload, dict) else payload
+        items = (
+            payload.get("books", payload.get("results", []))
+            if isinstance(payload, dict)
+            else payload
+        )
         if not isinstance(items, list):
             raise ProviderError("Libex returned an unexpected search response.")
         results = []
