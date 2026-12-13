@@ -97,7 +97,13 @@ def default_rate_limiter(provider: str) -> RateLimiter:
         return _RATE_LIMITERS[provider]
 
 
-def cache_key(provider: str, method: str, url: str, params: Mapping[str, object] | None) -> str:
+def cache_key(
+    provider: str,
+    method: str,
+    url: str,
+    params: Mapping[str, object] | None,
+    json_body: Mapping[str, object] | None = None,
+) -> str:
     """Create a stable key from request identity, never from authentication headers."""
     normalized_params = {
         str(key): str(value)
@@ -109,6 +115,7 @@ def cache_key(provider: str, method: str, url: str, params: Mapping[str, object]
             "method": method.upper(),
             "url": url,
             "params": normalized_params,
+            "json_body": json_body,
         },
         sort_keys=True,
         separators=(",", ":"),
@@ -173,11 +180,12 @@ class HttpClient:
         *,
         params: Mapping[str, object] | None = None,
         headers: Mapping[str, str] | None = None,
+        json_body: Mapping[str, object] | None = None,
         cache_ttl: int | None = None,
         refresh: bool = False,
     ) -> Any:
         self.used_stale_cache = False
-        key = cache_key(self.provider, method, url, params)
+        key = cache_key(self.provider, method, url, params, json_body)
         stale_record: CacheRecord | None = None
         if self.cache is not None and cache_ttl is not None and not refresh:
             try:
@@ -205,6 +213,7 @@ class HttpClient:
                     url,
                     params=params,
                     headers=request_headers,
+                    json=json_body,
                 )
             except httpx.RequestError as exc:
                 last_error = exc
