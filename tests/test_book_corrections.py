@@ -20,13 +20,23 @@ def test_saved_merge_overrides_automatic_single_file_book_split(tmp_path):
     assert units[0].reasons
 
 
-def test_saved_split_overrides_automatic_track_tag_grouping(tmp_path):
+def test_saved_split_overrides_automatic_track_tag_grouping(tmp_path, monkeypatch):
     root = tmp_path / "Library"
     source = root / "Inbox"
     source.mkdir(parents=True)
     paths = [source / "Part 1.mp3", source / "Part 2.mp3"]
     for path in paths:
         path.touch()
+    import renamerr.book_grouping as grouping
+
+    def fake_tags(path):
+        number = "1" if path.stem.endswith("1") else "2"
+        return {
+            "title": path.stem, "artist": "A Writer",
+            "album": "One Book", "tracknumber": number,
+        }, []
+
+    monkeypatch.setattr(grouping, "read_audio_tags", fake_tags)
     store = BookGroupingCorrectionStore(Database(tmp_path / "corrections.sqlite3"))
     store.save(root, source, "split")
 
