@@ -1,8 +1,29 @@
 import json
 from pathlib import Path
 
+from renamerr.anime_parser import parse_anime_filename
 from renamerr.parser import parse_filename
 from renamerr.video import parse_video_filename
+
+
+def test_selected_anitopy_adapter_returns_only_anime_identity_fields():
+    parsed = parse_anime_filename(
+        "[Erai-raws] Frieren - 02 - A New Journey [1080p].mkv"
+    )
+
+    assert parsed is not None
+    assert parsed.series == "Frieren"
+    assert parsed.absolute_episode == 2
+    assert parsed.episode_title == "A New Journey"
+
+
+def test_four_digit_year_after_dash_is_not_an_anime_episode():
+    parsed = parse_video_filename("A Movie Title - 2020.mkv")
+
+    assert parsed.kind.value == "movie"
+    assert parsed.title == "A Movie Title"
+    assert parsed.year == 2020
+
 
 
 def test_bracketed_anime_filename_parses_absolute_number_and_group():
