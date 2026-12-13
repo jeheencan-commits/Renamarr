@@ -12,6 +12,7 @@ from rapidfuzz.fuzz import ratio
 from renamerr.book_grouping import BookUnit, build_chapter_order
 from renamerr.messages import MESSAGES
 from renamerr.models import FileNode, Finding
+from renamerr.parse.book import BookMetadata
 from renamerr.scanner import AUDIO_EXTENSIONS
 
 
@@ -36,7 +37,7 @@ def run_structure_check(
     nodes: Sequence[FileNode],
     book_units: Sequence[BookUnit],
     *,
-    book_identities: Mapping[Path, object] | None = None,
+    book_identities: Mapping[Path, BookMetadata] | None = None,
 ) -> list[Finding]:
     """Return read-only findings for the six defined book-library structure rules."""
     library_root = Path(root)
@@ -61,8 +62,8 @@ def run_structure_check(
             single_file_counts[unit.directory] += 1
     for directory, count in single_file_counts.items():
         if count > 1:
-            message = MESSAGES["sc002_multiple_single_file_books"].replace(
-                "Several", f"{count} single-file books"
+            message = MESSAGES["sc002_multiple_single_file_books"].format(
+                count=count
             )
             findings.append(Finding(
                 "SC002", "warning", directory,
@@ -76,8 +77,8 @@ def run_structure_check(
             item.identity.series for item in unit.files if item.identity.series
         }
         identity = identities.get(unit.directory)
-        if identity is not None and getattr(identity, "series", None):
-            series_names.add(str(identity.series))
+        if identity is not None and identity.series:
+            series_names.add(identity.series)
         if not series_names:
             continue
         series_folder = unit.directory.parent
