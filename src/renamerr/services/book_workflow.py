@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from pathlib import Path
 
 from renamerr.exec.executor import ApplyResult, Executor
 from renamerr.exec.journal import Journal
