@@ -4,11 +4,11 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
+from renamerr.book_corrections import BookGroupingCorrectionStore
+from renamerr.book_grouping import BookUnit, group_book_directory
 from renamerr.exec.executor import ApplyResult, Executor
 from renamerr.exec.journal import Journal
 from renamerr.exec.undo import UndoService
-from renamerr.book_corrections import BookGroupingCorrectionStore
-from renamerr.book_grouping import BookUnit, group_book_directory
 from renamerr.models import FileNode, Plan, PlanOp
 from renamerr.naming.style import NamingStyle
 from renamerr.scanner import scan_tree
