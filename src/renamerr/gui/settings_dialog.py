@@ -183,12 +183,12 @@ class SettingsDialog(QDialog):
 
     def _save(self) -> None:
         key = self.template_selector.currentData()
-        self._settings["templates"][key] = self.preview.template_edit.text()
-        self._settings["replacements"] = self._collect_replacements()
-        self._settings["season_year_enabled"] = (
-            self.season_year_checkbox.isChecked()
-        )
         try:
+            self._settings["templates"][key] = self.preview.template_edit.text()
+            self._settings["replacements"] = self._collect_replacements()
+            self._settings["season_year_enabled"] = (
+                self.season_year_checkbox.isChecked()
+            )
             self._settings = validate_settings(self._settings)
         except (SettingsError, ValueError) as exc:
             QMessageBox.warning(self, "Invalid settings", str(exc))
