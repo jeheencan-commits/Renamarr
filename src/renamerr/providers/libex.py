@@ -89,10 +89,10 @@ class LibexProvider:
         if author:
             params["author"] = author
         payload = self._http.get_json(
-            f"{self.base_url}/quick-search", params=params,
+            f"{self.base_url}/db/search/books", params=params,
             cache_ttl=SEARCH_TTL, refresh=refresh,
         )
-        items = payload.get("matches", payload.get("books", [])) if isinstance(payload, dict) else payload
+        items = payload.get("books", payload.get("results", [])) if isinstance(payload, dict) else payload
         if not isinstance(items, list):
             raise ProviderError("Libex returned an unexpected search response.")
         results = []
