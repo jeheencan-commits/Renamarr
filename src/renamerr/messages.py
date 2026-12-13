@@ -159,6 +159,10 @@ MESSAGES = {
     "sc006_wrong_book_depth_suggestion": (
         "Use Author/Series/Book for series titles or Author/Book for standalone titles."
     ),
+    "library_organizer_op_move": "Move",
+    "library_organizer_op_mkdir": "Create folder",
+    "library_organizer_op_rmdir": "Remove empty folder",
+    "library_organizer_confirmation_required": "Confirmation required",
     "library_organizer_column_operation": "Operation",
     "library_organizer_column_source": "Source",
     "library_organizer_column_destination": "Destination",
