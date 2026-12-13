@@ -248,8 +248,12 @@ def test_absolute_mapping_rejects_gapped_group_order_values():
 
 def test_absolute_mapping_rejects_duplicate_canonical_episode_coordinates():
     groups = [
-        EpisodeGroup("absolute-duplicate", "Part 1", 1, (_episode(1, 1),), group_type=2),
-        EpisodeGroup("absolute-duplicate", "Part 2", 2, (_episode(1, 1),), group_type=2),
+        EpisodeGroup(
+            "absolute-duplicate", "Part 1", 1, (_episode(1, 1),), group_type=2
+        ),
+        EpisodeGroup(
+            "absolute-duplicate", "Part 2", 2, (_episode(1, 1),), group_type=2
+        ),
     ]
     result = resolve_episode(_parsed(2), [], episode_groups=groups)
 
@@ -272,7 +276,9 @@ def test_absolute_mapping_rejects_empty_group_parts():
 
 def test_absolute_mapping_rejects_missing_group_order_without_crashing():
     groups = [
-        EpisodeGroup("absolute-missing-order", "Part 1", None, (_episode(1, 1),), group_type=2),
+        EpisodeGroup(
+            "absolute-missing-order", "Part 1", None, (_episode(1, 1),), group_type=2
+        ),
     ]
     result = resolve_episode(_parsed(1), [], episode_groups=groups)
 
