@@ -37,8 +37,8 @@ from renamerr.naming.dates import display_date
 from renamerr.parser import ParsedFilename, parse_filename
 from renamerr.providers.tmdb import TMDbProvider
 from renamerr.scanner import MediaFile, scan_folder
-from renamerr.settings import SettingsError, SettingsStore, default_settings
 from renamerr.services.video import VideoIdentity
+from renamerr.settings import SettingsError, SettingsStore, default_settings
 from renamerr.template_preview import TemplatePreviewWidget
 
 
