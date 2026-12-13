@@ -1,0 +1,49 @@
+import httpx
+import pytest
+
+from renamerr.providers.openlibrary import OpenLibraryProvider
+
+
+class NoCache:
+    def get(self, provider, key):
+        return None
+
+    def set(self, provider, key, body, ttl, *, fetched_at=None):
+        pass
+
+
+def test_openlibrary_search_maps_work_candidates():
+    def handler(request):
+        assert request.url.path == "/search.json"
+        assert request.headers["User-Agent"].startswith("renamerr/")
+        return httpx.Response(200, json={"docs": [{
+            "key": "/works/OL123W", "title": "Example Book",
+            "author_name": ["A. Writer"], "first_publish_year": 2001,
+            "isbn": ["9781234567890"],
+        }]})
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    provider = OpenLibraryProvider(client=client, cache=NoCache(), rate_limiter=None)
+    try:
+        results = provider.search_book(title="Example Book")
+        assert len(results) == 1
+        assert results[0].provider_id == "works/OL123W"
+        assert results[0].authors == ("A. Writer",)
+        assert results[0].year == 2001
+        assert results[0].isbn == "9781234567890"
+    finally:
+        provider.close()
+        client.close()
+
+
+def test_openlibrary_requires_search_term():
+    provider = OpenLibraryProvider(
+        client=httpx.Client(transport=httpx.MockTransport(
+            lambda request: httpx.Response(200, json={"docs": []})
+        )),
+        cache=NoCache(),
+    )
+    try:
+        with pytest.raises(ValueError):
+            provider.search_book()
+    finally:
+        provider.close()
