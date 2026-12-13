@@ -10,6 +10,7 @@ from renamerr.services.book_workflow import BookWorkflowService
 
 def test_book_grouping_dialog_saves_and_resets_manual_merge(tmp_path, qtbot, monkeypatch):
     root = tmp_path / "Library"
+    root.mkdir()
     source = tmp_path / "Inbox"
     source.mkdir()
     for name in ("Book A.m4b", "Book B.m4b"):
