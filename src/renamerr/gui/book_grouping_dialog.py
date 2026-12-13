@@ -209,6 +209,8 @@ class BookGroupingDialog(QDialog):
         if not result:
             self.tree.setToolTip(MESSAGES["book_grouping_no_files"])
         self.tree.resizeColumnToContents(0)
+        if self.tree.topLevelItemCount():
+            self.tree.setCurrentItem(self.tree.topLevelItem(0))
         self._selection_changed()
 
     def _scan_failed(self, message: str) -> None:
