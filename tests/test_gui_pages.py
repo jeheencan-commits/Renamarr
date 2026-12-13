@@ -98,6 +98,13 @@ def test_settings_dialog_saves_templates_style_and_season_year(qtbot) -> None:
     movie_file_index = dialog.template_selector.findData("movie_file")
     dialog.template_selector.setCurrentIndex(movie_file_index)
     dialog.preview.template_edit.setText("{Title} - {Year}")
+    dialog.preview.values["Title"] = "Film: Special"
+    colon_row = next(
+        row for row in range(dialog.replacement_table.rowCount())
+        if dialog.replacement_table.item(row, 0).text() == ":"
+    )
+    dialog.replacement_table.item(colon_row, 1).setText("_")
+    assert dialog.preview.preview_label.text() == "Film_ Special - 2013"
     dialog.season_year_checkbox.setChecked(False)
     dialog.add_replacement_button.click()
     row = dialog.replacement_table.rowCount() - 1
