@@ -10,3 +10,11 @@ def test_author_registry_resolves_aliases_and_normalized_spelling(tmp_path):
     assert registry.list_authors() == [
         ("J. R. R. Tolkien", ("John Ronald Reuel Tolkien", "j. r. r. tolkien"))
     ]
+
+
+
+def test_author_registry_converts_surname_first_and_joins_coauthors(tmp_path):
+    registry = AuthorRegistry(Database(tmp_path / "authors.sqlite3"))
+    assert registry.canonicalize_authors(["Tolkien, J. R. R.", "Christopher Tolkien"]) == (
+        "J. R. R. Tolkien & Christopher Tolkien"
+    )
