@@ -47,6 +47,10 @@ BRACKET_RELEASE_RE = re.compile(
     r"bluray|remux|x26[45]|h\.26[45]|hevc|av1|hdr10?\+?|10bit|8bit)\]",
     re.IGNORECASE,
 )
+PAREN_RELEASE_RE = re.compile(
+    r"\((?:2160p|1080p|720p|576p|480p|4k|8k|hdr10?\+?|10bit|8bit)\)",
+    re.IGNORECASE,
+)
 RELEASE_GROUP_RE = re.compile(
     r"(?i)-(?:rumors|with|area11|normal\d+|cmcav|dbtv|group|yify|rarbg|ettv|eztv|flux|ntb|lol|fgt)$"
 )
