@@ -3,7 +3,9 @@ from pathlib import Path
 from renamerr.database import Database
 from renamerr.main import MainWindow, QDialog, QInputDialog, QMessageBox
 from renamerr.match.corrections import CorrectionStore
-from renamerr.metadata import EpisodeDetails, MediaCandidate, MovieDetails, SeasonDetails
+from renamerr.metadata import (
+    EpisodeDetails, EpisodeGroup, MediaCandidate, MovieDetails, SeasonDetails, SeasonInfo,
+)
 from renamerr.parser import parse_filename
 
 
@@ -410,3 +412,71 @@ def test_manual_candidate_selection_persists_correction(
     correction = store.get("movie", "Snowpiercer", 2013)
     assert correction is not None
     assert correction.provider_id == "99"
+
+
+def test_anime_absolute_mapping_flows_into_episode_verification(
+    qtbot, monkeypatch, tmp_path: Path
+) -> None:
+    window = MainWindow()
+    qtbot.addWidget(window)
+    parsed = parse_filename("[Group] Naruto - 220 (1080p).mkv")
+    candidate = MediaCandidate("TMDb", 42, "tv", "Naruto", 2002)
+    episode = EpisodeDetails("TMDb", 42, 5, 1, "The Final Battle", "2006-02-08")
+    season = SeasonInfo("TMDb", 42, 5, "Season 5", "2006-02-08", 1, (episode,))
+    group = EpisodeGroup("absolute-1", "Absolute", 1, (episode,), group_type=2)
+    selected = []
+    monkeypatch.setattr(
+        window,
+        "_start_episode_verification",
+        lambda token, match, resolved, number, path: selected.append(
+            (token, match, resolved, number, path)
+        ),
+    )
+
+    window._resolve_anime_mapping(
+        parsed, candidate, "test-token", ([season], [group]), tmp_path / parsed.original
+    )
+
+    assert len(selected) == 1
+    assert selected[0][0] == "test-token"
+    assert selected[0][1] == candidate
+    assert selected[0][2].season == 5
+    assert selected[0][2].episode == 1
+    assert selected[0][3] == 5
+    assert selected[0][4] == tmp_path / parsed.original
+
+
+def test_ambiguous_anime_absolute_groups_require_user_selection(
+    qtbot, monkeypatch, tmp_path: Path
+) -> None:
+    window = MainWindow()
+    qtbot.addWidget(window)
+    parsed = parse_filename("[Group] Naruto - 220 (1080p).mkv")
+    candidate = MediaCandidate("TMDb", 42, "tv", "Naruto", 2002)
+    first_episode = EpisodeDetails("TMDb", 42, 1, 1, "Start", "2002-10-03")
+    second_episode = EpisodeDetails("TMDb", 42, 2, 1, "Later", "2003-01-08")
+    seasons = [
+        SeasonInfo("TMDb", 42, 1, "Season 1", "2002-10-03", 1, (first_episode,)),
+        SeasonInfo("TMDb", 42, 2, "Season 2", "2003-01-08", 1, (second_episode,)),
+    ]
+    groups = [
+        EpisodeGroup("absolute-a", "Absolute A", 1, (first_episode,), group_type=2),
+        EpisodeGroup("absolute-b", "Absolute B", 1, (second_episode,), group_type=2),
+    ]
+    selected = []
+    monkeypatch.setattr(
+        QInputDialog, "getItem", lambda *args: ("Absolute B (absolute-b)", True)
+    )
+    monkeypatch.setattr(
+        window,
+        "_start_episode_verification",
+        lambda token, match, resolved, number, path: selected.append(resolved),
+    )
+
+    window._resolve_anime_mapping(
+        parsed, candidate, "test-token", (seasons, groups), tmp_path / parsed.original
+    )
+
+    assert len(selected) == 1
+    assert selected[0].season == 2
+    assert selected[0].episode == 1
