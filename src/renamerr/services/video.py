@@ -14,7 +14,7 @@ from pathlib import Path
 from renamerr.models import FileNode, Finding, Plan
 from renamerr.naming.dates import display_date
 from renamerr.naming.sanitize import sanitize_component
-from renamerr.naming.style import DEFAULT_TEMPLATES
+from renamerr.naming.style import DEFAULT_TEMPLATES, NamingStyle
 from renamerr.naming.template import parse_template
 from renamerr.plan.planner import build_rename_plan
 from renamerr.scanner import VIDEO_EXTENSIONS
@@ -76,9 +76,12 @@ def _render(
     template_type: str,
     values: dict[str, object],
     templates: Mapping[str, str],
+    style: NamingStyle,
 ) -> str:
     template = templates.get(template_key, DEFAULT_TEMPLATES[template_key])
-    return sanitize_component(parse_template(template, template_type).render(values))
+    return sanitize_component(
+        parse_template(template, template_type).render(values), style=style
+    )
 
 
 def _sidecar_suffix(sidecar: Path, video: Path) -> str | None:
@@ -135,6 +138,7 @@ def build_video_rename_plan(
     *,
     season_year_enabled: bool = True,
     templates: Mapping[str, str] | None = None,
+    style: NamingStyle | None = None,
 ) -> Plan:
     """Build a same-parent video rename plan, including sidecars and safe folder names.
 
@@ -142,6 +146,7 @@ def build_video_rename_plan(
     are left untouched. This function never changes the filesystem.
     """
     configured = dict(templates or {})
+    configured_style = style or NamingStyle.default()
     proposed: dict[Path, str] = {}
     plan = Plan()
     by_path = {node.path: node for node in nodes}
@@ -169,7 +174,7 @@ def build_video_rename_plan(
                 continue
             base = _render(
                 "movie_file", "movie",
-                {"Title": identity.title, "Year": identity.year}, configured,
+                {"Title": identity.title, "Year": identity.year}, configured, configured_style,
             )
             if identity.part_number is not None:
                 if identity.part_number < 1:
@@ -273,7 +278,7 @@ def build_video_rename_plan(
                     if season_year_enabled and season_number != 0
                     else None
                 ),
-            }, configured,
+            }, configured, configured_style,
         )
         season_directories[directory] = entries
         if season_year_enabled and season_number != 0 and season_year is None:
@@ -313,7 +318,7 @@ def build_video_rename_plan(
                     "Series": entries[0].series,
                     "FirstAirYear": entries[0].first_air_year,
                 },
-                configured,
+                configured, configured_style,
             )
             continue
 
@@ -330,7 +335,7 @@ def build_video_rename_plan(
                 "Series": all_entries[0].series,
                 "FirstAirYear": all_entries[0].first_air_year,
             },
-            configured,
+            configured, configured_style,
         )
 
     # Preserve sidecar language/forced/SDH suffixes, and refuse ambiguous matches.
