@@ -159,6 +159,11 @@ MESSAGES = {
     "sc006_wrong_book_depth_suggestion": (
         "Use Author/Series/Book for series titles or Author/Book for standalone titles."
     ),
+    "book_grouping_auto_label": "Automatic",
+    "book_grouping_manual_split_label": "Manual split",
+    "book_grouping_manual_merge_label": "Manual merge",
+    "book_grouping_multi_file_label": "Multi-file book",
+    "book_grouping_single_file_label": "Single-file book",
     "book_grouping_dialog_title": "Book Grouping Corrections",
     "book_grouping_library_root": "Library root",
     "book_grouping_source_folder": "Source folder",
