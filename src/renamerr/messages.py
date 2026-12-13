@@ -29,5 +29,8 @@ MESSAGES = {
     "scan_failed": "Folder scan failed. No files were changed.",
     "no_plan_ready": "No rename plan is ready yet. Confirm the matches before applying changes.",
     "scan_summary": "Scanned {count} supported media files. No files changed.",
-    "metadata_tab_intro": "Use the Add step to choose folders. Select a video here to check its match; no files change during review.",
+    "metadata_tab_intro": (
+        "Use the Add step to choose folders. Select a video here to check its match; "
+        "no files change during review."
+    ),
 }
