@@ -5,8 +5,8 @@ all filesystem changes go through the journaled Executor.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Mapping, Sequence
 
 from renamerr.exec.executor import ApplyResult, Executor
 from renamerr.exec.journal import Journal
