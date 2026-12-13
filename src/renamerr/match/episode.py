@@ -115,6 +115,20 @@ def _absolute_resolution(
         tuple[int, int, int], tuple[str, EpisodeResolutionCandidate]
     ] = {}
     for group_id, groups in absolute_groups.items():
+        if any(
+            not isinstance(group.order, int) or isinstance(group.order, bool)
+            for group in groups
+        ):
+            return EpisodeResolution(
+                source_path,
+                Confidence.RED,
+                (),
+                None,
+                (
+                    f"TMDb Absolute group {group_id} has a missing or invalid "
+                    "group order; mapping cannot be verified.",
+                ),
+            )
         ordered_groups = sorted(groups, key=lambda item: item.order)
         group_orders = [group.order for group in ordered_groups]
         if group_orders != list(range(1, len(ordered_groups) + 1)):
