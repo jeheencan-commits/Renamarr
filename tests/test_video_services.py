@@ -211,3 +211,18 @@ def test_special_season_zero_never_receives_a_year(tmp_path: Path) -> None:
 
     assert any(op.dst == tmp_path / "Season 00" for op in plan.ops)
     assert not any(item.code == "W_SEASON_YEAR" for item in plan.warnings)
+
+
+def test_custom_movie_template_and_character_style_are_used(tmp_path: Path) -> None:
+    from renamerr.naming.style import NamingStyle
+
+    movie = tmp_path / "Original.mkv"
+    movie.write_bytes(b"movie")
+    plan = build_video_rename_plan(
+        [node(movie)],
+        {movie: VideoIdentity("movie", "Film: Special", year=2024)},
+        templates={"movie_file": "{Title} [{Year}]"},
+        style=NamingStyle({":": "_"}),
+    )
+
+    assert plan.ops[0].dst == tmp_path / "Film_ Special [2024].mkv"
