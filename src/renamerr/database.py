@@ -78,6 +78,12 @@ class Database:
                     canonical TEXT PRIMARY KEY,
                     aliases TEXT NOT NULL DEFAULT '[]'
                 );
+                CREATE TABLE IF NOT EXISTS provider_usage (
+                    provider TEXT NOT NULL,
+                    usage_date TEXT NOT NULL,
+                    request_count INTEGER NOT NULL DEFAULT 0,
+                    PRIMARY KEY (provider, usage_date)
+                );
                 CREATE INDEX IF NOT EXISTS idx_ops_paths ON ops(src, dst);
                 CREATE INDEX IF NOT EXISTS idx_batches_created ON batches(created_at);
                 """
@@ -89,4 +95,4 @@ class Database:
                 connection.execute(
                     "ALTER TABLE ops ADD COLUMN result TEXT NOT NULL DEFAULT '{}'"
                 )
-            connection.execute("PRAGMA user_version = 2")
+            connection.execute("PRAGMA user_version = 3")
