@@ -32,12 +32,12 @@ def test_settings_store_round_trips_custom_values_and_uses_private_permissions(
     store = SettingsStore(path)
     values = default_settings()
     values["season_year_enabled"] = False
-    values["templates"]["movie_file"] = "{Title} [{Year}]"
+    values["templates"]["movie_file"] = "{Title} - {Year}"
 
     saved = store.save(values)
     loaded = store.load()
 
-    assert saved["templates"]["movie_file"] == "{Title} [{Year}]"
+    assert saved["templates"]["movie_file"] == "{Title} - {Year}"
     assert loaded == saved
     assert loaded["date_format"] == DATE_FORMAT
     if os.name == "posix":
