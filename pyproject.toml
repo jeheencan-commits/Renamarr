@@ -26,6 +26,9 @@ dev = [
   "hypothesis>=6.120,<7",
   "ruff>=0.9,<1",
   "mypy>=1.14,<2",
+  "guessit==4.5.5",
+  "anitopy==2.1.1",
+  "aniparse==2.0.0",
 ]
 
 [project.scripts]
