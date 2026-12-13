@@ -329,13 +329,27 @@ class TMDbProvider:
         """Fetch all TMDb episode groups explicitly typed as Absolute (type 2)."""
         groups: list[EpisodeGroup] = []
         for summary in self.get_episode_groups(series_id, refresh=refresh):
-            if summary.group_type == 2:
-                groups.extend(self.get_episode_group(
-                    summary.group_id,
-                    series_id=series_id,
-                    group_type=summary.group_type,
-                    refresh=refresh,
-                ))
+            if summary.group_type != 2:
+                continue
+            details = self.get_episode_group(
+                summary.group_id,
+                series_id=series_id,
+                group_type=summary.group_type,
+                refresh=refresh,
+            )
+            episode_total = sum(len(group.episodes) for group in details)
+            if (
+                summary.group_count
+                and len(details) != summary.group_count
+            ) or (
+                summary.episode_count
+                and episode_total != summary.episode_count
+            ):
+                raise MetadataProviderError(
+                    "TMDb returned incomplete Absolute episode-group data; "
+                    "episode mapping cannot be verified."
+                )
+            groups.extend(details)
         return groups
 
     def get_episode_group(
@@ -355,29 +369,40 @@ class TMDbProvider:
             raise MetadataProviderError("TMDb returned unexpected episode-group details.")
         top_name = _optional_string(payload.get("name")) or group_id
         result: list[EpisodeGroup] = []
+        seen_orders: set[int] = set()
         for item in raw_groups:
             if not isinstance(item, dict) or not isinstance(item.get("episodes"), list):
-                continue
-            episodes = tuple(
-                episode
-                for raw in item["episodes"]
-                if (
-                    episode := _parse_episode(
-                        raw,
-                        series_id,
-                        _nonnegative_int(raw.get("season_number"))
-                        if isinstance(raw, dict)
-                        else 0,
-                    )
+                raise MetadataProviderError(
+                    "TMDb returned an incomplete episode group; "
+                    "episode mapping cannot be verified."
                 )
-                is not None
-            )
+            order = item.get("order")
+            if not isinstance(order, int) or order < 1 or order in seen_orders:
+                raise MetadataProviderError(
+                    "TMDb returned missing or duplicate episode-group ordering; "
+                    "episode mapping cannot be verified."
+                )
+            seen_orders.add(order)
+            episodes: list[EpisodeDetails] = []
+            for raw in item["episodes"]:
+                expected_season = (
+                    _nonnegative_int(raw.get("season_number"))
+                    if isinstance(raw, dict)
+                    else 0
+                )
+                episode = _parse_episode(raw, series_id, expected_season)
+                if episode is None:
+                    raise MetadataProviderError(
+                        "TMDb returned an incomplete episode entry; "
+                        "episode mapping cannot be verified."
+                    )
+                episodes.append(episode)
             result.append(
                 EpisodeGroup(
                     group_id=group_id,
                     name=_optional_string(item.get("name")) or top_name,
-                    order=_nonnegative_int(item.get("order")),
-                    episodes=episodes,
+                    order=order,
+                    episodes=tuple(episodes),
                     group_type=group_type,
                 )
             )
