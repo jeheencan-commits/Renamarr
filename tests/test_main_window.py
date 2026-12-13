@@ -455,6 +455,87 @@ def test_anime_absolute_mapping_flows_into_episode_verification(
     assert selected[0][4] == tmp_path / parsed.original
 
 
+
+def test_anime_regular_season_fallback_requires_explicit_confirmation(
+    qtbot, monkeypatch, tmp_path: Path
+) -> None:
+    window = MainWindow()
+    qtbot.addWidget(window)
+    parsed = parse_filename("[Group] Naruto - 03 - Episode 3.mkv")
+    candidate = MediaCandidate("TMDb", 42, "tv", "Naruto", 2002)
+    seasons = [
+        SeasonInfo(
+            "TMDb", 42, 1, "Season 1", None, 2,
+            (
+                EpisodeDetails("TMDb", 42, 1, 1, "Episode 1"),
+                EpisodeDetails("TMDb", 42, 1, 2, "Episode 2"),
+            ),
+        ),
+        SeasonInfo(
+            "TMDb", 42, 2, "Season 2", None, 1,
+            (EpisodeDetails("TMDb", 42, 2, 1, "Episode 3"),),
+        ),
+    ]
+    selected = []
+    monkeypatch.setattr(
+        QMessageBox,
+        "question",
+        lambda *args: QMessageBox.StandardButton.Yes,
+    )
+    monkeypatch.setattr(
+        window,
+        "_start_episode_verification",
+        lambda token, match, resolved, number, path: selected.append(resolved),
+    )
+
+    window._resolve_anime_mapping(
+        parsed, candidate, "test-token", (seasons, []), tmp_path / parsed.original
+    )
+
+    assert len(selected) == 1
+    assert selected[0].season == 2
+    assert selected[0].episode == 1
+
+
+def test_declined_anime_regular_season_fallback_stays_unresolved(
+    qtbot, monkeypatch, tmp_path: Path
+) -> None:
+    window = MainWindow()
+    qtbot.addWidget(window)
+    parsed = parse_filename("[Group] Naruto - 03 - Episode 3.mkv")
+    candidate = MediaCandidate("TMDb", 42, "tv", "Naruto", 2002)
+    seasons = [
+        SeasonInfo(
+            "TMDb", 42, 1, "Season 1", None, 2,
+            (
+                EpisodeDetails("TMDb", 42, 1, 1, "Episode 1"),
+                EpisodeDetails("TMDb", 42, 1, 2, "Episode 2"),
+            ),
+        ),
+        SeasonInfo(
+            "TMDb", 42, 2, "Season 2", None, 1,
+            (EpisodeDetails("TMDb", 42, 2, 1, "Episode 3"),),
+        ),
+    ]
+    selected = []
+    monkeypatch.setattr(
+        QMessageBox,
+        "question",
+        lambda *args: QMessageBox.StandardButton.No,
+    )
+    monkeypatch.setattr(
+        window,
+        "_start_episode_verification",
+        lambda *args: selected.append(args),
+    )
+
+    window._resolve_anime_mapping(
+        parsed, candidate, "test-token", (seasons, []), tmp_path / parsed.original
+    )
+
+    assert selected == []
+    assert "not confirmed" in window.status_label.text()
+
 def test_ambiguous_anime_absolute_groups_require_user_selection(
     qtbot, monkeypatch, tmp_path: Path
 ) -> None:
