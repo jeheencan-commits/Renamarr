@@ -225,7 +225,6 @@ def build_video_rename_plan(
                     "AirDate": display_date(identity.air_date) if identity.air_date else "",
                 }
             proposed[node.path] = _render(key, "episode", values, configured) + extension
-            identities_by_parent[node.path.parent].append(identity)
         else:
             plan.conflicts.append(Finding(
                 "E_KIND", "error", node.path,
@@ -236,7 +235,7 @@ def build_video_rename_plan(
     # confirmed part of the same movie group.
     for parent, group_keys in movie_groups_by_parent.items():
         entries = _all_direct_videos_are(
-            parent, video_files_by_parent, identities, "movie"
+            parent, video_files_by_parent, identities, proposed, "movie"
         )
         if len(group_keys) != 1 or not entries or parent not in by_path:
             continue
@@ -285,7 +284,7 @@ def build_video_rename_plan(
         direct_files = video_files_by_parent.get(directory, [])
         if direct_files:
             entries = _all_direct_videos_are(
-                directory, video_files_by_parent, identities, "tv"
+                directory, video_files_by_parent, identities, proposed, "tv"
             )
             if not entries or _is_season_folder(directory) or not _same_show(entries):
                 continue
