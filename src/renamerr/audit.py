@@ -91,7 +91,9 @@ def audit_video_library(
                 MESSAGES["audit_au001_suggestion"],
             ))
 
-    duplicate_index: dict[tuple[str, int | None, int, int], set[Path]] = defaultdict(set)
+    duplicate_index: dict[
+        tuple[str, int | None, int | str | None, int, int], set[Path]
+    ] = defaultdict(set)
     for path, identity in identities.items():
         if (
             identity.media_type != "tv" or not identity.series
@@ -103,12 +105,15 @@ def audit_video_library(
                 (
                     identity.series.casefold(),
                     identity.first_air_year,
+                    identity.provider_id,
                     identity.season,
                     episode_number,
                 )
             ].add(path)
     duplicate_findings: set[tuple[Path, int, str]] = set()
-    for (series, first_air_year, season, episode), paths in duplicate_index.items():
+    for (
+        series, first_air_year, _provider_id, season, episode
+    ), paths in duplicate_index.items():
         if len(paths) < 2:
             continue
         ordered_paths = sorted(paths, key=lambda item: str(item).casefold())
