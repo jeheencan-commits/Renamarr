@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime
 
 from renamerr.database import Database
 from renamerr.http import QuotaExceeded
+from renamerr.messages import MESSAGES
 
 
 class DailyUsageCounter:
@@ -59,8 +60,9 @@ class DailyUsageCounter:
             current = int(row["request_count"]) if row else 0
             if current >= self.daily_limit:
                 raise QuotaExceeded(
-                    f"{self.provider} daily request limit reached "
-                    f"({self.daily_limit:,}). Try again after the UTC day resets."
+                    MESSAGES["hardcover_quota_exceeded"].format(
+                        limit=self.daily_limit
+                    )
                 )
             next_count = current + 1
             connection.execute(
