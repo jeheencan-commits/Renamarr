@@ -52,11 +52,12 @@ def test_absolute_fallback_counts_regular_episodes_and_excludes_specials():
     ]
     result = resolve_episode(_parsed(3), seasons)
 
-    assert result.confidence == Confidence.GREEN
+    assert result.confidence == Confidence.YELLOW
     assert result.selected is not None
     assert result.selected.season_number == 2
     assert result.selected.episodes[0].episode_number == 1
     assert "excluding Specials" in result.reasons[0]
+    assert "Explicit user confirmation is required." in result.reasons[0]
 
 
 def test_conflicting_absolute_groups_require_user_choice():
