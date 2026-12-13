@@ -281,13 +281,16 @@ def build_video_rename_plan(
     directories = [node.path for node in nodes if node.is_dir]
     for directory in directories:
         direct_files = video_files_by_parent.get(directory, [])
+        child_video_directories = {
+            path for path in video_files_by_parent if path.parent == directory
+        }
         child_seasons = [
             entries for path, entries in season_directories.items()
             if path.parent == directory
         ]
         if direct_files:
             # A mixed flat/nested layout is ambiguous; do not rename its parent.
-            if child_seasons:
+            if child_video_directories:
                 continue
             entries = _all_direct_videos_are(
                 directory, video_files_by_parent, identities, proposed, "tv"
@@ -307,7 +310,9 @@ def build_video_rename_plan(
             )
             continue
 
-        if not child_seasons:
+        if not child_seasons or child_video_directories != {
+            path for path in season_directories if path.parent == directory
+        }:
             continue
         all_entries = [entry for entries in child_seasons for entry in entries]
         if not _same_show(all_entries) or all_entries[0].first_air_year is None:
