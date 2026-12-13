@@ -428,3 +428,121 @@ def test_tmdb_absolute_episode_group_helper_fetches_only_type_two_groups():
     assert groups[0].group_id == "absolute-1"
     assert groups[0].group_type == 2
     assert [episode.episode_number for episode in groups[0].episodes] == [1, 2]
+
+
+def test_tmdb_episode_group_rejects_an_episode_that_would_shift_absolute_order():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/3/tv/42/episode_group/absolute-1":
+            return httpx.Response(
+                200,
+                json={
+                    "name": "Absolute",
+                    "groups": [{
+                        "name": "Season 1",
+                        "order": 1,
+                        "episodes": [
+                            {
+                                "name": "Episode 1",
+                                "episode_number": 1,
+                                "season_number": 1,
+                            },
+                            {
+                                "name": "",
+                                "episode_number": 2,
+                                "season_number": 1,
+                            },
+                            {
+                                "name": "Episode 3",
+                                "episode_number": 3,
+                                "season_number": 1,
+                            },
+                        ],
+                    }],
+                },
+            )
+        raise AssertionError(f"Unexpected request: {request.url}")
+
+    with TMDbProvider("token", client=_client(handler)) as provider:
+        with pytest.raises(MetadataProviderError, match="incomplete episode entry"):
+            provider.get_episode_group("absolute-1", series_id=42, group_type=2)
+
+
+def test_tmdb_episode_group_rejects_duplicate_group_order_values():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/3/tv/42/episode_group/absolute-1":
+            return httpx.Response(
+                200,
+                json={
+                    "name": "Absolute",
+                    "groups": [
+                        {
+                            "name": "Part A",
+                            "order": 1,
+                            "episodes": [{
+                                "name": "Episode 1",
+                                "episode_number": 1,
+                                "season_number": 1,
+                            }],
+                        },
+                        {
+                            "name": "Part B",
+                            "order": 1,
+                            "episodes": [{
+                                "name": "Episode 2",
+                                "episode_number": 2,
+                                "season_number": 1,
+                            }],
+                        },
+                    ],
+                },
+            )
+        raise AssertionError(f"Unexpected request: {request.url}")
+
+    with TMDbProvider("token", client=_client(handler)) as provider:
+        with pytest.raises(MetadataProviderError, match="duplicate episode-group ordering"):
+            provider.get_episode_group("absolute-1", series_id=42, group_type=2)
+
+
+def test_tmdb_absolute_group_rejects_episode_count_mismatch():
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/3/tv/42/episode_groups":
+            return httpx.Response(
+                200,
+                json={
+                    "results": [{
+                        "id": "absolute-1",
+                        "name": "Absolute",
+                        "type": 2,
+                        "group_count": 1,
+                        "episode_count": 3,
+                    }],
+                },
+            )
+        if request.url.path == "/3/tv/episode_group/absolute-1":
+            return httpx.Response(
+                200,
+                json={
+                    "name": "Absolute",
+                    "groups": [{
+                        "name": "Season 1",
+                        "order": 1,
+                        "episodes": [
+                            {
+                                "name": "Episode 1",
+                                "episode_number": 1,
+                                "season_number": 1,
+                            },
+                            {
+                                "name": "Episode 2",
+                                "episode_number": 2,
+                                "season_number": 1,
+                            },
+                        ],
+                    }],
+                },
+            )
+        raise AssertionError(f"Unexpected request: {request.url}")
+
+    with TMDbProvider("token", client=_client(handler)) as provider:
+        with pytest.raises(MetadataProviderError, match="incomplete Absolute episode-group data"):
+            provider.get_absolute_episode_groups(42)
