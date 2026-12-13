@@ -693,6 +693,84 @@ class MainWindow(QMainWindow):
             return
         self._start_episode_verification(token, candidate, parsed, parsed.season, media_path)
 
+    def _load_anime_mapping(
+        self, token: str, candidate: MediaCandidate,
+        parsed: ParsedFilename, media_path: Path,
+    ) -> None:
+        worker = TMDbAnimeMappingWorker(token, candidate)
+        self._anime_mapping_worker = worker
+        worker.signals.results.connect(
+            lambda result, source=parsed, match=candidate, access=token, path=media_path:
+                self._resolve_anime_mapping(source, match, access, result, path)
+        )
+        worker.signals.error.connect(self._show_episode_error)
+        worker.signals.finished.connect(self._anime_mapping_finished)
+        self.status_label.setText(
+            f"Loading TMDb anime episode order for {candidate.title}…"
+        )
+        QThreadPool.globalInstance().start(worker)
+
+    def _resolve_anime_mapping(
+        self, parsed: ParsedFilename, candidate: MediaCandidate, token: str,
+        result: tuple[list[SeasonInfo], list[EpisodeGroup]], media_path: Path,
+    ) -> None:
+        seasons, groups = result
+        normalized = ParsedName(
+            kind=Kind.EPISODE, title=parsed.title, series=parsed.title,
+            absolute=parsed.absolute, episode_title=parsed.episode_title,
+            original=parsed.original,
+        )
+        resolution = resolve_episode(
+            normalized, seasons, episode_groups=groups, source_path=media_path
+        )
+        if resolution.selected is None and resolution.candidates:
+            group_labels = {group.group_id: group.name for group in groups}
+            choices = [
+                f"{name} ({group_id})" for group_id, name in group_labels.items()
+            ]
+            if choices:
+                selected_label, accepted = QInputDialog.getItem(
+                    self, "Choose anime episode order",
+                    "TMDb lists more than one Absolute episode order. Choose the order "
+                    "that matches this release group:", choices, 0, False,
+                )
+                if accepted:
+                    selected_group = next((
+                        group_id for group_id, name in group_labels.items()
+                        if selected_label == f"{name} ({group_id})"
+                    ), None)
+                    if selected_group is not None:
+                        resolution = resolve_episode(
+                            normalized, seasons, episode_groups=groups,
+                            selected_episode_group=selected_group, source_path=media_path,
+                        )
+        if resolution.selected is None or not resolution.selected.episodes:
+            reason = " ".join(resolution.reasons)
+            self.status_label.setText(
+                f"Anime episode mapping needs review: {reason} No files changed."
+            )
+            QMessageBox.warning(
+                self, "Anime episode mapping",
+                reason or "TMDb could not map this absolute episode number.",
+            )
+            return
+        selected = resolution.selected
+        episode = selected.episodes[0]
+        resolved = replace(
+            parsed, season=selected.season_number, episode=episode.episode_number
+        )
+        self.status_label.setText(
+            f"Absolute episode {parsed.absolute} maps to "
+            f"S{selected.season_number:02d}E{episode.episode_number:02d}; "
+            "verifying the episode details on TMDb…"
+        )
+        self._start_episode_verification(
+            token, candidate, resolved, selected.season_number, media_path
+        )
+
+    def _anime_mapping_finished(self) -> None:
+        self._anime_mapping_worker = None
+
     def _load_seasons(
         self,
         token: str,
