@@ -151,12 +151,19 @@ class OpenLibraryProvider:
         isbn = next(
             (value for value in raw_isbns if isinstance(value, str)), None
         ) if isinstance(raw_isbns, list) else None
+        raw_year = payload.get("first_publish_year") or payload.get("first_publish_date")
+        parsed_year = _year(raw_year)
+        if parsed_year is None and isinstance(raw_year, str):
+            import re
+
+            year_match = re.search(r"\\b(19\\d{2}|20\\d{2})\\b", raw_year)
+            parsed_year = int(year_match.group(1)) if year_match else None
         return BookInfo(
             provider="Open Library",
             provider_id=key,
             title=payload["title"].strip(),
             authors=tuple(authors),
-            year=_year(payload.get("first_publish_date") and None),
+            year=parsed_year,
             isbn=isbn,
             subtitle=_text(payload.get("subtitle")),
         )
