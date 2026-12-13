@@ -48,7 +48,7 @@ def _episode_number(value: Any) -> int | None:
         value = value.get("number", value.get("start"))
     if isinstance(value, bool) or value is None:
         return None
-    match = re.search(r"\\d+", str(value))
+    match = re.search(r"\d+", str(value))
     return int(match.group()) if match else None
 
 
