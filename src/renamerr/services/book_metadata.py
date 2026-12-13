@@ -28,10 +28,10 @@ def _key(value: str | None) -> str:
 
 
 def _candidate_key(candidate: BookCandidate) -> tuple[str, ...]:
-    if candidate.asin:
-        return ("asin", candidate.asin.upper())
     if candidate.isbn:
         return ("isbn", re.sub(r"[^0-9Xx]", "", candidate.isbn).upper())
+    if candidate.asin:
+        return ("asin", candidate.asin.upper())
     return ("title-author", _key(candidate.title), _key(" ".join(candidate.authors)))
 
 
