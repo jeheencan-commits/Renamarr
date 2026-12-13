@@ -1,6 +1,7 @@
 """Hardcover GraphQL book metadata adapter."""
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import httpx
@@ -74,7 +75,7 @@ class HardcoverProvider:
         # Hardcover's documented GraphQL API accepts query strings through GET.
         payload = self._http.get_json(
             ENDPOINT,
-            params={"query": _SEARCH_QUERY, "variables": __import__("json").dumps(variables)},
+            params={"query": _SEARCH_QUERY, "variables": json.dumps(variables)},
             headers=self._headers,
             cache_ttl=SEARCH_TTL,
             refresh=refresh,
