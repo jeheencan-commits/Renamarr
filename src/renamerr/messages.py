@@ -59,6 +59,7 @@ MESSAGES = {
     "audit_style_curly_quotes": "curly quotes",
     "audit_style_trailing_dot": "trailing dot or space",
     "audit_style_mixed_separators": "mixed separators",
+    "audit_style_illegal_chars": "illegal filename characters",
     "audit_fix_preview_title": "Preview Audit Fix",
     "audit_current_name": "Current name",
     "audit_proposed_name": "Proposed name",
