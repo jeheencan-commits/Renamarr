@@ -228,7 +228,9 @@ def build_video_rename_plan(
                     "EpisodeTitle": identity.episode_title,
                     "AirDate": display_date(identity.air_date) if identity.air_date else "",
                 }
-            proposed[node.path] = _render(key, "episode", values, configured, configured_style) + extension
+            proposed[node.path] = (
+                _render(key, "episode", values, configured, configured_style) + extension
+            )
         else:
             plan.conflicts.append(Finding(
                 "E_KIND", "error", node.path,
