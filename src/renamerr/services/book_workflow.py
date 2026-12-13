@@ -1,13 +1,15 @@
 """GUI-facing book workflow using the shared safe executor and journal."""
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
 
 from renamerr.exec.executor import ApplyResult, Executor
 from renamerr.exec.journal import Journal
 from renamerr.exec.undo import UndoService
 from renamerr.models import FileNode, Plan, PlanOp
 from renamerr.naming.style import NamingStyle
+from renamerr.scanner import scan_tree
 from renamerr.services.books import BookRenameGroup, build_book_rename_plan
 
 
@@ -28,12 +30,16 @@ class BookWorkflowService:
             self.undo_service = undo_service or UndoService(executor.journal)
         self.journal = self.executor.journal
 
+    def scan(self, root: Path) -> list[FileNode]:
+        """Return a read-only snapshot of a selected book folder."""
+        return scan_tree(Path(root))
+
     def plan(
         self,
         nodes: Sequence[FileNode],
         groups: Sequence[BookRenameGroup],
         *,
-        templates: dict[str, str] | None = None,
+        templates: Mapping[str, str] | None = None,
         style: NamingStyle | None = None,
     ) -> Plan:
         """Build a read-only book plan using the user's current templates and style."""
