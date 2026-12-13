@@ -112,12 +112,13 @@ def _all_direct_videos_are(
     directory: Path,
     video_files_by_parent: Mapping[Path, list[FileNode]],
     identities: Mapping[Path, VideoIdentity],
+    proposed: Mapping[Path, str],
     media_type: str,
 ) -> list[VideoIdentity] | None:
     files = video_files_by_parent.get(directory, [])
     if not files:
         return None
-    if any(node.path not in identities for node in files):
+    if any(node.path not in identities or node.path not in proposed for node in files):
         return None
     entries = [identities[node.path] for node in files]
     if any(item.media_type != media_type for item in entries):
@@ -151,7 +152,6 @@ def build_video_rename_plan(
         and node.path.suffix.casefold() in VIDEO_EXTENSIONS
     ]
     video_files_by_parent: dict[Path, list[FileNode]] = defaultdict(list)
-    identities_by_parent: dict[Path, list[VideoIdentity]] = defaultdict(list)
     movie_groups_by_parent: dict[Path, set[tuple[str, int]]] = defaultdict(set)
 
     for node in nodes:
@@ -181,7 +181,6 @@ def build_video_rename_plan(
                     continue
                 base += f"  - part{identity.part_number}"
             proposed[node.path] = base + extension
-            identities_by_parent[node.path.parent].append(identity)
             movie_groups_by_parent[node.path.parent].add(
                 (identity.title.casefold(), identity.year)
             )
@@ -254,7 +253,7 @@ def build_video_rename_plan(
         if not _is_season_folder(directory):
             continue
         entries = _all_direct_videos_are(
-            directory, video_files_by_parent, identities, "tv"
+            directory, video_files_by_parent, identities, proposed, "tv"
         )
         if not entries or not _same_show(entries):
             continue
