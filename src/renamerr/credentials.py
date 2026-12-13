@@ -24,3 +24,24 @@ def save_tmdb_token(token: str) -> bool:
     except Exception:
         # The caller may keep the token in memory for this session only.
         return False
+
+
+
+HARDCOVER_USERNAME = "hardcover-api-token"
+
+
+def get_hardcover_token() -> str | None:
+    """Return the saved Hardcover token, or None when secure storage is unavailable."""
+    try:
+        return keyring.get_password(SERVICE_NAME, HARDCOVER_USERNAME)
+    except Exception:
+        return None
+
+
+def save_hardcover_token(token: str) -> bool:
+    """Save a Hardcover token only in the operating system credential store."""
+    try:
+        keyring.set_password(SERVICE_NAME, HARDCOVER_USERNAME, token)
+        return True
+    except Exception:
+        return False
