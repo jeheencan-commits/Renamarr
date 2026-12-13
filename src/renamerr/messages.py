@@ -111,6 +111,10 @@ MESSAGES = {
     ),
     "hardcover_token_saved_title": "Hardcover token saved",
     "hardcover_token_saved": "The token was saved in your OS credential store.",
+    "hardcover_quota_exceeded": (
+        "Hardcover daily request limit reached ({limit:,}). "
+        "Try again after the UTC day resets."
+    ),
     "hardcover_token_session_title": "Token for this session",
     "hardcover_token_session": (
         "Secure credential storage is unavailable. The token will be kept "
