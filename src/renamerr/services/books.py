@@ -118,10 +118,10 @@ def build_book_tree_unit(
             MESSAGES["book_plan_missing_identity"],
         ),))
     if author_registry is not None:
-        resolved_author = (
-            author_registry.resolve(resolved_author)
-            or author_registry.add(resolved_author)
-        )
+        author_names = [
+            name.strip() for name in resolved_author.split("&") if name.strip()
+        ]
+        resolved_author = author_registry.canonicalize_authors(author_names)
 
     values: dict[str, object] = {
         "Author": resolved_author,
