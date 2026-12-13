@@ -280,7 +280,7 @@ class AuditDialog(QDialog):
             values = (
                 finding.code,
                 finding.severity.title(),
-                str(finding.path) if finding.path else "Library",
+                str(finding.path) if finding.path else MESSAGES["audit_library_location"],
                 finding.message,
                 finding.suggestion or "",
             )
@@ -292,9 +292,6 @@ class AuditDialog(QDialog):
                     lambda _checked=False, current=finding: self._preview_fix(current)
                 )
                 self.table.setCellWidget(row, 5, button)
-        self.table.setHorizontalHeaderLabels(
-            ["Code", "Severity", "Location", "Finding", "Suggested action", "Fix"]
-        )
 
         controls = QHBoxLayout()
         self.completeness_button = QPushButton(MESSAGES["audit_completeness_button"])
