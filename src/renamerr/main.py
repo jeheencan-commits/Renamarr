@@ -37,8 +37,8 @@ from renamerr.credentials import (
 )
 from renamerr.gui.first_run_wizard import FirstRunWizard
 from renamerr.match.corrections import CorrectionStore
-from renamerr.metadata import EpisodeDetails, MediaCandidate, MovieDetails, SeasonDetails
 from renamerr.messages import MESSAGES
+from renamerr.metadata import EpisodeDetails, MediaCandidate, MovieDetails, SeasonDetails
 from renamerr.naming.dates import display_date
 from renamerr.parser import ParsedFilename, parse_filename
 from renamerr.providers.tmdb import TMDbProvider
