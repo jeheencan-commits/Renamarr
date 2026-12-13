@@ -135,6 +135,14 @@ class UndoService:
             )
             final_destinations.add(_key(destination))
 
+        recreated_directories = {
+            _key(_effective_source_slot(Path(str(operation["src"])), index, operations))
+            for index, operation in enumerate(operations)
+            if operation["state"] == "done"
+            and operation["op"] == "rmdir"
+            and operation["src"]
+        }
+
         problems: list[str] = []
         for index, operation in enumerate(operations):
             if operation["state"] != "done":
@@ -183,7 +191,13 @@ class UndoService:
                     problems.append(
                         f"Cannot undo: removed folder path is occupied: {current_src}"
                     )
-                elif not current_src.parent.exists():
+                elif not current_src.parent.exists() and not any(
+                    _key(current_src.parent) == directory
+                    or directory in {
+                        _key(parent) for parent in current_src.parent.parents
+                    }
+                    for directory in recreated_directories
+                ):
                     problems.append(
                         f"Cannot undo: parent folder is missing: {current_src.parent}"
                     )
