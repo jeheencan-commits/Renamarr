@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
+
 from PySide6.QtCore import QObject, QRunnable, Signal
 from PySide6.QtWidgets import (
     QDialog,
