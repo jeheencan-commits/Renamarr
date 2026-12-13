@@ -1,9 +1,9 @@
 """Headless book and audiobook naming-plan service."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from pathlib import Path
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
 
 from renamerr.book_grouping import BookFile, build_chapter_order
 from renamerr.models import FileNode, Finding, Plan
@@ -60,7 +60,7 @@ def build_book_rename_plan(
     conflicts: list[Finding] = []
     used_paths: set[Path] = set()
 
-    for group_index, group in enumerate(groups, start=1):
+    for group in groups:
         paths = [item.path for item in group.files]
         if not group.title.strip() or not group.author.strip():
             conflicts.append(Finding(
@@ -71,7 +71,8 @@ def build_book_rename_plan(
         if not paths or any(path not in by_path or by_path[path].is_dir for path in paths):
             conflicts.append(Finding(
                 "E_BOOK_SOURCE", "error", paths[0] if paths else None,
-                "One or more book files are no longer in the scanned folder. Rescan before planning.",
+                "One or more book files are no longer in the scanned folder. "
+                "Rescan before planning.",
             ))
             continue
         if len({path.parent for path in paths}) != 1:
