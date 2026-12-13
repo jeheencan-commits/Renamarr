@@ -57,6 +57,11 @@ def _resolve_target_folder(
             "E_TREE_OUTSIDE_ROOT", "error", target,
             MESSAGES["tree_target_outside_root"],
         )]
+    if any(part in {".", ".."} for part in parts):
+        return root, [], [Finding(
+            "E_TREE_PATH", "error", target,
+            MESSAGES["tree_invalid_target_path"],
+        )]
 
     current = root
     missing: list[Path] = []
@@ -148,15 +153,19 @@ def build_tree_plan(
     units: Sequence[TreeUnit],
     *,
     extra_file_choices: Mapping[Path, str] | None = None,
-    remove_empty_sources: bool = True,
+    remove_empty_sources: bool = False,
 ) -> TreeBuildResult:
     """Build mkdir → move → rmdir operations; no filesystem mutation occurs here."""
-    root = Path(library_root)
+    root = Path(library_root).absolute()
     conflicts: list[Finding] = []
     warnings: list[Finding] = []
     unknown_files: list[Path] = []
     skipped_files: list[Path] = []
     snapshots = {node.path: node for node in nodes}
+    if root.is_symlink():
+        return TreeBuildResult(Plan(conflicts=[Finding(
+            "E_TREE_ROOT", "error", root, MESSAGES["tree_root_symlink"]
+        )]))
     if not root.exists() or not root.is_dir():
         return TreeBuildResult(Plan(conflicts=[Finding(
             "E_TREE_ROOT", "error", root,
