@@ -32,6 +32,7 @@ from renamerr import __version__
 from renamerr.credentials import get_tmdb_token, save_tmdb_token
 from renamerr.match.corrections import CorrectionStore
 from renamerr.metadata import EpisodeDetails, MediaCandidate, MovieDetails, SeasonDetails
+from renamerr.naming.dates import display_date
 from renamerr.parser import ParsedFilename, parse_filename
 from renamerr.providers.tmdb import TMDbProvider
 from renamerr.scanner import MediaFile, scan_folder
@@ -790,7 +791,15 @@ class MainWindow(QMainWindow):
                 )
         if title_issue:
             self._mark_file_for_review(parsed, title_issue)
-        air_date = details.air_date or "Not supplied"
+        air_date = "Not supplied"
+        if details.air_date:
+            try:
+                air_date = display_date(details.air_date)
+            except ValueError:
+                air_date = "Invalid date supplied"
+                self._mark_file_for_review(
+                    parsed, "TMDb supplied an unreadable episode air date."
+                )
         date_check = ""
         date_issue = ""
         if parsed.date_token:
