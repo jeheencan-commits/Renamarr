@@ -162,6 +162,12 @@ MESSAGES = {
     "book_grouping_missing_identity": (
         "One or more chapter files still need a confirmed title or author."
     ),
+    "book_plan_conflicting_series": (
+        "Files in this group have conflicting series names. Confirm the correct series."
+    ),
+    "book_plan_conflicting_number": (
+        "Files in this group have conflicting series numbers. Confirm the correct book number."
+    ),
     "book_plan_missing_identity": (
         "A book needs a confirmed title and author before it can be renamed."
     ),
