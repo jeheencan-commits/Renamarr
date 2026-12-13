@@ -19,7 +19,7 @@ This table is a progress summary, not a replacement for the approved developer h
 | M0–M6 | Foundational implementation is present; the current handover progress section does not contain individual M0–M6 sign-offs, so these are not represented as formally verified here |
 | M7 — Library Audit | AU001–AU005, fix previews, completeness report, and shared Undo integration implemented; T1 and T5 waived by the project owner |
 | M8 — Books and audiobooks | Core implementation and automated book/audiobook tests complete; live ABS checks T2/T3 waived as untestable without an accessible ABS instance. Formats are documented as unverified against a live server. |
-| M9 — Folder Tree Builder and Structure Check | Core implementation and automated tree/Undo tests complete; live ABS check T4 waived as untestable without an accessible ABS instance. Folder compatibility is documented as unverified against a live server. |
+| M9 — Folder Tree Builder and Structure Check | Core implementation and automated tree/Undo tests complete. Project owner manually verified that the planned folder-tree layout works with Audiobookshelf; this is owner-verified layout compatibility, not a live server/API test. |
 | M10 — Anime | In progress: Anitopy 2.1.1 is integrated; TMDb Absolute mapping and AniList search adapter are present. Provider and resolver fail closed on malformed entries, incomplete or non-contiguous group order, empty groups, duplicate episode coordinates, mixed series IDs, and summary/detail count mismatches. Ambiguous series and episode mappings may be resolved through explicit user selection/confirmation. The former 90% automatic season/episode resolution gate is removed; automation remains the default for clear matches, while manual input is exception-based for ambiguity or provisional mappings. Anime must not delay the core movie/TV workflow. |
 | M11 — Packaging and release | Not started |
 | M12 — Tag writing | Optional; outside v1 |
@@ -27,6 +27,11 @@ This table is a progress summary, not a replacement for the approved developer h
 The anime workflow must preserve independent review warnings. Resolving an absolute episode number does not make an item fully verified when, for example, the filename contains no episode title. The user may identify the correct series using provider artwork, title and description, then explicitly select a valid Absolute episode group or confirm a clearly labelled provisional regular-season fallback. Unresolved identity or mapping ambiguity must remain visible and must not be silently approved as a green rename plan.
 
 The 20 movie and 26 TV filenames supplied by the project owner are a fixed regression corpus. Preserve their exact spelling, punctuation, and visible truncation.
+
+
+## Planned audiobook enhancement
+
+**Manual MP3-to-M4B conversion with editable chapter mapping** is a requested future enhancement, not an implemented feature or v1 release claim. Conversion must never start automatically merely because a book contains multiple MP3 files. The user must explicitly choose conversion and review the proposed source-track order and chapter titles before execution. The review must support reordering tracks, editing chapter titles, and excluding supplementary tracks (for example publisher, author, series, or other introductory material) from the output. The resulting M4B should preserve each included source track as a distinct chapter, with user-confirmed titles and boundaries. Original MP3 files must remain recoverable through the journal/Undo workflow; no source files are deleted before successful output verification and explicit apply.
 
 ## Source of truth
 
