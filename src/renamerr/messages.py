@@ -159,6 +159,23 @@ MESSAGES = {
     "sc006_wrong_book_depth_suggestion": (
         "Use Author/Series/Book for series titles or Author/Book for standalone titles."
     ),
+    "book_grouping_dialog_title": "Book Grouping Corrections",
+    "book_grouping_library_root": "Library root",
+    "book_grouping_source_folder": "Source folder",
+    "book_grouping_browse": "Browse…",
+    "book_grouping_scan": "Scan folders",
+    "book_grouping_directory": "Source directory",
+    "book_grouping_files": "Files",
+    "book_grouping_decision": "Grouping decision",
+    "book_grouping_confidence": "Confidence",
+    "book_grouping_split_button": "Split into separate books",
+    "book_grouping_merge_button": "Merge as one book",
+    "book_grouping_reset_button": "Use automatic grouping",
+    "book_grouping_action": "Book Grouping Corrections…",
+    "book_grouping_scan_first": "Choose a library root and source folder, then scan.",
+    "book_grouping_select_directory": "Select a source-directory row first.",
+    "book_grouping_saved": "The grouping choice has been saved.",
+    "book_grouping_no_files": "No supported book or audiobook files were found.",
     "book_grouping_manual_split": (
         "This directory was previously marked as separate single-file books."
     ),
