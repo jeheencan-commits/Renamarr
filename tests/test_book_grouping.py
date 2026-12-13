@@ -61,3 +61,13 @@ def test_epubs_are_each_individual_books(tmp_path):
     units = group_book_directory(paths)
     assert len(units) == 2
     assert all(len(unit.files) == 1 for unit in units)
+
+
+def test_untagged_mp3_directory_is_not_auto_grouped(tmp_path):
+    paths = [tmp_path / "Chapter 1.mp3", tmp_path / "Chapter 2.mp3"]
+    for path in paths:
+        path.touch()
+    units = group_book_directory(paths)
+    assert len(units) == 2
+    assert all(unit.confidence == "yellow" for unit in units)
+    assert all(not unit.multi_file for unit in units)
