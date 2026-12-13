@@ -75,7 +75,8 @@ def test_database_initializes_all_required_tables(tmp_path: Path) -> None:
             )
         }
         assert {
-            "http_cache", "corrections", "batches", "ops", "authors", "provider_usage", "book_group_corrections"
+            "http_cache", "corrections", "batches", "ops", "authors",
+            "provider_usage", "book_group_corrections",
         } <= names
         assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
 
