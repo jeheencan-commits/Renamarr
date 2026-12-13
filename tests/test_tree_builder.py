@@ -4,7 +4,7 @@ from pathlib import Path
 from renamerr.database import Database
 from renamerr.exec.executor import Executor
 from renamerr.exec.journal import Journal
-from renamerr.exec.undo import UndoService
+from renamerr.services.tree_workflow import TreeWorkflowService
 from renamerr.scanner import scan_tree
 from renamerr.tree_builder import TreeUnit, build_tree_plan
 
@@ -43,19 +43,19 @@ def test_tree_plan_apply_and_undo_recreates_source_folders(tmp_path):
     unit = TreeUnit("book-1", "book", (source,), Path("Author") / "Book")
     result = build_tree_plan(library, nodes, [unit], remove_empty_sources=True)
     journal = Journal(Database(tmp_path / "renamerr.sqlite3"), tmp_path / "batches")
-    executor = Executor(journal)
-    undo = UndoService(journal)
+    service = TreeWorkflowService(Executor(journal))
 
-    applied = executor.apply(
-        result.plan, snapshots={node.path: node for node in nodes},
-        label="Tree builder test",
+    blocked = service.apply(result, nodes)
+    assert blocked.state == "blocked"
+    applied = service.apply(
+        result, nodes, confirm_remove_empty=True, label="Tree builder test"
     )
     target = library / "Author" / "Book" / "Book.epub"
     assert applied.state == "applied"
     assert target.read_bytes() == b"ebook"
     assert not source_root.exists()
 
-    undo.undo(applied.batch_id)
+    service.undo(applied.batch_id)
     assert source.read_bytes() == b"ebook"
     assert not target.exists()
     assert journal.get_batch(applied.batch_id)["state"] == "undone"
@@ -137,3 +137,31 @@ def test_tree_plan_rejects_target_outside_library_root(tmp_path):
     unit = TreeUnit("book-1", "book", (source,), tmp_path / "Elsewhere")
     result = build_tree_plan(library, nodes, [unit])
     assert any(item.code == "E_TREE_OUTSIDE_ROOT" for item in result.plan.conflicts)
+
+
+
+def test_tree_workflow_blocks_apply_until_unknown_files_are_resolved(tmp_path):
+    library, _, source = _make_tree(tmp_path)
+    extra = source.parent / "unknown.txt"
+    extra.write_text("unknown")
+    service = TreeWorkflowService()
+    nodes = service.scan([tmp_path])
+    unit = TreeUnit(
+        "book-1", "book", (source,), Path("Author") / "Book",
+        unknown_files=(extra,),
+    )
+    result = service.plan(library, nodes, [unit])
+    applied = service.apply(result, nodes)
+    assert applied.state == "blocked"
+    assert any(item.code == "W_TREE_EXTRA_REVIEW" for item in applied.findings)
+
+
+def test_tree_workflow_applies_without_rmdir_confirmation_when_no_source_folders_removed(tmp_path):
+    library, _, source = _make_tree(tmp_path)
+    service = TreeWorkflowService()
+    nodes = service.scan([tmp_path])
+    unit = TreeUnit("book-1", "book", (source,), Path("Author") / "Book")
+    result = service.plan(library, nodes, [unit])
+    assert not result.requires_empty_folder_confirmation
+    applied = service.apply(result, nodes)
+    assert applied.state == "applied"
