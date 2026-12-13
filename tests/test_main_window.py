@@ -471,11 +471,14 @@ def test_ambiguous_anime_absolute_groups_require_user_selection(
     groups = [
         EpisodeGroup("absolute-a", "Absolute A", 1, (first_episode,), group_type=2),
         EpisodeGroup("absolute-b", "Absolute B", 1, (second_episode,), group_type=2),
+        EpisodeGroup("absolute-too-short", "Incomplete Absolute", 1, (), group_type=2),
     ]
     selected = []
-    monkeypatch.setattr(
-        QInputDialog, "getItem", lambda *args: ("Absolute B (absolute-b)", True)
-    )
+    offered_choices = []
+    def choose_group(*args):
+        offered_choices.extend(args[3])
+        return "Absolute B (absolute-b)", True
+    monkeypatch.setattr(QInputDialog, "getItem", choose_group)
     monkeypatch.setattr(
         window,
         "_start_episode_verification",
@@ -489,3 +492,7 @@ def test_ambiguous_anime_absolute_groups_require_user_selection(
     assert len(selected) == 1
     assert selected[0].season == 2
     assert selected[0].episode == 1
+    assert offered_choices == [
+        "Absolute A (absolute-a)",
+        "Absolute B (absolute-b)",
+    ]
