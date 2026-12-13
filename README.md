@@ -20,7 +20,7 @@ This table is a progress summary, not a replacement for the approved developer h
 | M7 — Library Audit | AU001–AU005, fix previews, completeness report, and shared Undo integration implemented; T1 and T5 waived by the project owner |
 | M8 — Books and audiobooks | Core implementation recorded complete; manual ABS checks T2 and T3 remain pending |
 | M9 — Folder Tree Builder and Structure Check | Core implementation recorded complete; manual ABS check T4 remains pending |
-| M10 — Anime | In progress: anime filename parsing, absolute-episode resolution, TMDb ordering integration, and regression tests are present; remaining bake-off, acceptance, and optional-provider work must be verified against the handover plan |
+| M10 — Anime | In progress: the synthetic bake-off selected Anitopy 2.1.1 (10/10 exact cases); its adapter is integrated behind `anime_parser.py`. TMDb Absolute mapping, ambiguity review, and the optional AniList provider adapter are present. Full resolution acceptance and remaining M10 checks are still open |
 | M11 — Packaging and release | Not started |
 | M12 — Tag writing | Optional; outside v1 |
 
@@ -37,6 +37,7 @@ GitHub `main` is the record of implemented code. Milestone completion must be su
 ## Development
 
 - Python 3.12+
+- Anitopy 2.1.1 for anime filename parsing (MPL-2.0); GuessIt and Aniparse are development-only benchmark dependencies
 - PySide6 desktop interface
 - SQLite for application-owned cache, corrections, and operation journal
 - JSON settings managed by the application
