@@ -120,6 +120,7 @@ class WorkflowMainWindow(MainWindow):
         worker.signals.finished.connect(self._scan_finished)
         self.add_page.scan_button.setEnabled(False)
         self.status_label.setText(MESSAGES["scan_running"])
+        self.statusBar().showMessage(MESSAGES["scan_running"])
         QThreadPool.globalInstance().start(worker)
 
     def _scan_completed(self, result: object) -> None:
@@ -170,11 +171,14 @@ class WorkflowMainWindow(MainWindow):
         model = ReviewModel(groups)
         self.review_page.set_model(model)
         self.review_page.tree.expandAll()
+        self.review_page.tree.selectionModel().currentChanged.connect(
+            self._sync_metadata_selection
+        )
         self._populate_metadata_table()
         self.folder_label.setText("; ".join(str(folder) for folder, _, _ in results))
-        self.status_label.setText(
-            MESSAGES["scan_summary"].format(count=len(self._files))
-        )
+        summary = MESSAGES["scan_summary"].format(count=len(self._files))
+        self.status_label.setText(summary)
+        self.statusBar().showMessage(summary)
         self.apply_page.set_summary(
             MESSAGES["apply_empty_summary"], 0
         )
@@ -205,11 +209,25 @@ class WorkflowMainWindow(MainWindow):
 
     def _scan_failed(self, message: str) -> None:
         self.status_label.setText(MESSAGES["scan_failed"])
+        self.statusBar().showMessage(MESSAGES["scan_failed"])
         QMessageBox.warning(self, "Unable to scan folders", message)
 
     def _scan_finished(self) -> None:
         self._scan_worker = None
         self.add_page.scan_button.setEnabled(bool(self.add_page.selected_folders()))
+
+    def _sync_metadata_selection(self, current, _previous) -> None:
+        if not current.isValid():
+            return
+        node = current.internalPointer()
+        if node.path is None:
+            return
+        row = next(
+            (index for index, media in enumerate(self._files) if media.path == node.path),
+            None,
+        )
+        if row is not None:
+            self.table.selectRow(row)
 
     def _open_metadata_checks(self) -> None:
         self.pages.setCurrentIndex(1)
