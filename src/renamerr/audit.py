@@ -33,7 +33,7 @@ def _style_problems(name: str) -> tuple[str, ...]:
         problems.append("trailing dot or space")
     if any(
         left != right and left in "._-" and right in "._-"
-        for left, right in zip(stem, stem[1:])
+        for left, right in zip(stem, stem[1:], strict=False)
     ):
         problems.append("mixed separators")
     return tuple(problems)
