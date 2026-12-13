@@ -9,7 +9,7 @@ from pathlib import Path
 
 from renamerr.messages import MESSAGES
 from renamerr.models import FileNode, Finding, Plan
-from renamerr.naming.sanitize import sanitize_component
+from renamerr.naming.sanitize import ILLEGAL, sanitize_component
 from renamerr.naming.style import NamingStyle
 from renamerr.plan.planner import build_rename_plan
 from renamerr.services.video import (
@@ -30,6 +30,8 @@ def _style_problems(name: str, *, is_dir: bool = False) -> tuple[str, ...]:
         problems.append(MESSAGES["audit_style_double_spaces"])
     if any(char in name for char in _CURLY_QUOTES):
         problems.append(MESSAGES["audit_style_curly_quotes"])
+    if any(char in name for char in ILLEGAL):
+        problems.append(MESSAGES["audit_style_illegal_chars"])
     if name.endswith((".", " ")):
         problems.append(MESSAGES["audit_style_trailing_dot"])
     if any(
@@ -232,11 +234,11 @@ def build_audit_fix_plan(
     try:
         if finding.path.is_dir():
             raw_name = finding.path.name
-            raw_name = re.sub(r"(?<=[._-])[._-]+", "-", raw_name)
+            raw_name = re.sub(r"[._-]{2,}", "-", raw_name)
             new_name = sanitize_component(raw_name, style=configured_style)
         else:
             raw_stem = re.sub(
-                r"(?<=[._-])[._-]+", "-", finding.path.stem
+                r"[._-]{2,}", "-", finding.path.stem
             )
             new_name = (
                 sanitize_component(raw_stem, style=configured_style)
