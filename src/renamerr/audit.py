@@ -224,13 +224,23 @@ def build_audit_fix_plan(
         )
 
     configured_style = style or NamingStyle.default()
-    if finding.path.is_dir():
-        new_name = sanitize_component(finding.path.name, style=configured_style)
-    else:
-        new_name = (
-            sanitize_component(finding.path.stem, style=configured_style)
-            + finding.path.suffix
-        )
+    try:
+        if finding.path.is_dir():
+            new_name = sanitize_component(
+                finding.path.name, style=configured_style
+            )
+        else:
+            new_name = (
+                sanitize_component(finding.path.stem, style=configured_style)
+                + finding.path.suffix
+            )
+    except ValueError:
+        return Plan(conflicts=[Finding(
+            "E_AUDIT_STYLE",
+            "error",
+            finding.path,
+            MESSAGES["audit_style_fix_error"],
+        )])
     if new_name == finding.path.name:
         return Plan()
     return build_rename_plan(
