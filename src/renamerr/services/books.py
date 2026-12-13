@@ -5,13 +5,15 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from renamerr.book_grouping import BookFile, build_chapter_order
+from renamerr.author_registry import AuthorRegistry
+from renamerr.book_grouping import BookFile, BookUnit, build_chapter_order
 from renamerr.messages import MESSAGES
 from renamerr.models import FileNode, Finding, Plan
 from renamerr.naming.sanitize import sanitize_component
 from renamerr.naming.style import DEFAULT_TEMPLATES, NamingStyle
 from renamerr.naming.template import parse_template
 from renamerr.plan.planner import build_rename_plan
+from renamerr.tree_builder import TreeUnit
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,6 +44,145 @@ def _render(
     rendered = parse_template(source, template_type).render(values)
     return sanitize_component(
         rendered + extension, style=style, extension=extension, free_text=free_text
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class BookTreeUnitResult:
+    unit: TreeUnit | None
+    conflicts: tuple[Finding, ...] = ()
+    warnings: tuple[Finding, ...] = ()
+
+
+def build_book_tree_unit(
+    book_unit: BookUnit,
+    *,
+    unit_id: str,
+    title: str | None = None,
+    author: str | None = None,
+    series: str | None = None,
+    number: str | None = None,
+    templates: Mapping[str, str] | None = None,
+    style: NamingStyle | None = None,
+    author_registry: AuthorRegistry | None = None,
+    sidecars: Sequence[Path] = (),
+    unknown_files: Sequence[Path] = (),
+) -> BookTreeUnitResult:
+    """Render a confirmed book into Author/Series/Book and file destinations."""
+    configured = dict(templates or {})
+    configured_style = style or NamingStyle.default()
+    identities = [item.identity for item in book_unit.files]
+    if not identities:
+        return BookTreeUnitResult(None, (Finding(
+            "E_BOOK_IDENTITY", "error", book_unit.directory,
+            MESSAGES["book_plan_missing_identity"],
+        ),))
+
+    resolved_title = title
+    if resolved_title is None:
+        album_titles = {
+            str(value).strip()
+            for item in book_unit.files
+            for key, value in item.tags.items()
+            if str(key).casefold() == "album" and str(value).strip()
+        }
+        identity_titles = {item.title for item in identities if item.title}
+        if len(album_titles) == 1:
+            resolved_title = next(iter(album_titles))
+        elif len(identity_titles) == 1:
+            resolved_title = next(iter(identity_titles))
+    resolved_author = author
+    if resolved_author is None:
+        authors = {item.author for item in identities if item.author}
+        if len(authors) == 1:
+            resolved_author = next(iter(authors))
+    resolved_series = series
+    if resolved_series is None:
+        series_names = {item.series for item in identities if item.series}
+        if len(series_names) == 1:
+            resolved_series = next(iter(series_names))
+    resolved_number = number
+    if resolved_number is None:
+        numbers = {item.number for item in identities if item.number}
+        if len(numbers) == 1:
+            resolved_number = next(iter(numbers))
+
+    if not resolved_title or not resolved_author:
+        return BookTreeUnitResult(None, (Finding(
+            "E_BOOK_IDENTITY", "error", book_unit.directory,
+            MESSAGES["book_plan_missing_identity"],
+        ),))
+    if author_registry is not None:
+        resolved_author = (
+            author_registry.resolve(resolved_author)
+            or author_registry.add(resolved_author)
+        )
+
+    values: dict[str, object] = {
+        "Author": resolved_author,
+        "Series": resolved_series,
+        "NN": resolved_number,
+        "Title": resolved_title,
+    }
+    author_folder = _render(
+        "author_folder", "book", values, configured, configured_style
+    )
+    if resolved_series:
+        series_folder = _render(
+            "book_series_folder", "book", values, configured, configured_style
+        )
+        book_folder = _render(
+            "book_folder", "book", values, configured, configured_style
+        )
+        target_folder = Path(author_folder) / series_folder / book_folder
+        file_template = "book_file"
+    else:
+        book_folder = _render(
+            "standalone_book_folder", "book", values, configured, configured_style
+        )
+        target_folder = Path(author_folder) / book_folder
+        file_template = "standalone_book_file"
+
+    target_names: dict[Path, str] = {}
+    warnings: list[Finding] = []
+    if book_unit.multi_file:
+        chapter_plan = build_chapter_order(book_unit.files)
+        for gap in chapter_plan.gaps:
+            disc = f" on disc {gap.disc_number}" if gap.disc_number is not None else ""
+            missing = ", ".join(str(value) for value in gap.missing_tracks)
+            warnings.append(Finding(
+                "W_TRACK_GAP", "warning", book_unit.directory,
+                MESSAGES["book_plan_track_gap"].format(disc=disc, missing=missing),
+            ))
+        for chapter in chapter_plan.ordered:
+            target_names[chapter.path] = _render(
+                "chapter_file", "part",
+                {"NN": chapter.part_number, "Total": len(book_unit.files)},
+                configured, configured_style, extension=chapter.path.suffix,
+            )
+    else:
+        if len(book_unit.files) != 1:
+            return BookTreeUnitResult(None, (Finding(
+                "E_BOOK_GROUP", "error", book_unit.directory,
+                MESSAGES["book_plan_single_file_count"],
+            ),))
+        source = book_unit.files[0].path
+        target_names[source] = _render(
+            file_template, "book", values, configured, configured_style,
+            extension=source.suffix, free_text=resolved_title,
+        )
+
+    return BookTreeUnitResult(
+        TreeUnit(
+            unit_id=unit_id,
+            kind="book",
+            source_files=tuple(item.path for item in book_unit.files),
+            target_folder=target_folder,
+            target_names=target_names,
+            sidecars=tuple(sidecars),
+            unknown_files=tuple(unknown_files),
+        ),
+        warnings=tuple(warnings),
     )
 
 
