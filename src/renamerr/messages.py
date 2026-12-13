@@ -159,6 +159,8 @@ MESSAGES = {
     "sc006_wrong_book_depth_suggestion": (
         "Use Author/Series/Book for series titles or Author/Book for standalone titles."
     ),
+    "book_grouping_manual_split": "This directory was previously marked as separate single-file books.",
+    "book_grouping_manual_merge": "This directory was previously marked as one multi-file book.",
     "book_grouping_single_file_review": (
         "A single-file audiobook is mixed with other audio files; "
         "review their separation."
