@@ -47,3 +47,28 @@ def test_openlibrary_requires_search_term():
             provider.search_book()
     finally:
         provider.close()
+
+
+
+def test_openlibrary_work_detail_maps_author_isbn_and_year():
+    def handler(request):
+        if request.url.path == "/works/OL123W.json":
+            return httpx.Response(200, json={
+                "title": "Example Book",
+                "first_publish_date": "January 1, 1999",
+                "authors": [{"author": {"key": "/authors/OL456A"}}],
+            })
+        if request.url.path == "/authors/OL456A.json":
+            return httpx.Response(200, json={"name": "A. Writer"})
+        return httpx.Response(404, json={})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    provider = OpenLibraryProvider(client=client, cache=NoCache())
+    try:
+        result = provider.book("works/OL123W")
+        assert result.title == "Example Book"
+        assert result.authors == ("A. Writer",)
+        assert result.year == 1999
+    finally:
+        provider.close()
+        client.close()
