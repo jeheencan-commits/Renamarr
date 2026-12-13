@@ -136,8 +136,8 @@ class WorkflowMainWindow(MainWindow):
         settings_action = QAction("Application settings…", self)
         settings_action.triggered.connect(self._open_settings)
         self.settings_menu.addAction(settings_action)
-        tools_menu = self.menuBar().addMenu("Tools")
-        audit_action = QAction("Library Audit…", self)
+        tools_menu = self.menuBar().addMenu(MESSAGES["audit_tools_menu"])
+        audit_action = QAction(MESSAGES["audit_action"], self)
         audit_action.triggered.connect(self._open_audit)
         tools_menu.addAction(audit_action)
         self._audit_worker = None
