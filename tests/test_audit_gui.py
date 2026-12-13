@@ -11,15 +11,17 @@ from renamerr.gui.audit_dialog import (
     AuditWorker,
     CompletenessDialog,
 )
+from renamerr.metadata import EpisodeDetails, SeasonDetails, SeasonInfo, ShowDetails
 from renamerr.models import FileNode
 from renamerr.naming.style import DEFAULT_REPLACEMENTS, DEFAULT_TEMPLATES, NamingStyle
-from renamerr.metadata import EpisodeDetails, SeasonDetails, SeasonInfo, ShowDetails
 from renamerr.services.video import SeasonCompleteness, VideoIdentity
 
 
 def _node(path: Path, is_dir: bool = False) -> FileNode:
     stat = path.stat()
-    return FileNode(path, is_dir, stat.st_size, stat.st_mtime_ns, stat.st_ino, stat.st_dev)
+    return FileNode(
+        path, is_dir, stat.st_size, stat.st_mtime_ns, stat.st_ino, stat.st_dev
+    )
 
 
 def test_audit_dialog_previews_a_fix_before_emitting_plan(
