@@ -103,6 +103,34 @@ MESSAGES = {
     "audit_completeness_suggestion": (
         "Check the TMDb connection and try the audit again."
     ),
+    "book_grouping_single_file_review": (
+        "Several single-file audiobooks share this directory with other audio files; "
+        "review their separation."
+    ),
+    "book_grouping_distinct_albums": "Distinct album tags indicate separate books.",
+    "book_grouping_no_track_tags": (
+        "No track-number tags were found; decide whether these files form one book."
+    ),
+    "book_grouping_missing_tracks": (
+        "Some chapter track numbers are missing; review the natural filename fallback."
+    ),
+    "book_grouping_missing_identity": (
+        "One or more chapter files still need a confirmed title or author."
+    ),
+    "book_plan_missing_identity": (
+        "A book needs a confirmed title and author before it can be renamed."
+    ),
+    "book_plan_missing_source": (
+        "One or more book files are no longer in the scanned folder. Rescan before planning."
+    ),
+    "book_plan_mixed_folders": (
+        "All files in one book group must be in the same source folder."
+    ),
+    "book_plan_duplicate_file": "A file was assigned to more than one book group.",
+    "book_plan_single_file_count": (
+        "A single-file book group must contain exactly one file."
+    ),
+    "book_plan_track_gap": "Track-number gap{disc}: missing {missing}. Review chapter order.",
     "hardcover_token_action": "Hardcover API token…",
     "hardcover_token_title": "Hardcover API token",
     "hardcover_token_prompt": (
