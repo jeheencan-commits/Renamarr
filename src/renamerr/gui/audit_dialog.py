@@ -259,9 +259,9 @@ class AuditDialog(QDialog):
         )
         self.summary.setWordWrap(True)
         layout.addWidget(self.summary)
-        self.table = QTableWidget(0, 5)
+        self.table = QTableWidget(0, 6)
         self.table.setHorizontalHeaderLabels(
-            ["Code", "Severity", "Location", "Finding", "Suggested action"]
+            ["Code", "Severity", "Location", "Finding", "Suggested action", "Fix"]
         )
         self.table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.table, 1)
