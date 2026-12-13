@@ -884,7 +884,7 @@ class MainWindow(QMainWindow):
             else ""
         )
         review_details = "\n".join(
-            item for item in (date_check, numeric_check) if item
+            item for item in (date_check, numeric_check, numeric_issue) if item
         )
         overview = details.overview or "No episode overview supplied."
         QMessageBox.information(
