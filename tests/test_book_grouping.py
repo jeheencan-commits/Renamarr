@@ -71,3 +71,15 @@ def test_untagged_mp3_directory_is_not_auto_grouped(tmp_path):
     assert len(units) == 2
     assert all(unit.confidence == "yellow" for unit in units)
     assert all(not unit.multi_file for unit in units)
+
+
+def test_book_grouping_uses_only_root_relative_author_series_book_folders(tmp_path):
+    root = tmp_path / "Books"
+    book_dir = root / "Author Name" / "Series Name" / "Book Folder"
+    book_dir.mkdir(parents=True)
+    source = book_dir / "The Return.m4b"
+    source.touch()
+    units = group_book_directory([source], root=root)
+    assert units[0].files[0].identity.author == "Author Name"
+    assert units[0].files[0].identity.series == "Series Name"
+    assert units[0].files[0].identity.title == "The Return"
