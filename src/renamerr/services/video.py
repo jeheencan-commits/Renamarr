@@ -4,13 +4,11 @@ This module is deliberately headless. GUI pages call these services; only the
 executor applies the returned plan.
 """
 from __future__ import annotations
-
-import re
 from collections import defaultdict
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Mapping, Sequence
 
 from renamerr.models import FileNode, Finding, Plan
 from renamerr.naming.dates import display_date
@@ -47,7 +45,10 @@ class SeasonCompleteness:
 
     @property
     def summary(self) -> str:
-        return f"Season {self.season:02d}: {len(self.present)} of {len(self.aired)} aired episodes found"
+        return (
+            f"Season {self.season:02d}: {len(self.present)} of "
+            f"{len(self.aired)} aired episodes found"
+        )
 
 
 def build_completeness_report(
@@ -137,14 +138,16 @@ def build_video_rename_plan(
                     or not identity.episode_title):
                 plan.conflicts.append(Finding(
                     "E_METADATA", "error", node.path,
-                    "A TV episode needs a confirmed series, season, episode number and episode title.",
+                    "A TV episode needs a confirmed series, season, episode number "
+                    "and episode title.",
                 ))
                 continue
             if identity.episode_end is not None:
                 if identity.episode_end <= identity.episode:
                     plan.conflicts.append(Finding(
                         "E_EPISODE_RANGE", "error", node.path,
-                        "The ending episode number must be greater than the starting episode number.",
+                        "The ending episode number must be greater than "
+                        "the starting episode number.",
                     ))
                     continue
                 key, kind = "multi_episode_file", "episode"
