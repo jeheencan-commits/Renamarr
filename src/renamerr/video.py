@@ -30,7 +30,7 @@ EPISODE_ONLY_RE = re.compile(
 )
 END_MARKER_RE = re.compile(r"(?i)^END(?=$|[ ._-])")
 ANIME_ABSOLUTE_RE = re.compile(
-    r"^(?P<series>.+)[ ._-]+(?P<absolute>\d{1,3})"
+    r"^(?P<series>.+?)[ ._-]+(?P<absolute>\d{1,3})"
     r"(?:[ ._-]+(?P<title>.*))?$"
 )
 ANIME_DASH_ABSOLUTE_RE = re.compile(
