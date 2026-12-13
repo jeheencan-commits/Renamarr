@@ -47,7 +47,7 @@ from renamerr.metadata import (
     SeasonDetails,
     SeasonInfo,
 )
-from renamerr.models import Kind, ParsedName
+from renamerr.models import Confidence, Kind, ParsedName
 from renamerr.naming.dates import display_date
 from renamerr.parser import ParsedFilename, parse_filename
 from renamerr.providers.tmdb import TMDbProvider
@@ -766,6 +766,43 @@ class MainWindow(QMainWindow):
         resolution = resolve_episode(
             normalized, seasons, episode_groups=groups, source_path=media_path
         )
+        fallback_reason = next(
+            (
+                reason for reason in resolution.reasons
+                if reason.startswith(
+                    "No TMDb Absolute episode group was available; mapped by "
+                    "regular-season episode order"
+                )
+            ),
+            None,
+        )
+        if resolution.selected is not None and fallback_reason:
+            season_number = resolution.selected.season_number
+            episode_number = resolution.selected.episodes[0].episode_number
+            answer = QMessageBox.question(
+                self,
+                "Confirm provisional anime mapping",
+                "TMDb has no Absolute episode group for this series. "
+                "Counting episodes across regular seasons suggests "
+                f"S{season_number:02d}E{episode_number:02d}. "
+                "This is a provisional mapping and may not match this release. "
+                "Use it anyway?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                self.status_label.setText(
+                    "Provisional anime mapping was not confirmed. "
+                    "The file remains in review; no files changed."
+                )
+                return
+            resolution = replace(
+                resolution,
+                confidence=Confidence.GREEN,
+                reasons=resolution.reasons
+                + ("The user explicitly confirmed the provisional episode mapping.",),
+            )
+
         if resolution.selected is None and resolution.candidates:
             # Offer only Absolute groups that actually contain this absolute
             # episode number. A group with fewer episodes cannot be a valid
@@ -805,7 +842,11 @@ class MainWindow(QMainWindow):
                             normalized, seasons, episode_groups=groups,
                             selected_episode_group=selected_group, source_path=media_path,
                         )
-        if resolution.selected is None or not resolution.selected.episodes:
+        if (
+            resolution.confidence != Confidence.GREEN
+            or resolution.selected is None
+            or not resolution.selected.episodes
+        ):
             reason = " ".join(resolution.reasons)
             self.status_label.setText(
                 f"Anime episode mapping needs review: {reason} No files changed."
