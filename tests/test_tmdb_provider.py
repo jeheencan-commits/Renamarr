@@ -546,3 +546,90 @@ def test_tmdb_absolute_group_rejects_episode_count_mismatch():
     with TMDbProvider("token", client=_client(handler)) as provider:
         with pytest.raises(MetadataProviderError, match="incomplete Absolute episode-group data"):
             provider.get_absolute_episode_groups(42)
+
+
+def test_tmdb_season_rejects_malformed_episode_instead_of_dropping_it():
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/3/tv/42/season/1"
+        return httpx.Response(
+            200,
+            json={
+                "episode_count": 2,
+                "episodes": [
+                    {
+                        "season_number": 1,
+                        "episode_number": 1,
+                        "name": "Episode 1",
+                    },
+                    {
+                        "season_number": 1,
+                        "episode_number": 2,
+                        "name": "",
+                    },
+                ],
+            },
+        )
+
+    with TMDbProvider(
+        "token", client=_client(handler), rate_limiter=RateLimiter(0)
+    ) as provider:
+        with pytest.raises(MetadataProviderError, match="incomplete season episode entry"):
+            provider.get_season(42, 1)
+
+
+def test_tmdb_season_rejects_episode_count_mismatch():
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/3/tv/42/season/1"
+        return httpx.Response(
+            200,
+            json={
+                "episode_count": 3,
+                "episodes": [
+                    {
+                        "season_number": 1,
+                        "episode_number": 1,
+                        "name": "Episode 1",
+                    },
+                    {
+                        "season_number": 1,
+                        "episode_number": 2,
+                        "name": "Episode 2",
+                    },
+                ],
+            },
+        )
+
+    with TMDbProvider(
+        "token", client=_client(handler), rate_limiter=RateLimiter(0)
+    ) as provider:
+        with pytest.raises(MetadataProviderError, match="season episode count"):
+            provider.get_season(42, 1)
+
+
+def test_tmdb_regular_season_rejects_episode_numbering_gaps():
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/3/tv/42/season/1"
+        return httpx.Response(
+            200,
+            json={
+                "episode_count": 2,
+                "episodes": [
+                    {
+                        "season_number": 1,
+                        "episode_number": 1,
+                        "name": "Episode 1",
+                    },
+                    {
+                        "season_number": 1,
+                        "episode_number": 3,
+                        "name": "Episode 3",
+                    },
+                ],
+            },
+        )
+
+    with TMDbProvider(
+        "token", client=_client(handler), rate_limiter=RateLimiter(0)
+    ) as provider:
+        with pytest.raises(MetadataProviderError, match="gap in regular-season"):
+            provider.get_season(42, 1)
