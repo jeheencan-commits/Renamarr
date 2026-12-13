@@ -73,7 +73,7 @@ def normalise_title(value: str) -> str:
 def find_release_start(value: str) -> int | None:
     matches = [
         match.start()
-        for pattern in (RELEASE_RE, BRACKET_RELEASE_RE, RELEASE_GROUP_RE)
+        for pattern in (RELEASE_RE, BRACKET_RELEASE_RE, PAREN_RELEASE_RE, RELEASE_GROUP_RE)
         if (match := pattern.search(value)) is not None
     ]
     return min(matches) if matches else None
