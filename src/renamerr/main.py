@@ -30,12 +30,14 @@ from PySide6.QtWidgets import (
 
 from renamerr import __version__
 from renamerr.credentials import get_tmdb_token, save_tmdb_token
+from renamerr.gui.first_run_wizard import FirstRunWizard
 from renamerr.match.corrections import CorrectionStore
 from renamerr.metadata import EpisodeDetails, MediaCandidate, MovieDetails, SeasonDetails
 from renamerr.naming.dates import display_date
 from renamerr.parser import ParsedFilename, parse_filename
 from renamerr.providers.tmdb import TMDbProvider
 from renamerr.scanner import MediaFile, scan_folder
+from renamerr.settings import SettingsError, SettingsStore, default_settings
 from renamerr.services.video import VideoIdentity
 from renamerr.template_preview import TemplatePreviewWidget
 
@@ -1048,9 +1050,30 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("Renamerr")
     app.setOrganizationName("Renamerr")
+    store = SettingsStore()
+    try:
+        settings = store.load()
+    except SettingsError as exc:
+        settings = default_settings()
+        QMessageBox.warning(None, "Settings could not be loaded", str(exc))
+
+    session_token = None
+    if not settings["first_run_completed"]:
+        wizard = FirstRunWizard()
+        if wizard.exec() == QDialog.DialogCode.Accepted:
+            settings["first_run_completed"] = True
+            try:
+                store.save(settings)
+            except SettingsError as exc:
+                QMessageBox.warning(None, "Settings could not be saved", str(exc))
+            if wizard.token and not save_tmdb_token(wizard.token):
+                session_token = wizard.token
+
     from renamerr.gui.main_window import WorkflowMainWindow
 
     window = WorkflowMainWindow()
+    if session_token:
+        window._tmdb_token = session_token
     window.show()
     return app.exec()
 
