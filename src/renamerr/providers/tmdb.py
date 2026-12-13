@@ -323,8 +323,24 @@ class TMDbProvider:
             )
         return groups
 
+    def get_absolute_episode_groups(
+        self, series_id: int, *, refresh: bool = False
+    ) -> list[EpisodeGroup]:
+        """Fetch all TMDb episode groups explicitly typed as Absolute (type 2)."""
+        groups: list[EpisodeGroup] = []
+        for summary in self.get_episode_groups(series_id, refresh=refresh):
+            if summary.group_type == 2:
+                groups.extend(self.get_episode_group(
+                    summary.group_id,
+                    series_id=series_id,
+                    group_type=summary.group_type,
+                    refresh=refresh,
+                ))
+        return groups
+
     def get_episode_group(
-        self, group_id: str, *, series_id: int = 0, refresh: bool = False
+        self, group_id: str, *, series_id: int = 0,
+        group_type: int | None = None, refresh: bool = False
     ) -> list[EpisodeGroup]:
         """Fetch the episodes in each group of a TMDb alternate ordering."""
         if not group_id.strip():
@@ -362,6 +378,7 @@ class TMDbProvider:
                     name=_optional_string(item.get("name")) or top_name,
                     order=_nonnegative_int(item.get("order")),
                     episodes=episodes,
+                    group_type=group_type,
                 )
             )
         return sorted(result, key=lambda group: group.order)
