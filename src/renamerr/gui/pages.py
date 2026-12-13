@@ -46,7 +46,7 @@ class StepIndicator(QWidget):
     def set_current(self, step: int) -> None:
         for index, button in enumerate(self.buttons):
             button.setChecked(index == step)
-            button.setEnabled(index <= step + 1)
+            button.setEnabled(index <= step)
 
 
 class AddPage(QWidget):
