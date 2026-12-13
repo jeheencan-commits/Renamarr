@@ -68,9 +68,20 @@ def test_apply_page_emits_apply_and_undo_requests(qtbot) -> None:
 
     with qtbot.waitSignal(page.applyRequested, timeout=1000):
         qtbot.mouseClick(page.apply_button, Qt.MouseButton.LeftButton)
+    page.set_history([
+        {
+            "id": "batch-123",
+            "created_at": 1_797_000_000_000_000_000,
+            "label": "Movie batch",
+            "state": "applied",
+        }
+    ])
     page.set_result(["Renamed Film.mkv"], undo_available=True)
-    with qtbot.waitSignal(page.undoRequested, timeout=1000):
+    with qtbot.waitSignal(page.undoRequested, timeout=1000) as signal:
         qtbot.mouseClick(page.undo_button, Qt.MouseButton.LeftButton)
+    assert signal.args == ["batch-123"]
+    assert page.history_list.count() == 1
+    assert "2026-" in page.history_list.item(0).text()
     assert page.results.count() == 1
     assert page.summary.text() == "Three operations are ready."
 
@@ -99,3 +110,16 @@ def test_settings_dialog_saves_templates_style_and_season_year(qtbot) -> None:
     assert dialog.settings["templates"]["movie_file"] == "{Title} - {Year}"
     assert dialog.settings["season_year_enabled"] is False
     assert dialog.settings["replacements"]["~"] == "_"
+
+
+def test_undo_history_disables_batches_that_are_already_undone(qtbot) -> None:
+    page = ApplyPage()
+    qtbot.addWidget(page)
+    page.set_history([
+        {"id": "old", "label": "Old batch", "state": "undone"},
+        {"id": "new", "label": "New batch", "state": "applied"},
+    ])
+
+    assert page.undo_button.isEnabled()
+    assert page.history_list.item(0).flags() & Qt.ItemFlag.ItemIsEnabled == Qt.ItemFlag(0)
+    assert page.history_list.currentItem().data(Qt.ItemDataRole.UserRole) == "new"
