@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from renamerr.messages import MESSAGES
 from renamerr.models import FileNode, Finding, Plan
 from renamerr.naming.dates import display_date
 from renamerr.naming.sanitize import sanitize_component
@@ -432,7 +433,7 @@ def build_video_tree_units(
             else:
                 conflicts.append(Finding(
                     "E_TREE_TV_IDENTITY", "error", node.path,
-                    "A TV season needs a confirmed series, first-air year and season number.",
+                    MESSAGES["video_tree_tv_identity"],
                 ))
 
     def sidecars_for(files: Sequence[FileNode]) -> tuple[Path, ...]:
@@ -479,7 +480,7 @@ def build_video_tree_units(
         if len(season_years) > 1:
             conflicts.append(Finding(
                 "E_TREE_SEASON_YEAR", "error", files[0].path,
-                "Episodes in one season have conflicting season-year values.",
+                MESSAGES["video_tree_season_year_conflict"],
             ))
             continue
         season_year = next(iter(season_years))
