@@ -84,6 +84,13 @@ class Database:
                     request_count INTEGER NOT NULL DEFAULT 0,
                     PRIMARY KEY (provider, usage_date)
                 );
+                CREATE TABLE IF NOT EXISTS book_group_corrections (
+                    library_root TEXT NOT NULL,
+                    source_directory TEXT NOT NULL,
+                    decision TEXT NOT NULL CHECK (decision IN ('split', 'merge')),
+                    updated_at INTEGER NOT NULL,
+                    PRIMARY KEY (library_root, source_directory)
+                );
                 CREATE INDEX IF NOT EXISTS idx_ops_paths ON ops(src, dst);
                 CREATE INDEX IF NOT EXISTS idx_batches_created ON batches(created_at);
                 """
@@ -95,4 +102,4 @@ class Database:
                 connection.execute(
                     "ALTER TABLE ops ADD COLUMN result TEXT NOT NULL DEFAULT '{}'"
                 )
-            connection.execute("PRAGMA user_version = 3")
+            connection.execute("PRAGMA user_version = 4")
