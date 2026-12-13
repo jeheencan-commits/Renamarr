@@ -33,6 +33,10 @@ ANIME_ABSOLUTE_RE = re.compile(
     r"^(?P<series>.+)[ ._-]+(?P<absolute>\d{1,3})"
     r"(?:[ ._-]+(?P<title>.*))?$"
 )
+ANIME_DASH_ABSOLUTE_RE = re.compile(
+    r"^(?P<series>.+?)\\s+-\\s+(?P<absolute>\\d{1,3})"
+    r"(?:\\s+-\\s+(?P<title>.*))?$"
+)
 
 
 def _release_tags(release_text: str) -> list[str]:
@@ -104,13 +108,17 @@ def _parse_anime_absolute(
     is_sidecar: bool,
 ) -> ParsedName | None:
     bracket = BRACKET_PREFIX_RE.match(stem)
-    if bracket is None:
-        return None
-    group = bracket.group("group").strip()
-    rest = bracket.group("rest").strip()
+    if bracket is not None:
+        group = bracket.group("group").strip()
+        rest = bracket.group("rest").strip()
+        pattern = ANIME_ABSOLUTE_RE
+    else:
+        group = None
+        rest = stem
+        pattern = ANIME_DASH_ABSOLUTE_RE
     release_start = find_release_start(rest)
     identity = rest[:release_start] if release_start is not None else rest
-    match = ANIME_ABSOLUTE_RE.match(identity.strip(" ._-"))
+    match = pattern.match(identity.strip(" ._-"))
     if match is None:
         return None
     series = normalise_title(match.group("series"))
@@ -122,10 +130,13 @@ def _parse_anime_absolute(
         series=series,
         episodes=[],
         absolute=absolute,
-        tags=tags + [f"group:{group}"],
+        tags=tags + ([f"group:{group}"] if group else []),
         flags={"anime_candidate"},
         episode_title=episode_title or None,
         original=original,
+    )
+    parsed.warnings.append(
+        "Absolute episode number requires a season/episode mapping."
     )
     if not episode_title:
         parsed.flags.add("episode_title_missing")
@@ -283,16 +294,15 @@ def parse_video_filename(filename: str) -> ParsedName:
             episode.tags.extend(tag for tag in tags if tag not in episode.tags)
         return episode
 
-    if bracket is not None:
-        anime = _parse_anime_absolute(
-            stem,
-            filename,
-            _release_tags(tokens.release_text),
-            tokens.truncated,
-            tokens.is_sidecar,
-        )
-        if anime is not None:
-            return anime
+    anime = _parse_anime_absolute(
+        stem,
+        filename,
+        _release_tags(tokens.release_text),
+        tokens.truncated,
+        tokens.is_sidecar,
+    )
+    if anime is not None:
+        return anime
 
     movie = _parse_movie(
         stem_without_group,
