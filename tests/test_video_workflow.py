@@ -92,3 +92,65 @@ def test_tv_workflow_renames_series_and_season_and_undoes(tmp_path: Path) -> Non
     assert season.is_dir()
     assert not renamed_show.exists()
     assert journal.get_batch(result.batch_id)["state"] == "undone"
+
+
+def test_video_corpus_batch_handles_movie_parts_tv_season_sidecars_and_undo(
+    tmp_path: Path,
+) -> None:
+    movie_folder = tmp_path / "Unsorted Film"
+    movie_folder.mkdir()
+    part_one = movie_folder / "Film.part1.mkv"
+    part_two = movie_folder / "Film.part2.mkv"
+    subtitle = movie_folder / "Film.part2.en.forced.srt"
+    for item in (part_one, part_two, subtitle):
+        item.write_bytes(item.name.encode())
+
+    show_folder = tmp_path / "Old Series"
+    season_folder = show_folder / "Season 01"
+    season_folder.mkdir(parents=True)
+    episode_one = season_folder / "Old.Series.S01E01.mkv"
+    episode_two = season_folder / "Old.Series.S01E02.mkv"
+    for item in (episode_one, episode_two):
+        item.write_bytes(item.name.encode())
+
+    journal = Journal(Database(tmp_path / "renamerr.sqlite3"), tmp_path / "batches")
+    service = VideoWorkflowService(Executor(journal))
+    snapshots = service.scan(tmp_path)
+    identities = {
+        part_one: VideoIdentity("movie", "Film", year=2024, part_number=1),
+        part_two: VideoIdentity("movie", "Film", year=2024, part_number=2),
+        episode_one: VideoIdentity(
+            "tv", "Series", series="Series", first_air_year=2020,
+            season=1, episode=1, episode_title="Pilot", season_year=2020,
+        ),
+        episode_two: VideoIdentity(
+            "tv", "Series", series="Series", first_air_year=2020,
+            season=1, episode=2, episode_title="Second Episode", season_year=2020,
+        ),
+    }
+
+    plan = service.plan(snapshots, identities)
+    result = service.apply(plan, snapshots, label="Video corpus batch")
+    assert result.state == "applied"
+
+    renamed_movie = tmp_path / "Film (2024)"
+    assert (renamed_movie / "Film (2024) - part1.mkv").read_bytes() == part_one.name.encode()
+    assert (renamed_movie / "Film (2024) - part2.mkv").read_bytes() == part_two.name.encode()
+    assert (
+        renamed_movie / "Film (2024) - part2.en.forced.srt"
+    ).read_bytes() == subtitle.name.encode()
+
+    renamed_season = tmp_path / "Series (2020)" / "Season 01 (2020)"
+    assert (renamed_season / "Series - S01E01 - Pilot.mkv").read_bytes() == episode_one.name.encode()
+    assert (
+        renamed_season / "Series - S01E02 - Second Episode.mkv"
+    ).read_bytes() == episode_two.name.encode()
+
+    service.undo(result.batch_id)
+    for original in (part_one, part_two, subtitle, episode_one, episode_two):
+        assert original.read_bytes() == original.name.encode()
+    assert movie_folder.is_dir()
+    assert show_folder.is_dir()
+    assert season_folder.is_dir()
+    assert not renamed_movie.exists()
+    assert not (tmp_path / "Series (2020)").exists()
