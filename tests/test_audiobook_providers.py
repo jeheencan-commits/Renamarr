@@ -37,7 +37,7 @@ def test_libex_search_and_asin_lookup():
                 "asin": "B012345678", "title": "A Book",
                 "authors": [{"name": "A Writer"}],
                 "series": [{"name": "A Series", "position": "2"}],
-            }]})
+            }])
         if request.url.path == "/book/B012345678":
             return httpx.Response(200, json={
                 "asin": "B012345678", "title": "A Book", "author": "A Writer",
