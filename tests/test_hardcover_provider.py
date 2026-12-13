@@ -3,7 +3,6 @@ import json
 import httpx
 import pytest
 
-from renamerr.http import AuthError
 from renamerr.providers.hardcover import HardcoverProvider
 
 
