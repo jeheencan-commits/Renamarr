@@ -71,7 +71,7 @@ def run_structure_check(
             ))
 
     # SC003: a series folder must agree with the series metadata on its books.
-    seen_series_folders: set[Path] = set()
+    series_by_folder: dict[Path, set[str]] = defaultdict(set)
     for unit in book_units:
         series_names = {
             item.identity.series for item in unit.files if item.identity.series
@@ -79,12 +79,9 @@ def run_structure_check(
         identity = identities.get(unit.directory)
         if identity is not None and identity.series:
             series_names.add(identity.series)
-        if not series_names:
-            continue
-        series_folder = unit.directory.parent
-        if series_folder in seen_series_folders:
-            continue
-        seen_series_folders.add(series_folder)
+        if series_names:
+            series_by_folder[unit.directory.parent].update(series_names)
+    for series_folder, series_names in series_by_folder.items():
         folder_key = _folder_key(series_folder.name)
         if any(_folder_key(name) != folder_key for name in series_names):
             findings.append(Finding(
@@ -127,7 +124,11 @@ def run_structure_check(
                 ))
 
     # SC006: series books need Author/Series/Book; standalone books need Author/Book.
+    checked_book_folders: set[Path] = set()
     for unit in book_units:
+        if unit.directory in checked_book_folders:
+            continue
+        checked_book_folders.add(unit.directory)
         has_series = any(item.identity.series for item in unit.files)
         identity = identities.get(unit.directory)
         if identity is not None and getattr(identity, "series", None):
