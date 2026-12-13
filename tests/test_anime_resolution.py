@@ -1,6 +1,6 @@
-import httpx
-
 from pathlib import Path
+
+import httpx
 
 from renamerr.match.episode import resolve_episode
 from renamerr.metadata import EpisodeDetails, EpisodeGroup, SeasonInfo
