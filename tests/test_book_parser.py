@@ -34,8 +34,8 @@ def test_tags_take_priority_over_filename_and_folder():
 
 def test_folder_structure_is_used_when_tags_are_absent():
     result = parse_book_name("Untitled.m4b", parent_parts=("Author", "Series", "Book"))
-    assert result.author == "Series"
-    assert result.series == "Book"
+    assert result.author == "Author"
+    assert result.series == "Series"
 
 
 def test_asin_is_preserved_for_exact_lookup():
