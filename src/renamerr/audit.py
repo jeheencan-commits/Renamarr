@@ -87,7 +87,7 @@ def audit_video_library(
                 "Build a preview plan to rename this item to the current template.",
             ))
 
-    duplicate_index: dict[tuple[str, int, int], set[Path]] = defaultdict(set)
+    duplicate_index: dict[tuple[str, int | None, int, int], set[Path]] = defaultdict(set)
     for path, identity in identities.items():
         if (
             identity.media_type != "tv" or not identity.series
@@ -96,10 +96,15 @@ def audit_video_library(
             continue
         for episode_number in _episode_numbers(identity):
             duplicate_index[
-                (identity.series.casefold(), identity.season, episode_number)
+                (
+                    identity.series.casefold(),
+                    identity.first_air_year,
+                    identity.season,
+                    episode_number,
+                )
             ].add(path)
     duplicate_findings: set[tuple[Path, int, str]] = set()
-    for (series, season, episode), paths in duplicate_index.items():
+    for (series, first_air_year, season, episode), paths in duplicate_index.items():
         if len(paths) < 2:
             continue
         ordered_paths = sorted(paths, key=lambda item: str(item).casefold())
@@ -108,7 +113,8 @@ def audit_video_library(
             duplicate_findings.add((
                 path,
                 episode,
-                f"Duplicate episode S{season:02d}E{episode:02d} for {series}: "
+                f"Duplicate episode S{season:02d}E{episode:02d} for "
+                f"{series} ({first_air_year or 'year unknown'}): "
                 f"{', '.join(others)}.",
             ))
     for path, _episode, message in sorted(
