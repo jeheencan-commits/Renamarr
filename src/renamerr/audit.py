@@ -1,0 +1,223 @@
+"""Read-only video library audit and safe fix-plan helpers."""
+
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+
+from renamerr.models import FileNode, Finding, Plan
+from renamerr.naming.sanitize import sanitize_component
+from renamerr.naming.style import DEFAULT_TEMPLATES, NamingStyle
+from renamerr.plan.planner import build_rename_plan
+from renamerr.services.video import (
+    SeasonCompleteness,
+    VideoIdentity,
+    build_completeness_report,
+    build_video_rename_plan,
+)
+
+_SEASON_FOLDER = re.compile(r"^(?:season[ ._-]*|s)\d{1,3}(?:\b|$)", re.IGNORECASE)
+_CURLY_QUOTES = {"“", "”", "‘", "’"}
+FIXABLE_AUDIT_CODES = frozenset({"AU001", "AU004", "AU005"})
+
+
+def _style_problems(name: str) -> tuple[str, ...]:
+    stem = Path(name).stem
+    problems: list[str] = []
+    if "  " in name:
+        problems.append("double spaces")
+    if any(char in name for char in _CURLY_QUOTES):
+        problems.append("curly quotes")
+    if name.endswith((".", " ")):
+        problems.append("trailing dot or space")
+    if any(
+        left != right and left in "._-" and right in "._-"
+        for left, right in zip(stem, stem[1:])
+    ):
+        problems.append("mixed separators")
+    return tuple(problems)
+
+
+def _episode_numbers(identity: VideoIdentity) -> range:
+    start = identity.episode or 0
+    end = identity.episode_end or start
+    return range(start, end + 1)
+
+
+def audit_video_library(
+    nodes: Sequence[FileNode],
+    identities: Mapping[Path, VideoIdentity],
+    *,
+    season_year_enabled: bool = True,
+    templates: Mapping[str, str] | None = None,
+    style: NamingStyle | None = None,
+    aired_episode_numbers: Mapping[int, Sequence[int]] | None = None,
+    resolved_episode_numbers: Mapping[int, Sequence[int]] | None = None,
+) -> tuple[Finding, ...]:
+    """Return AU001–AU005 findings for the selected, identity-confirmed video library."""
+    configured_style = style or NamingStyle.default()
+    plan = build_video_rename_plan(
+        nodes,
+        identities,
+        season_year_enabled=season_year_enabled,
+        templates=templates,
+        style=configured_style,
+    )
+    findings: list[Finding] = []
+
+    for operation in plan.ops:
+        if operation.src is None or operation.dst is None:
+            continue
+        if operation.is_dir and _SEASON_FOLDER.match(operation.src.name):
+            findings.append(Finding(
+                "AU004",
+                "warning",
+                operation.src,
+                f"Season folder format differs from the current setting. "
+                f"Current: {operation.src.name}; expected: {operation.dst.name}.",
+                "Build a preview plan to update this season folder.",
+            ))
+        else:
+            findings.append(Finding(
+                "AU001",
+                "warning",
+                operation.src,
+                f"Current name: {operation.src.name}; expected: {operation.dst.name}.",
+                "Build a preview plan to rename this item to the current template.",
+            ))
+
+    duplicate_index: dict[tuple[str, int, int], set[Path]] = defaultdict(set)
+    for path, identity in identities.items():
+        if (
+            identity.media_type != "tv" or not identity.series
+            or identity.season is None or identity.episode is None
+        ):
+            continue
+        for episode_number in _episode_numbers(identity):
+            duplicate_index[
+                (identity.series.casefold(), identity.season, episode_number)
+            ].add(path)
+    duplicate_findings: set[tuple[Path, int, str]] = set()
+    for (series, season, episode), paths in duplicate_index.items():
+        if len(paths) < 2:
+            continue
+        ordered_paths = sorted(paths, key=lambda item: str(item).casefold())
+        for path in ordered_paths:
+            others = [item.name for item in ordered_paths if item != path]
+            duplicate_findings.add((
+                path,
+                episode,
+                f"Duplicate episode S{season:02d}E{episode:02d} for {series}: "
+                f"{', '.join(others)}.",
+            ))
+    for path, _episode, message in sorted(
+        duplicate_findings, key=lambda item: (str(item[0]).casefold(), item[1])
+    ):
+        findings.append(Finding(
+            "AU002", "error", path, message,
+            "Choose which duplicate file to keep; Renamerr will not delete either file.",
+        ))
+
+    if aired_episode_numbers is not None:
+        report = build_completeness_report(
+            aired_episode_numbers, resolved_episode_numbers or {}
+        )
+        for season in report:
+            if not season.missing:
+                continue
+            missing = ", ".join(f"E{number:02d}" for number in season.missing)
+            findings.append(Finding(
+                "AU003",
+                "warning",
+                None,
+                f"Season {season.season:02d} is missing {missing}. "
+                f"{len(season.present)} of {len(season.aired)} aired episodes found.",
+                "Review the missing episode list; unaired episodes are not counted.",
+            ))
+
+    for node in nodes:
+        problems = _style_problems(node.path.name)
+        if not problems:
+            continue
+        findings.append(Finding(
+            "AU005",
+            "warning",
+            node.path,
+            f"Filename style issue: {', '.join(problems)}.",
+            "Use the current filename style settings to normalize this name.",
+        ))
+
+    severity_order = {"error": 0, "warning": 1, "info": 2}
+    return tuple(sorted(
+        findings,
+        key=lambda item: (
+            severity_order.get(item.severity, 3),
+            str(item.path or "").casefold(),
+            item.code,
+        ),
+    ))
+
+
+def build_audit_fix_plan(
+    finding: Finding,
+    nodes: Sequence[FileNode],
+    identities: Mapping[Path, VideoIdentity],
+    *,
+    season_year_enabled: bool = True,
+    templates: Mapping[str, str] | None = None,
+    style: NamingStyle | None = None,
+) -> Plan:
+    """Create an ordinary preview plan for one fixable audit finding."""
+    if finding.code not in FIXABLE_AUDIT_CODES or finding.path is None:
+        return Plan(conflicts=[Finding(
+            "E_AUDIT_MANUAL",
+            "error",
+            finding.path,
+            "This audit finding needs a user decision and cannot be fixed automatically.",
+        )])
+
+    if finding.code in {"AU001", "AU004"}:
+        expected = build_video_rename_plan(
+            nodes,
+            identities,
+            season_year_enabled=season_year_enabled,
+            templates=templates,
+            style=style,
+        )
+        operation = next(
+            (
+                item for item in expected.ops
+                if item.src == finding.path and item.dst is not None
+            ),
+            None,
+        )
+        if operation is None or operation.dst is None:
+            return Plan(conflicts=[Finding(
+                "E_AUDIT_STALE",
+                "error",
+                finding.path,
+                "The item no longer has a safe expected name. Rescan the library.",
+            )])
+        return build_rename_plan(
+            nodes,
+            {finding.path: operation.dst.name},
+            group_id=f"audit-{finding.code.lower()}",
+        )
+
+    configured_style = style or NamingStyle.default()
+    if finding.path.is_dir():
+        new_name = sanitize_component(finding.path.name, style=configured_style)
+    else:
+        new_name = (
+            sanitize_component(finding.path.stem, style=configured_style)
+            + finding.path.suffix
+        )
+    if new_name == finding.path.name:
+        return Plan()
+    return build_rename_plan(
+        nodes,
+        {finding.path: new_name},
+        group_id="audit-au005",
+    )
