@@ -12,6 +12,7 @@ from renamerr.exec.executor import ApplyResult, Executor
 from renamerr.exec.journal import Journal
 from renamerr.exec.undo import UndoService
 from renamerr.models import FileNode, Plan, PlanOp
+from renamerr.naming.style import NamingStyle
 from renamerr.scanner import scan_tree
 
 from .video import VideoIdentity, build_video_rename_plan
