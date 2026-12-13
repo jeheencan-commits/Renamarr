@@ -89,6 +89,7 @@ class SettingsDialog(QDialog):
         self.add_replacement_button.clicked.connect(self._add_replacement)
         self.remove_replacement_button.clicked.connect(self._remove_replacement)
         self._load_replacements()
+        self.replacement_table.itemChanged.connect(self._refresh_style_preview)
 
         self.season_year_checkbox = QCheckBox(
             "Include the first episode's year in season folder names"
@@ -144,6 +145,15 @@ class SettingsDialog(QDialog):
         self.preview.template_edit.setText(
             self._settings["templates"].get(key, DEFAULT_TEMPLATES[key])
         )
+        self._refresh_style_preview()
+
+    def _refresh_style_preview(self) -> None:
+        try:
+            style = NamingStyle(self._collect_replacements())
+        except (SettingsError, ValueError) as exc:
+            self.preview.preview_label.setText(f"Style error: {exc}")
+            return
+        self.preview.style = style
         self.preview.update_preview()
 
     def _add_replacement(self) -> None:
