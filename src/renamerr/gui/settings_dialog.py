@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -87,7 +86,7 @@ class SettingsDialog(QDialog):
 
         date_row = QHBoxLayout()
         date_row.addWidget(QLabel("Date display format"))
-        date_row.addWidget(QLabel(DATE_FORMAT.replace("%Y", "yyyy").replace("%m", "mm").replace("%d", "dd")))
+        date_row.addWidget(QLabel(DATE_FORMAT))
         date_row.addStretch(1)
         layout.addLayout(date_row)
 
