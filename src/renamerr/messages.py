@@ -159,6 +159,13 @@ MESSAGES = {
     "sc006_wrong_book_depth_suggestion": (
         "Use Author/Series/Book for series titles or Author/Book for standalone titles."
     ),
+    "library_organizer_column_operation": "Operation",
+    "library_organizer_column_source": "Source",
+    "library_organizer_column_destination": "Destination",
+    "library_organizer_column_details": "Details",
+    "library_organizer_media_count": "{count} media files",
+    "library_organizer_choose_root": "Choose an existing library root folder.",
+    "library_organizer_batch_label": "Renamerr library organization",
     "library_organizer_title": "Library Organizer",
     "library_organizer_root": "Library root",
     "library_organizer_browse": "Browse…",
