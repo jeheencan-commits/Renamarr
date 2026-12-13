@@ -96,16 +96,21 @@ def build_book_tree_unit(
         authors = {item.author for item in identities if item.author}
         if len(authors) == 1:
             resolved_author = next(iter(authors))
-    resolved_series = series
-    if resolved_series is None:
-        series_names = {item.series for item in identities if item.series}
-        if len(series_names) == 1:
-            resolved_series = next(iter(series_names))
-    resolved_number = number
-    if resolved_number is None:
-        numbers = {item.number for item in identities if item.number}
-        if len(numbers) == 1:
-            resolved_number = next(iter(numbers))
+    series_names = {item.series for item in identities if item.series}
+    if series is None and len(series_names) > 1:
+        return BookTreeUnitResult(None, (Finding(
+            "E_BOOK_SERIES", "error", book_unit.directory,
+            MESSAGES["book_plan_conflicting_series"],
+        ),))
+    resolved_series = series or (next(iter(series_names)) if series_names else None)
+
+    numbers = {item.number for item in identities if item.number}
+    if number is None and len(numbers) > 1:
+        return BookTreeUnitResult(None, (Finding(
+            "E_BOOK_NUMBER", "error", book_unit.directory,
+            MESSAGES["book_plan_conflicting_number"],
+        ),))
+    resolved_number = number or (next(iter(numbers)) if numbers else None)
 
     if not resolved_title or not resolved_author:
         return BookTreeUnitResult(None, (Finding(
