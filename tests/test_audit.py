@@ -150,3 +150,30 @@ def test_au005_returns_a_manual_conflict_when_sanitizing_would_empty_name(
     plan = build_audit_fix_plan(finding, nodes, {})
     assert not plan.ops
     assert any(item.code == "E_AUDIT_STYLE" for item in plan.conflicts)
+
+
+def test_au002_does_not_merge_distinct_provider_series_with_same_title(
+    tmp_path: Path,
+) -> None:
+    first = tmp_path / "Show.2005.S01E01.mkv"
+    second = tmp_path / "Show.2024.S01E01.mkv"
+    first.write_bytes(b"first")
+    second.write_bytes(b"second")
+    identities = {
+        first: VideoIdentity(
+            "tv", "Show", series="Show", first_air_year=2005,
+            season=1, episode=1, episode_title="Pilot",
+            provider="TMDb", provider_id=100,
+        ),
+        second: VideoIdentity(
+            "tv", "Show", series="Show", first_air_year=2024,
+            season=1, episode=1, episode_title="Pilot",
+            provider="TMDb", provider_id=200,
+        ),
+    }
+
+    findings = audit_video_library(
+        [node(first), node(second)], identities
+    )
+
+    assert not any(item.code == "AU002" for item in findings)
