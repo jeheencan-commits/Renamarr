@@ -4,8 +4,8 @@ from pathlib import Path
 from renamerr.database import Database
 from renamerr.exec.executor import Executor
 from renamerr.exec.journal import Journal
-from renamerr.services.tree_workflow import TreeWorkflowService
 from renamerr.scanner import scan_tree
+from renamerr.services.tree_workflow import TreeWorkflowService
 from renamerr.tree_builder import TreeUnit, build_tree_plan
 
 
@@ -112,7 +112,6 @@ def test_unknown_extra_can_be_left_or_skipped(tmp_path):
 def test_tree_plan_refuses_cross_device_sources(tmp_path):
     library, _, source = _make_tree(tmp_path)
     nodes = scan_tree(tmp_path)
-    source_node = next(node for node in nodes if node.path == source)
     altered = [replace(node, dev=node.dev + 1) if node.path == source else node for node in nodes]
     unit = TreeUnit("book-1", "book", (source,), Path("Author") / "Book")
     result = build_tree_plan(library, altered, [unit])
