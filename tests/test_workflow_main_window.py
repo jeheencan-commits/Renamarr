@@ -65,3 +65,64 @@ def test_review_screen_displays_confirmed_episode_air_date_as_iso(qtbot, tmp_pat
     item = window.review_page.model.index(0, 3, group)
     match = window.review_page.model.data(item)
     assert "Air date: 2026-01-03" in match
+
+
+def test_gui_review_apply_and_undo_round_trip(
+    qtbot, tmp_path: Path, monkeypatch
+) -> None:
+    from renamerr.database import Database
+    from renamerr.exec.executor import Executor
+    from renamerr.exec.journal import Journal
+    from renamerr.gui.main_window import QMessageBox
+    from renamerr.scanner import scan_folder
+    from renamerr.services.video import VideoIdentity
+    from renamerr.services.video_workflow import VideoWorkflowService
+
+    folder = tmp_path / "Unsorted"
+    folder.mkdir()
+    movie = folder / "Snowpiercer.2013.mkv"
+    movie.write_bytes(b"movie")
+
+    journal = Journal(Database(tmp_path / "renamerr.sqlite3"), tmp_path / "batches")
+    service = VideoWorkflowService(Executor(journal))
+    window = WorkflowMainWindow()
+    qtbot.addWidget(window)
+    window.workflow_service = service
+    window._snapshots = service.scan(tmp_path)
+    window._files = scan_folder(folder)
+    window._media_roots = [folder for _ in window._files]
+    window._scanned = True
+    window._confirmed_video_identities = {
+        movie: VideoIdentity("movie", "Snowpiercer", year=2013)
+    }
+    window._refresh_review_model()
+    monkeypatch.setattr(
+        QMessageBox,
+        "question",
+        lambda *_args, **_kwargs: QMessageBox.StandardButton.Yes,
+    )
+
+    group = window.review_page.model.index(0, 0)
+    item = window.review_page.model.index(0, 0, group)
+    assert window.review_page.model.data(item, Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
+    window._apply_approved_plan()
+    qtbot.waitUntil(
+        lambda: window._apply_worker is None and window._last_batch_id is not None,
+        timeout=5000,
+    )
+
+    batch_id = window._last_batch_id
+    renamed_folder = tmp_path / "Snowpiercer (2013)"
+    renamed_movie = renamed_folder / "Snowpiercer (2013).mkv"
+    assert renamed_movie.read_bytes() == b"movie"
+    assert window.apply_page.history_list.count() == 1
+
+    window._undo_selected_batch(batch_id)
+    qtbot.waitUntil(
+        lambda: window._undo_worker is None and movie.exists(),
+        timeout=5000,
+    )
+    assert movie.read_bytes() == b"movie"
+    assert folder.is_dir()
+    assert not renamed_folder.exists()
+    assert journal.get_batch(batch_id)["state"] == "undone"
