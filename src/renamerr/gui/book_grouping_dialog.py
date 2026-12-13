@@ -125,9 +125,13 @@ class BookGroupingDialog(QDialog):
             units = self.service.group_directory(paths, library_root=root)
             saved = self.service.grouping_corrections.get(root, directory)
             if saved:
-                decision = "Manual split" if saved == "split" else "Manual merge"
+                decision = (
+                    MESSAGES["book_grouping_manual_split_label"]
+                    if saved == "split"
+                    else MESSAGES["book_grouping_manual_merge_label"]
+                )
             else:
-                decision = "Automatic"
+                decision = MESSAGES["book_grouping_auto_label"]
             directory_item = QTreeWidgetItem([
                 directory.name, str(len(paths)), decision, ""
             ])
@@ -135,7 +139,11 @@ class BookGroupingDialog(QDialog):
             directory_item.setToolTip(0, str(directory))
             self.tree.addTopLevelItem(directory_item)
             for unit in units:
-                group_label = "Multi-file book" if unit.multi_file else "Single-file book"
+                group_label = (
+                    MESSAGES["book_grouping_multi_file_label"]
+                    if unit.multi_file
+                    else MESSAGES["book_grouping_single_file_label"]
+                )
                 group_item = QTreeWidgetItem([
                     group_label, str(len(unit.files)), decision, unit.confidence.title()
                 ])
@@ -145,6 +153,7 @@ class BookGroupingDialog(QDialog):
                 directory_item.addChild(group_item)
                 for item in unit.files:
                     file_item = QTreeWidgetItem([item.path.name, "", "", ""])
+                    file_item.setData(0, Qt.ItemDataRole.UserRole, str(directory))
                     group_item.addChild(file_item)
             directory_item.setExpanded(True)
 
