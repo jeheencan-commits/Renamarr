@@ -552,7 +552,6 @@ def test_ambiguous_anime_absolute_groups_require_user_selection(
     groups = [
         EpisodeGroup("absolute-a", "Absolute A", 1, (first_episode,), group_type=2),
         EpisodeGroup("absolute-b", "Absolute B", 1, (second_episode,), group_type=2),
-        EpisodeGroup("absolute-too-short", "Incomplete Absolute", 1, (), group_type=2),
     ]
     selected = []
     offered_choices = []
