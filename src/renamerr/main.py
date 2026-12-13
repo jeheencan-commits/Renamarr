@@ -238,7 +238,7 @@ class MainWindow(QMainWindow):
         self._confirmed_video_identities: dict[Path, VideoIdentity] = {}
         self._correction_store: CorrectionStore | None = None
         self._tmdb_token: str | None = None
-        self._hardcover_token: str | None = None
+        self._hardcover_token: str | None = get_hardcover_token()
         self._search_worker: TMDbSearchWorker | None = None
         self._episode_worker: TMDbEpisodeWorker | None = None
         self._season_worker: TMDbSeasonsWorker | None = None
