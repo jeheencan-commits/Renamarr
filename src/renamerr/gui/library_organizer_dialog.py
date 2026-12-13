@@ -162,6 +162,7 @@ class LibraryOrganizerDialog(QDialog):
 
     def _invalidate_preview(self, *_: object) -> None:
         self._tree_result = None
+        self.plan_tree.clear()
         self.apply_button.setEnabled(False)
         if self.status.text():
             self.status.clear()
@@ -199,6 +200,10 @@ class LibraryOrganizerDialog(QDialog):
                     if not node.is_dir and node.path.parent == directory
                     and node.path not in all_book_paths
                     and node.path.suffix.casefold() in sidecar_extensions
+                    and (
+                        node.path.suffix.casefold() != ".json"
+                        or node.path.name.casefold() == "metadata.json"
+                    )
                 ]
                 if len(book_units) == 1:
                     sidecars = candidates
@@ -232,16 +237,22 @@ class LibraryOrganizerDialog(QDialog):
 
         updated = list(units)
         for parent, indexes in units_by_parent.items():
-            if len(indexes) != 1:
-                continue
-            index = next(iter(indexes))
             extras = tuple(
                 node.path for node in self.snapshots
                 if not node.is_dir and node.path.parent == parent
                 and node.path not in assigned
             )
-            if extras:
+            if not extras:
+                continue
+            if len(indexes) == 1:
+                index = next(iter(indexes))
                 updated[index] = replace(updated[index], unknown_files=extras)
+            else:
+                for path in extras:
+                    self._builder_warnings.append(Finding(
+                        "W_TREE_EXTRA_AMBIGUOUS", "warning", path,
+                        MESSAGES["library_organizer_unassigned_extra"],
+                    ))
         return updated
 
     def _collect_extra_choices(self) -> dict[Path, str]:
