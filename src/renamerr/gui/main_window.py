@@ -174,7 +174,7 @@ class WorkflowMainWindow(MainWindow):
         self.review_page.searchAgainRequested.connect(self._open_metadata_checks)
         self.review_page.stepByStepRequested.connect(self._select_next_review_item)
         self.apply_page.applyRequested.connect(self._apply_approved_plan)
-        self.apply_page.undoRequested.connect(self._undo_last_batch)
+        self.apply_page.undoRequested.connect(self._undo_selected_batch)
         self._navigate(0)
 
     def _open_settings(self) -> None:
@@ -244,7 +244,7 @@ class WorkflowMainWindow(MainWindow):
             ),
             None,
         )
-        self.apply_page.undo_button.setEnabled(self._last_batch_id is not None)
+        self.apply_page.set_history(history)
         self._populate_metadata_table()
         self.folder_label.setText("; ".join(str(folder) for folder, _, _ in results))
         self._refresh_review_model()
@@ -513,6 +513,8 @@ class WorkflowMainWindow(MainWindow):
         if result.state in {"applied", "partial"} and result.batch_id:
             self._last_batch_id = result.batch_id
         if result.state == "applied":
+            if self.workflow_service is not None:
+                self.apply_page.set_history(self.workflow_service.history())
             self.apply_page.progress.setValue(self.apply_page.progress.maximum())
             self.apply_page.set_result(
                 [MESSAGES["apply_success"].format(count=result.applied_count)],
@@ -540,6 +542,10 @@ class WorkflowMainWindow(MainWindow):
     def _apply_finished(self) -> None:
         self._apply_worker = None
 
+    def _undo_selected_batch(self, batch_id: str) -> None:
+        self._last_batch_id = batch_id
+        self._undo_last_batch()
+
     def _undo_last_batch(self) -> None:
         if self.workflow_service is None or self._last_batch_id is None:
             return
@@ -562,6 +568,7 @@ class WorkflowMainWindow(MainWindow):
             ),
             None,
         )
+        self.apply_page.set_history(history)
         self.apply_page.set_result(
             [MESSAGES["undo_success"]],
             undo_available=self._last_batch_id is not None,
