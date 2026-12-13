@@ -226,12 +226,15 @@ def build_audit_fix_plan(
     configured_style = style or NamingStyle.default()
     try:
         if finding.path.is_dir():
-            new_name = sanitize_component(
-                finding.path.name, style=configured_style
-            )
+            raw_name = finding.path.name
+            raw_name = re.sub(r"(?<=[._-])[._-]+", "-", raw_name)
+            new_name = sanitize_component(raw_name, style=configured_style)
         else:
+            raw_stem = re.sub(
+                r"(?<=[._-])[._-]+", "-", finding.path.stem
+            )
             new_name = (
-                sanitize_component(finding.path.stem, style=configured_style)
+                sanitize_component(raw_stem, style=configured_style)
                 + finding.path.suffix
             )
     except ValueError:
