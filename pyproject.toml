@@ -17,6 +17,7 @@ dependencies = [
   "keyring>=25,<27",
   "rapidfuzz>=3.10,<4",
   "mutagen>=1.47,<2",
+  "anitopy==2.1.1",
 ]
 
 [project.optional-dependencies]
@@ -27,7 +28,6 @@ dev = [
   "ruff>=0.9,<1",
   "mypy>=1.14,<2",
   "guessit==4.5.5",
-  "anitopy==2.1.1",
   "aniparse==2.0.0",
 ]
 
