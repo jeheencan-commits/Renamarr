@@ -5,12 +5,39 @@ import re
 import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Protocol
 
 from renamerr.book_metadata import BookCandidate
 from renamerr.providers.audnexus import AudnexusProvider
 from renamerr.providers.hardcover import HardcoverProvider
 from renamerr.providers.libex import LibexProvider
 from renamerr.providers.openlibrary import OpenLibraryProvider
+
+
+class OpenLibraryAdapter(Protocol):
+    def search_book(
+        self, *, title: str | None = None, author: str | None = None,
+        isbn: str | None = None,
+    ) -> list[BookCandidate]: ...
+    def close(self) -> None: ...
+
+
+class AudnexusAdapter(Protocol):
+    def search_by_asin(self, asin: str, *, region: str = "us") -> BookCandidate: ...
+    def close(self) -> None: ...
+
+
+class LibexAdapter(Protocol):
+    def search_book(
+        self, *, title: str | None = None, author: str | None = None,
+    ) -> list[BookCandidate]: ...
+    def get_book(self, asin: str) -> BookCandidate: ...
+    def close(self) -> None: ...
+
+
+class HardcoverAdapter(Protocol):
+    def search_book(self, query: str) -> list[BookCandidate]: ...
+    def close(self) -> None: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,10 +70,10 @@ class BookMetadataService:
         *,
         hardcover_token: str | None = None,
         region: str = "ca",
-        openlibrary_factory: Callable[[], object] = OpenLibraryProvider,
-        audnexus_factory: Callable[[], object] = AudnexusProvider,
-        libex_factory: Callable[[], object] = LibexProvider,
-        hardcover_factory: Callable[[str], object] = HardcoverProvider,
+        openlibrary_factory: Callable[[], OpenLibraryAdapter] = OpenLibraryProvider,
+        audnexus_factory: Callable[[], AudnexusAdapter] = AudnexusProvider,
+        libex_factory: Callable[[], LibexAdapter] = LibexProvider,
+        hardcover_factory: Callable[[str], HardcoverAdapter] = HardcoverProvider,
     ) -> None:
         self.hardcover_token = hardcover_token
         self.region = region
@@ -75,9 +102,7 @@ class BookMetadataService:
             except Exception as exc:
                 warnings.append(f"Audnexus: {exc}")
             finally:
-                close = getattr(provider, "close", None)
-                if close:
-                    close()
+                provider.close()
             provider = self.libex_factory()
             try:
                 candidates.append(provider.get_book(asin))
