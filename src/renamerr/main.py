@@ -38,6 +38,7 @@ from renamerr.credentials import (
 from renamerr.gui.first_run_wizard import FirstRunWizard
 from renamerr.match.corrections import CorrectionStore
 from renamerr.metadata import EpisodeDetails, MediaCandidate, MovieDetails, SeasonDetails
+from renamerr.messages import MESSAGES
 from renamerr.naming.dates import display_date
 from renamerr.parser import ParsedFilename, parse_filename
 from renamerr.providers.tmdb import TMDbProvider
@@ -249,7 +250,7 @@ class MainWindow(QMainWindow):
         token_action = QAction("TMDb access token…", self)
         token_action.triggered.connect(self.configure_tmdb_token)
         settings_menu.addAction(token_action)
-        hardcover_action = QAction("Hardcover API token…", self)
+        hardcover_action = QAction(MESSAGES["hardcover_token_action"], self)
         hardcover_action.triggered.connect(self.configure_hardcover_token)
         settings_menu.addAction(hardcover_action)
 
@@ -359,17 +360,15 @@ class MainWindow(QMainWindow):
             self._tmdb_token = token
             QMessageBox.information(
                 self,
-                "Token for this session",
-                "Secure credential storage is unavailable. The token will be kept "
-                "in memory until Renamerr closes; it was not written to a settings file.",
+                MESSAGES["hardcover_token_session_title"],
+                MESSAGES["hardcover_token_session"],
             )
 
     def configure_hardcover_token(self) -> None:
         token, accepted = QInputDialog.getText(
             self,
-            "Hardcover API token",
-            "Paste your Hardcover API token. Renamerr stores it only in your "
-            "operating system's credential store when available.",
+            MESSAGES["hardcover_token_title"],
+            MESSAGES["hardcover_token_prompt"],
             QLineEdit.EchoMode.Password,
         )
         if not accepted or not token.strip():
@@ -378,8 +377,8 @@ class MainWindow(QMainWindow):
         if save_hardcover_token(token):
             self._hardcover_token = None
             QMessageBox.information(
-                self, "Hardcover token saved",
-                "The token was saved in your OS credential store.",
+                self, MESSAGES["hardcover_token_saved_title"],
+                MESSAGES["hardcover_token_saved"],
             )
         else:
             self._hardcover_token = token
