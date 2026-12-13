@@ -75,9 +75,9 @@ def test_database_initializes_all_required_tables(tmp_path: Path) -> None:
             )
         }
         assert {
-            "http_cache", "corrections", "batches", "ops", "authors", "provider_usage"
+            "http_cache", "corrections", "batches", "ops", "authors", "provider_usage", "book_group_corrections"
         } <= names
-        assert connection.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert connection.execute("PRAGMA user_version").fetchone()[0] == 4
 
 
 def test_journal_writes_sqlite_and_readable_json_backup(tmp_path: Path) -> None:
