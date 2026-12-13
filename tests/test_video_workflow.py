@@ -141,7 +141,9 @@ def test_video_corpus_batch_handles_movie_parts_tv_season_sidecars_and_undo(
     ).read_bytes() == subtitle.name.encode()
 
     renamed_season = tmp_path / "Series (2020)" / "Season 01 (2020)"
-    assert (renamed_season / "Series - S01E01 - Pilot.mkv").read_bytes() == episode_one.name.encode()
+    assert (
+        renamed_season / "Series - S01E01 - Pilot.mkv"
+    ).read_bytes() == episode_one.name.encode()
     assert (
         renamed_season / "Series - S01E02 - Second Episode.mkv"
     ).read_bytes() == episode_two.name.encode()
