@@ -156,7 +156,7 @@ class OpenLibraryProvider:
         if parsed_year is None and isinstance(raw_year, str):
             import re
 
-            year_match = re.search(r"\\b(19\\d{2}|20\\d{2})\\b", raw_year)
+            year_match = re.search(r"\b(19\d{2}|20\d{2})\b", raw_year)
             parsed_year = int(year_match.group(1)) if year_match else None
         return BookInfo(
             provider="Open Library",
