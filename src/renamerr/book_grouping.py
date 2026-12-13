@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from renamerr.book_corrections import BookGroupingCorrectionStore
 from renamerr.messages import MESSAGES
 from renamerr.parse.book import BookMetadata, parse_book_name, read_audio_tags
 from renamerr.scanner import AUDIO_EXTENSIONS, BOOK_EXTENSIONS
@@ -82,12 +83,19 @@ def inspect_book_file(
 
 
 def group_book_directory(
-    paths: Iterable[Path], *, root: Path | None = None
+    paths: Iterable[Path],
+    *,
+    root: Path | None = None,
+    correction_store: BookGroupingCorrectionStore | None = None,
 ) -> list[BookUnit]:
-    """Apply conservative grouping; use folder names only relative to a known root."""
+    """Apply conservative grouping and restore any saved split/merge choice."""
+    path_list = [Path(path) for path in paths]
+    if len({path.parent for path in path_list}) > 1:
+        raise ValueError("Book grouping is evaluated one source directory at a time.")
+    if correction_store is not None and root is None:
+        raise ValueError("A library root is required to load saved book grouping corrections.")
     files = []
-    for raw_path in paths:
-        path = Path(raw_path)
+    for path in path_list:
         parent_parts: tuple[str, ...] = ()
         if root is not None:
             try:
@@ -106,6 +114,26 @@ def group_book_directory(
     ]
     if not audio:
         return units
+
+    if correction_store is not None and root is not None:
+        decision = correction_store.get(root, audio[0].path.parent)
+        if decision == "split":
+            for item in audio:
+                confidence = "yellow" if item.identity.warnings else "green"
+                units.append(BookUnit(
+                    item.path.parent, (item,), False, confidence,
+                    (MESSAGES["book_grouping_manual_split"],),
+                ))
+            return units
+        if decision == "merge":
+            confidence = (
+                "yellow" if any(item.identity.warnings for item in audio) else "green"
+            )
+            units.append(BookUnit(
+                audio[0].path.parent, tuple(audio), len(audio) > 1, confidence,
+                (MESSAGES["book_grouping_manual_merge"],),
+            ))
+            return units
 
     single_file_audio = [
         item for item in audio
