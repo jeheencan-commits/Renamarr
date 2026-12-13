@@ -36,6 +36,7 @@ class GroupingScanWorker(QRunnable):
         self, source: Path, library_root: Path, service: BookWorkflowService
     ) -> None:
         super().__init__()
+        self.setAutoDelete(False)
         self.source = source
         self.library_root = library_root
         self.service = service
