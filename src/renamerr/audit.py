@@ -7,6 +7,7 @@ from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from renamerr.messages import MESSAGES
 from renamerr.models import FileNode, Finding, Plan
 from renamerr.naming.sanitize import sanitize_component
 from renamerr.naming.style import NamingStyle
@@ -74,17 +75,20 @@ def audit_video_library(
                 "AU004",
                 "warning",
                 operation.src,
-                f"Season folder format differs from the current setting. "
-                f"Current: {operation.src.name}; expected: {operation.dst.name}.",
-                "Build a preview plan to update this season folder.",
+                MESSAGES["audit_au004_message"].format(
+                    current=operation.src.name, expected=operation.dst.name
+                ),
+                MESSAGES["audit_au004_suggestion"],
             ))
         else:
             findings.append(Finding(
                 "AU001",
                 "warning",
                 operation.src,
-                f"Current name: {operation.src.name}; expected: {operation.dst.name}.",
-                "Build a preview plan to rename this item to the current template.",
+                MESSAGES["audit_au001_message"].format(
+                    current=operation.src.name, expected=operation.dst.name
+                ),
+                MESSAGES["audit_au001_suggestion"],
             ))
 
     duplicate_index: dict[tuple[str, int | None, int, int], set[Path]] = defaultdict(set)
@@ -113,16 +117,20 @@ def audit_video_library(
             duplicate_findings.add((
                 path,
                 episode,
-                f"Duplicate episode S{season:02d}E{episode:02d} for "
-                f"{series} ({first_air_year or 'year unknown'}): "
-                f"{', '.join(others)}.",
+                MESSAGES["audit_au002_message"].format(
+                    season=season,
+                    episode=episode,
+                    series=series,
+                    year=first_air_year or "year unknown",
+                    others=", ".join(others),
+                ),
             ))
     for path, _episode, message in sorted(
         duplicate_findings, key=lambda item: (str(item[0]).casefold(), item[1])
     ):
         findings.append(Finding(
             "AU002", "error", path, message,
-            "Choose which duplicate file to keep; Renamerr will not delete either file.",
+            MESSAGES["audit_au002_suggestion"],
         ))
 
     if aired_episode_numbers is not None:
@@ -137,9 +145,13 @@ def audit_video_library(
                 "AU003",
                 "warning",
                 None,
-                f"Season {season.season:02d} is missing {missing}. "
-                f"{len(season.present)} of {len(season.aired)} aired episodes found.",
-                "Review the missing episode list; unaired episodes are not counted.",
+                MESSAGES["audit_au003_message"].format(
+                    season=season.season,
+                    missing=missing,
+                    present=len(season.present),
+                    aired=len(season.aired),
+                ),
+                MESSAGES["audit_au003_suggestion"],
             ))
 
     for node in nodes:
@@ -150,8 +162,8 @@ def audit_video_library(
             "AU005",
             "warning",
             node.path,
-            f"Filename style issue: {', '.join(problems)}.",
-            "Use the current filename style settings to normalize this name.",
+            MESSAGES["audit_au005_message"].format(problems=", ".join(problems)),
+            MESSAGES["audit_au005_suggestion"],
         ))
 
     severity_order = {"error": 0, "warning": 1, "info": 2}
@@ -180,7 +192,7 @@ def build_audit_fix_plan(
             "E_AUDIT_MANUAL",
             "error",
             finding.path,
-            "This audit finding needs a user decision and cannot be fixed automatically.",
+            MESSAGES["audit_manual_fix_error"],
         )])
 
     if finding.code in {"AU001", "AU004"}:
@@ -203,7 +215,7 @@ def build_audit_fix_plan(
                 "E_AUDIT_STALE",
                 "error",
                 finding.path,
-                "The item no longer has a safe expected name. Rescan the library.",
+                MESSAGES["audit_stale_error"],
             )])
         return build_rename_plan(
             nodes,
