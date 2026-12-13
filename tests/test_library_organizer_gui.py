@@ -21,7 +21,7 @@ def test_library_organizer_previews_and_applies_movie_tree(tmp_path, qtbot, monk
 
     database = Database(tmp_path / "renamerr.sqlite3")
     service = VideoWorkflowService(Executor(Journal(database)))
-    from PySide6.QtWidgets import QMessageBox
+    from PySide6.QtWidgets import QDialog, QMessageBox
 
     monkeypatch.setattr(QMessageBox, "information", lambda *args: None)
     dialog = LibraryOrganizerDialog(
@@ -51,4 +51,4 @@ def test_library_organizer_previews_and_applies_movie_tree(tmp_path, qtbot, monk
     target_folder = library / "The Film (2020)"
     assert (target_folder / "The Film (2020).mkv").read_bytes() == b"video"
     assert (target_folder / "film.nfo").read_text() == "metadata"
-    assert dialog.result() == dialog.DialogCode.Accepted
+    assert dialog.result() == QDialog.DialogCode.Accepted
