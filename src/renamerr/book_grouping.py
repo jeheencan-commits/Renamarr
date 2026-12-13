@@ -4,7 +4,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 from renamerr.parse.book import BookMetadata, parse_book_name, read_audio_tags
 from renamerr.scanner import AUDIO_EXTENSIONS, BOOK_EXTENSIONS
@@ -68,7 +69,10 @@ def _tag_text(tags: dict[str, Any], *keys: str) -> str | None:
 
 
 def inspect_book_file(path: Path) -> BookFile:
-    tags, warnings = read_audio_tags(path) if path.suffix.casefold() in AUDIO_EXTENSIONS else ({}, [])
+    if path.suffix.casefold() in AUDIO_EXTENSIONS:
+        tags, warnings = read_audio_tags(path)
+    else:
+        tags, warnings = {}, []
     identity = parse_book_name(path, tags=tags)
     identity.warnings.extend(warnings)
     return BookFile(path=path, tags=tags, identity=identity)
@@ -142,7 +146,10 @@ def build_chapter_order(files: Iterable[BookFile]) -> ChapterPlan:
         source = "tags" if track is not None or disc is not None else "natural filename"
         result.append(ChapterOrder(item.path, index, disc, track, source))
     gaps: list[TrackGap] = []
-    for disc, tracks in sorted(track_map.items(), key=lambda item: -1 if item[0] is None else item[0]):
+    sorted_tracks = sorted(
+        track_map.items(), key=lambda item: -1 if item[0] is None else item[0]
+    )
+    for disc, tracks in sorted_tracks:
         if tracks:
             missing = tuple(number for number in range(min(tracks), max(tracks) + 1)
                             if number not in tracks)
