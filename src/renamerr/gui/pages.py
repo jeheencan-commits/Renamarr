@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import QMimeData, Qt, Signal
@@ -22,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from renamerr.gui.review_model import ReviewModel
 from renamerr.messages import MESSAGES
+from renamerr.naming.dates import display_date
 
 
 class StepIndicator(QWidget):
@@ -228,7 +230,7 @@ class ApplyPage(QWidget):
     """Apply summary, progress, results and Undo entry point."""
 
     applyRequested = Signal()
-    undoRequested = Signal()
+    undoRequested = Signal(str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -245,12 +247,16 @@ class ApplyPage(QWidget):
         layout.addWidget(self.progress)
         self.results = QListWidget()
         layout.addWidget(self.results, 1)
+        layout.addWidget(QLabel("Undo history"))
+        self.history_list = QListWidget()
+        self.history_list.setObjectName("undoHistory")
+        layout.addWidget(self.history_list)
         controls = QHBoxLayout()
         controls.addStretch(1)
-        self.undo_button = QPushButton(MESSAGES["undo_last_batch"])
+        self.undo_button = QPushButton("Undo Selected Batch")
         self.apply_button = QPushButton(MESSAGES["apply_changes"])
         self.apply_button.clicked.connect(self.applyRequested.emit)
-        self.undo_button.clicked.connect(self.undoRequested.emit)
+        self.undo_button.clicked.connect(self._request_undo)
         controls.addWidget(self.undo_button)
         controls.addWidget(self.apply_button)
         layout.addLayout(controls)
@@ -260,6 +266,44 @@ class ApplyPage(QWidget):
     def set_summary(self, text: str, operation_count: int) -> None:
         self.summary.setText(text)
         self.apply_button.setEnabled(operation_count > 0)
+
+    def set_history(self, history: list[dict[str, object]]) -> None:
+        self.history_list.clear()
+        first_undoable = None
+        for batch in history:
+            batch_id = str(batch.get("id", ""))
+            state = str(batch.get("state", "unknown"))
+            label = str(batch.get("label") or "Renamerr batch")
+            created_at = batch.get("created_at")
+            date_label = ""
+            if isinstance(created_at, (int, float)):
+                try:
+                    created = datetime.fromtimestamp(float(created_at) / 1_000_000_000)
+                    date_label = f"{display_date(created)} {created:%H:%M:%S} — "
+                except (OverflowError, OSError, ValueError):
+                    date_label = ""
+            item = QListWidgetItem(f"{date_label}{label} — {state}")
+            item.setData(Qt.ItemDataRole.UserRole, batch_id)
+            item.setToolTip(f"Batch ID: {batch_id}")
+            if state in {"applied", "partial"} and batch_id:
+                if first_undoable is None:
+                    first_undoable = self.history_list.count()
+            else:
+                item.setFlags(
+                    item.flags()
+                    & ~Qt.ItemFlag.ItemIsEnabled
+                    & ~Qt.ItemFlag.ItemIsSelectable
+                )
+            self.history_list.addItem(item)
+        if first_undoable is not None:
+            self.history_list.setCurrentRow(first_undoable)
+        self.undo_button.setEnabled(first_undoable is not None)
+
+    def _request_undo(self) -> None:
+        item = self.history_list.currentItem()
+        batch_id = item.data(Qt.ItemDataRole.UserRole) if item is not None else None
+        if batch_id:
+            self.undoRequested.emit(str(batch_id))
 
     def set_result(self, lines: list[str], *, undo_available: bool) -> None:
         self.results.clear()
