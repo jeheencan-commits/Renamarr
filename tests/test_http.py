@@ -10,9 +10,9 @@ from renamerr.http import (
     AuthError,
     HttpClient,
     NotFound,
+    QuotaExceeded,
     RateLimited,
     RateLimiter,
-    QuotaExceeded,
     cache_key,
 )
 
