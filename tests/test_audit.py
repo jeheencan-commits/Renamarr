@@ -132,6 +132,9 @@ def test_au005_detects_mixed_separators_in_directory_names(tmp_path: Path) -> No
 
     finding = next(item for item in findings if item.code == "AU005")
     assert "mixed separators" in finding.message
+    plan = build_audit_fix_plan(finding, [node(folder, is_dir=True)], {})
+    assert plan.ops[0].dst is not None
+    assert ".-" not in plan.ops[0].dst.name
 
 
 def test_au005_returns_a_manual_conflict_when_sanitizing_would_empty_name(
