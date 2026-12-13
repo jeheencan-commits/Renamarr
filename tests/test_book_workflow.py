@@ -28,3 +28,21 @@ def test_book_workflow_applies_and_undoes_through_shared_journal(tmp_path: Path)
     assert source.read_bytes() == b"ebook"
     assert not renamed.exists()
     assert journal.get_batch(result.batch_id)["state"] == "undone"
+
+
+
+def test_book_workflow_remembers_manual_merge_choice_across_instances(tmp_path):
+    library = tmp_path / "Library"
+    source_dir = library / "Inbox"
+    source_dir.mkdir(parents=True)
+    paths = [source_dir / "Book A.m4b", source_dir / "Book B.m4b"]
+    for path in paths:
+        path.touch()
+    database = Database(tmp_path / "renamerr.sqlite3")
+    first = BookWorkflowService(Executor(Journal(database)))
+    first.save_grouping_correction(library, source_dir, "merge")
+
+    second = BookWorkflowService(Executor(Journal(database)))
+    units = second.group_directory(paths, library_root=library)
+    assert len(units) == 1
+    assert units[0].multi_file
