@@ -12,10 +12,12 @@ class NoCache:
         pass
 
 
-def test_openlibrary_search_maps_work_candidates():
+def test_openlibrary_search_maps_work_candidates(monkeypatch):
+    monkeypatch.setenv("RENAMERR_CONTACT_EMAIL", "renamerr@example.test")
+
     def handler(request):
         assert request.url.path == "/search.json"
-        assert request.headers["User-Agent"].startswith("renamerr/")
+        assert request.headers["User-Agent"].endswith("(renamerr@example.test)")
         return httpx.Response(200, json={"docs": [{
             "key": "/works/OL123W", "title": "Example Book",
             "author_name": ["A. Writer"], "first_publish_year": 2001,
