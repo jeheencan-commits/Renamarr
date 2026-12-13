@@ -117,6 +117,10 @@ MESSAGES = {
     "tree_ambiguous_folder": "More than one existing folder matches this target name.",
     "tree_unknown_extra": "Choose whether to move, leave, or skip this extra file.",
     "tree_invalid_extra_choice": "Choose Move with book, Leave, or Skip for each extra file.",
+    "tree_rmdir_confirmation": (
+        "This plan will remove source folders after moving their files. "
+        "Confirm this before applying."
+    ),
     "tree_extra_skipped": "An extra file was skipped and will remain in its source folder.",
     "sc001_author_folder_audio": "An audio file sits directly inside an author folder.",
     "sc002_multiple_single_file_books": "{count} single-file books share one folder.",
