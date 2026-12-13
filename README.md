@@ -20,7 +20,7 @@ This table is a progress summary, not a replacement for the approved developer h
 | M7 — Library Audit | AU001–AU005, fix previews, completeness report, and shared Undo integration implemented; T1 and T5 waived by the project owner |
 | M8 — Books and audiobooks | Core implementation recorded complete; manual ABS checks T2 and T3 remain pending |
 | M9 — Folder Tree Builder and Structure Check | Core implementation recorded complete; manual ABS check T4 remains pending |
-| M10 — Anime | In progress: Anitopy 2.1.1 is integrated; TMDb Absolute mapping and AniList search adapter are present. Ambiguous groups require a choice, and inferred regular-season fallback mappings now require explicit confirmation. The parser corpus is not the same as the 90% season/episode resolution acceptance gate, which remains open |
+| M10 — Anime | In progress: Anitopy 2.1.1 is integrated; TMDb Absolute mapping and AniList search adapter are present. Ambiguous groups require a choice; provisional regular-season fallback requires explicit confirmation. Incomplete TMDb Absolute groups, malformed episode entries, duplicate group-order values and summary/detail count mismatches now fail closed. The parser corpus is not the same as the 90% season/episode resolution acceptance gate, which remains open |
 | M11 — Packaging and release | Not started |
 | M12 — Tag writing | Optional; outside v1 |
 
