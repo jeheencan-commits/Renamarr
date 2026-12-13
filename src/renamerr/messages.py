@@ -104,13 +104,13 @@ MESSAGES = {
         "Check the TMDb connection and try the audit again."
     ),
     "sc001_author_folder_audio": "An audio file sits directly inside an author folder.",
-    "sc002_multiple_single_file_books": "Several single-file books share one folder.",
+    "sc002_multiple_single_file_books": "{count} single-file books share one folder.",
     "sc003_series_folder_mismatch": (
         "The series folder name does not match the series name on its book folders."
     ),
     "sc004_chapter_track_gap": "This multi-file book has gaps in its track numbers.",
     "sc005_similar_author_folders": (
-        "Two author folders have very similar names; check whether they are duplicates."
+        "Author folders '{first}' and '{second}' have very similar names."
     ),
     "sc006_wrong_book_depth": (
         "This book folder is at the wrong depth; check its author and series folders."
