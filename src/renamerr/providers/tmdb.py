@@ -478,7 +478,9 @@ def _parse_episode(
     number = payload.get("episode_number")
     name = payload.get("name")
     if (
-        season != expected_season
+        isinstance(season, bool)
+        or season != expected_season
+        or isinstance(number, bool)
         or not isinstance(number, int)
         or number <= 0
         or not isinstance(name, str)
@@ -515,4 +517,8 @@ def _image_url(value: object) -> str | None:
 
 
 def _nonnegative_int(value: object) -> int:
-    return value if isinstance(value, int) and value >= 0 else 0
+    return (
+        value
+        if isinstance(value, int) and not isinstance(value, bool) and value >= 0
+        else 0
+    )
