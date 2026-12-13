@@ -1,7 +1,7 @@
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QTimer, Qt
+from PySide6.QtCore import Qt, QTimer
 
 from renamerr.gui.main_window import WorkflowMainWindow
 
@@ -130,3 +130,33 @@ def test_gui_review_apply_and_undo_round_trip(
     assert folder.is_dir()
     assert not renamed_folder.exists()
     assert journal.get_batch(batch_id)["state"] == "undone"
+
+
+def test_500_file_scan_keeps_gui_event_loop_responsive(
+    qtbot, tmp_path: Path, monkeypatch
+) -> None:
+    from renamerr.services.video_workflow import VideoWorkflowService
+
+    folder = tmp_path / "Large Library"
+    folder.mkdir()
+    for index in range(500):
+        (folder / f"Movie {index:03d} (2020).mkv").touch()
+
+    original_scan = VideoWorkflowService.scan
+
+    def slow_scan(service, root):
+        time.sleep(0.2)
+        return original_scan(service, root)
+
+    monkeypatch.setattr(VideoWorkflowService, "scan", slow_scan)
+    window = WorkflowMainWindow()
+    qtbot.addWidget(window)
+    assert window.add_page.add_folder(folder)
+    heartbeat: list[bool] = []
+    QTimer.singleShot(20, lambda: heartbeat.append(True))
+
+    qtbot.mouseClick(window.add_page.scan_button, Qt.MouseButton.LeftButton)
+    qtbot.waitUntil(lambda: bool(heartbeat), timeout=1000)
+    assert not window._scanned
+    qtbot.waitUntil(lambda: window._scanned, timeout=10000)
+    assert len(window._files) == 500
