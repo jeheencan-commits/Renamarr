@@ -1,0 +1,25 @@
+"""Plain-English user-facing messages for the Renamerr application."""
+
+MESSAGES = {
+    "step_add": "1  Add",
+    "step_review": "2  Review",
+    "step_apply": "3  Apply",
+    "add_title": "Add media folders",
+    "drop_hint": "Drop folders here, or choose Add Folder.",
+    "type_label": "Type:",
+    "add_folder": "Add Folder…",
+    "remove_selected": "Remove Selected",
+    "scan_folders": "Scan Folders",
+    "folder_dialog": "Add media folder",
+    "review_select_all": "Select All",
+    "review_select_none": "Select None",
+    "review_only_green": "Only Green",
+    "review_step_by_step": "Step-by-step",
+    "review_search_again": "Search again…",
+    "review_details_hint": "Select an item to see its match and review notes.",
+    "review_no_match": "No confirmed match",
+    "apply_title": "Apply changes",
+    "apply_empty_summary": "No rename plan is ready.",
+    "undo_last_batch": "Undo Last Batch",
+    "apply_changes": "Apply Approved Changes",
+}
