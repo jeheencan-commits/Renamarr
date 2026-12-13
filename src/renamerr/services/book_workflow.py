@@ -4,6 +4,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
+from renamerr.author_registry import AuthorRegistry
 from renamerr.book_corrections import BookGroupingCorrectionStore
 from renamerr.book_grouping import BookUnit, group_book_directory
 from renamerr.exec.executor import ApplyResult, Executor
@@ -32,6 +33,7 @@ class BookWorkflowService:
             self.undo_service = undo_service or UndoService(executor.journal)
         self.journal = self.executor.journal
         self.grouping_corrections = BookGroupingCorrectionStore(self.journal.database)
+        self.author_registry = AuthorRegistry(self.journal.database)
 
     def scan(self, root: Path) -> list[FileNode]:
         """Return a read-only snapshot of a selected book folder."""
