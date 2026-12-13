@@ -103,6 +103,19 @@ MESSAGES = {
     "audit_completeness_suggestion": (
         "Check the TMDb connection and try the audit again."
     ),
+    "hardcover_token_action": "Hardcover API token…",
+    "hardcover_token_title": "Hardcover API token",
+    "hardcover_token_prompt": (
+        "Paste your Hardcover API token. Renamerr stores it only in your "
+        "operating system's credential store when available."
+    ),
+    "hardcover_token_saved_title": "Hardcover token saved",
+    "hardcover_token_saved": "The token was saved in your OS credential store.",
+    "hardcover_token_session_title": "Token for this session",
+    "hardcover_token_session": (
+        "Secure credential storage is unavailable. The token will be kept "
+        "in memory until Renamerr closes; it was not written to a settings file."
+    ),
     "metadata_tab_intro": (
         "Use the Add step to choose folders. Select a video here to check its match; "
         "no files change during review."
