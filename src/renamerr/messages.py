@@ -173,6 +173,10 @@ MESSAGES = {
     "library_organizer_apply": "Apply organization",
     "library_organizer_remove_empty": "Remove empty source folders (requires confirmation)",
     "library_organizer_preview_first": "Build a tree preview before applying.",
+    "library_organizer_unassigned_extra": (
+        "This extra file shares a folder with multiple units and was left in place "
+        "because its destination is ambiguous."
+    ),
     "library_organizer_ready": "{count} library units are ready.",
     "library_organizer_no_units": "No confirmed movie, TV-season, or book units are ready to organize.",
     "library_organizer_conflicts": "Resolve the red conflicts before applying this plan.",
