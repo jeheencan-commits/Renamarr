@@ -83,3 +83,29 @@ def test_book_grouping_uses_only_root_relative_author_series_book_folders(tmp_pa
     assert units[0].files[0].identity.author == "Author Name"
     assert units[0].files[0].identity.series == "Series Name"
     assert units[0].files[0].identity.title == "The Return"
+
+
+def test_multiple_single_file_audiobooks_are_separate_from_mp3_chapters(tmp_path, monkeypatch):
+    import renamerr.book_grouping as grouping
+
+    def fake_tags(path):
+        if path.suffix.casefold() == ".mp3":
+            number = "1" if path.stem.endswith("1") else "2"
+            return {"album": "Chaptered Book", "tracknumber": number}, []
+        return {"title": path.stem, "artist": "A Writer"}, []
+
+    monkeypatch.setattr(grouping, "read_audio_tags", fake_tags)
+    paths = [
+        tmp_path / "Standalone A.m4b",
+        tmp_path / "Standalone B.m4a",
+        tmp_path / "Chapter 1.mp3",
+        tmp_path / "Chapter 2.mp3",
+    ]
+    for path in paths:
+        path.touch()
+    units = group_book_directory(paths)
+    assert len(units) == 3
+    assert sum(not unit.multi_file for unit in units) == 2
+    chapter_group = next(unit for unit in units if unit.multi_file)
+    assert {item.path.suffix for item in chapter_group.files} == {".mp3"}
+    assert chapter_group.confidence == "green"
