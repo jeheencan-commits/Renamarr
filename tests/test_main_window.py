@@ -419,7 +419,7 @@ def test_anime_absolute_mapping_flows_into_episode_verification(
 ) -> None:
     window = MainWindow()
     qtbot.addWidget(window)
-    parsed = parse_filename("[Group] Naruto - 220 (1080p).mkv")
+    parsed = parse_filename("[Group] Naruto - 01 (1080p).mkv")
     candidate = MediaCandidate("TMDb", 42, "tv", "Naruto", 2002)
     episode = EpisodeDetails("TMDb", 42, 5, 1, "The Final Battle", "2006-02-08")
     season = SeasonInfo("TMDb", 42, 5, "Season 5", "2006-02-08", 1, (episode,))
@@ -451,7 +451,7 @@ def test_ambiguous_anime_absolute_groups_require_user_selection(
 ) -> None:
     window = MainWindow()
     qtbot.addWidget(window)
-    parsed = parse_filename("[Group] Naruto - 220 (1080p).mkv")
+    parsed = parse_filename("[Group] Naruto - 01 (1080p).mkv")
     candidate = MediaCandidate("TMDb", 42, "tv", "Naruto", 2002)
     first_episode = EpisodeDetails("TMDb", 42, 1, 1, "Start", "2002-10-03")
     second_episode = EpisodeDetails("TMDb", 42, 2, 1, "Later", "2003-01-08")
