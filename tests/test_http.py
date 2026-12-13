@@ -176,3 +176,27 @@ def test_refresh_bypasses_fresh_cache_and_replaces_it() -> None:
     assert result == {"new": True}
     assert len(cache.writes) == 1
     assert not transport.used_stale_cache
+
+
+
+def test_before_request_hook_runs_only_for_outbound_requests() -> None:
+    calls: list[int] = []
+    cache = MemoryCache(CacheRecord('{"cached":true}', fetched_at=9999999999, ttl=60))
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, json={"fresh": True}))
+    )
+    transport = HttpClient(
+        "Hardcover",
+        client=client,
+        cache=cache,
+        rate_limiter=RateLimiter(0),
+        before_request=lambda: calls.append(1),
+    )
+    assert transport.get_json(
+        "https://example.test/resource", cache_ttl=60
+    ) == {"cached": True}
+    assert calls == []
+    assert transport.get_json(
+        "https://example.test/resource", cache_ttl=60, refresh=True
+    ) == {"fresh": True}
+    assert calls == [1]
