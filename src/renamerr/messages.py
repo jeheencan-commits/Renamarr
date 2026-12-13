@@ -103,6 +103,12 @@ MESSAGES = {
     "audit_completeness_suggestion": (
         "Check the TMDb connection and try the audit again."
     ),
+    "video_tree_tv_identity": (
+        "A TV season needs a confirmed series, first-air year and season number."
+    ),
+    "video_tree_season_year_conflict": (
+        "Episodes in one season have conflicting season-year values."
+    ),
     "tree_root_symlink": "Choose the real library folder, not a symbolic link.",
     "tree_invalid_target_path": "A target folder cannot contain parent-folder references.",
     "tree_different_devices": (
