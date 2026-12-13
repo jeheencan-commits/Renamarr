@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 from renamerr.credentials import get_tmdb_token
 from renamerr.gui.audit_dialog import AuditDialog, AuditWorker
 from renamerr.gui.book_grouping_dialog import BookGroupingDialog
+from renamerr.gui.library_organizer_dialog import LibraryOrganizerDialog
 from renamerr.gui.pages import AddPage, ApplyPage, ReviewPage, StepIndicator
 from renamerr.gui.review_model import ReviewModel, ReviewNode
 from renamerr.gui.settings_dialog import SettingsDialog
@@ -145,6 +146,9 @@ class WorkflowMainWindow(MainWindow):
         grouping_action = QAction(MESSAGES["book_grouping_action"], self)
         grouping_action.triggered.connect(self._open_book_grouping)
         tools_menu.addAction(grouping_action)
+        organizer_action = QAction(MESSAGES["library_organizer_action"], self)
+        organizer_action.triggered.connect(self._open_library_organizer)
+        tools_menu.addAction(organizer_action)
         self._audit_worker = None
         version = self.windowTitle().removeprefix("Renamerr ")
         self.setWindowTitle(f"Renamerr {version}")
@@ -189,6 +193,22 @@ class WorkflowMainWindow(MainWindow):
         self.apply_page.applyRequested.connect(self._apply_approved_plan)
         self.apply_page.undoRequested.connect(self._undo_selected_batch)
         self._navigate(0)
+
+    def _open_library_organizer(self) -> None:
+        if not self._scanned or self.workflow_service is None:
+            QMessageBox.information(
+                self, MESSAGES["library_organizer_title"],
+                MESSAGES["audit_scan_first"],
+            )
+            return
+        dialog = LibraryOrganizerDialog(
+            self._snapshots,
+            self._confirmed_video_identities,
+            self.app_settings,
+            self.workflow_service,
+            self,
+        )
+        dialog.exec()
 
     def _open_book_grouping(self) -> None:
         dialog = BookGroupingDialog(BookWorkflowService(), self)
