@@ -447,6 +447,8 @@ def test_anime_absolute_mapping_flows_into_episode_verification(
     assert selected[0][1] == candidate
     assert selected[0][2].season == 5
     assert selected[0][2].episode == 1
+    assert not selected[0][2].needs_review
+    assert selected[0][2].warnings == ()
     assert selected[0][3] == 5
     assert selected[0][4] == tmp_path / parsed.original
 
