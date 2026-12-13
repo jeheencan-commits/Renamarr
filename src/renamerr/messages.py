@@ -22,4 +22,11 @@ MESSAGES = {
     "apply_empty_summary": "No rename plan is ready.",
     "undo_last_batch": "Undo Last Batch",
     "apply_changes": "Apply Approved Changes",
+    "rename_preview_tab": "Rename preview",
+    "metadata_checks_tab": "Metadata checks",
+    "media_types": ("Auto", "Movies", "TV", "Books", "Audiobooks"),
+    "scan_running": "Scanning folders. No files will be changed.",
+    "scan_failed": "Folder scan failed. No files were changed.",
+    "no_plan_ready": "No rename plan is ready yet. Confirm the matches before applying changes.",
+    "scan_summary": "Scanned {count} supported media files. No files changed.",
 }
