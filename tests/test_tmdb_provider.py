@@ -432,7 +432,7 @@ def test_tmdb_absolute_episode_group_helper_fetches_only_type_two_groups():
 
 def test_tmdb_episode_group_rejects_an_episode_that_would_shift_absolute_order():
     def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.path == "/3/tv/42/episode_group/absolute-1":
+        if request.url.path == "/3/tv/episode_group/absolute-1":
             return httpx.Response(
                 200,
                 json={
@@ -469,7 +469,7 @@ def test_tmdb_episode_group_rejects_an_episode_that_would_shift_absolute_order()
 
 def test_tmdb_episode_group_rejects_duplicate_group_order_values():
     def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.path == "/3/tv/42/episode_group/absolute-1":
+        if request.url.path == "/3/tv/episode_group/absolute-1":
             return httpx.Response(
                 200,
                 json={
