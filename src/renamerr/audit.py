@@ -27,16 +27,16 @@ def _style_problems(name: str) -> tuple[str, ...]:
     stem = Path(name).stem
     problems: list[str] = []
     if "  " in name:
-        problems.append("double spaces")
+        problems.append(MESSAGES["audit_style_double_spaces"])
     if any(char in name for char in _CURLY_QUOTES):
-        problems.append("curly quotes")
+        problems.append(MESSAGES["audit_style_curly_quotes"])
     if name.endswith((".", " ")):
-        problems.append("trailing dot or space")
+        problems.append(MESSAGES["audit_style_trailing_dot"])
     if any(
         left != right and left in "._-" and right in "._-"
         for left, right in zip(stem, stem[1:], strict=False)
     ):
-        problems.append("mixed separators")
+        problems.append(MESSAGES["audit_style_mixed_separators"])
     return tuple(problems)
 
 
