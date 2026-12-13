@@ -16,10 +16,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from renamerr.gui.audit_dialog import AuditDialog, AuditWorker
 from renamerr.gui.pages import AddPage, ApplyPage, ReviewPage, StepIndicator
 from renamerr.gui.review_model import ReviewModel, ReviewNode
 from renamerr.gui.settings_dialog import SettingsDialog
 from renamerr.main import MainWindow
+from renamerr.credentials import get_tmdb_token
 from renamerr.messages import MESSAGES
 from renamerr.naming.dates import display_date
 from renamerr.naming.style import NamingStyle
@@ -134,6 +136,11 @@ class WorkflowMainWindow(MainWindow):
         settings_action = QAction("Application settings…", self)
         settings_action.triggered.connect(self._open_settings)
         self.settings_menu.addAction(settings_action)
+        tools_menu = self.menuBar().addMenu("Tools")
+        audit_action = QAction("Library Audit…", self)
+        audit_action.triggered.connect(self._open_audit)
+        tools_menu.addAction(audit_action)
+        self._audit_worker = None
         version = self.windowTitle().removeprefix("Renamerr ")
         self.setWindowTitle(f"Renamerr {version}")
         self._legacy_central = self.takeCentralWidget()
@@ -177,6 +184,73 @@ class WorkflowMainWindow(MainWindow):
         self.apply_page.applyRequested.connect(self._apply_approved_plan)
         self.apply_page.undoRequested.connect(self._undo_selected_batch)
         self._navigate(0)
+
+    def _open_audit(self) -> None:
+        if not self._scanned or self.workflow_service is None:
+            QMessageBox.information(
+                self, "Library Audit", "Scan a library folder before running the audit."
+            )
+            return
+        if self._audit_worker is not None:
+            return
+        worker = AuditWorker(
+            self._snapshots,
+            self._confirmed_video_identities,
+            season_year_enabled=self.app_settings["season_year_enabled"],
+            templates=self.app_settings["templates"],
+            style=NamingStyle(self.app_settings["replacements"]),
+            token=self._tmdb_token or get_tmdb_token(),
+        )
+        self._audit_worker = worker
+        worker.signals.completed.connect(self._audit_completed)
+        worker.signals.failed.connect(self._audit_failed)
+        worker.signals.finished.connect(self._audit_finished)
+        self.statusBar().showMessage("Auditing the selected library…")
+        QThreadPool.globalInstance().start(worker)
+
+    def _audit_completed(self, result: object) -> None:
+        findings, reports = result
+        dialog = AuditDialog(
+            findings,
+            self._snapshots,
+            self._confirmed_video_identities,
+            season_year_enabled=self.app_settings["season_year_enabled"],
+            templates=self.app_settings["templates"],
+            style=NamingStyle(self.app_settings["replacements"]),
+            reports=reports,
+            parent=self,
+        )
+        dialog.fixRequested.connect(self._apply_audit_fix)
+        dialog.exec()
+        self.statusBar().showMessage(
+            f"Library audit complete: {len(findings)} findings."
+        )
+
+    def _audit_failed(self, message: str) -> None:
+        QMessageBox.warning(self, "Library Audit", message)
+
+    def _audit_finished(self) -> None:
+        self._audit_worker = None
+
+    def _apply_audit_fix(self, plan) -> None:
+        if self.workflow_service is None or self._apply_worker is not None:
+            return
+        worker = ApplyWorker(self.workflow_service, plan, self._snapshots)
+        self._apply_worker = worker
+        worker.signals.progress.connect(self._apply_progress)
+        worker.signals.completed.connect(self._apply_completed)
+        worker.signals.failed.connect(self._apply_failed)
+        worker.signals.finished.connect(self._apply_finished)
+        self.apply_page.progress.setRange(0, len(plan.ops))
+        self.apply_page.progress.setValue(0)
+        self.apply_page.set_summary(
+            f"Applying {len(plan.ops)} audit fixes.", len(plan.ops)
+        )
+        self.apply_page.apply_button.setEnabled(False)
+        self.pages.setCurrentIndex(2)
+        self.step_indicator.set_current(2)
+        self.statusBar().showMessage("Applying approved audit fixes…")
+        QThreadPool.globalInstance().start(worker)
 
     def _open_settings(self) -> None:
         dialog = SettingsDialog(self.app_settings, self)
