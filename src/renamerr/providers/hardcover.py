@@ -1,6 +1,8 @@
 """Hardcover GraphQL book metadata adapter."""
 from __future__ import annotations
 
+import os
+
 import json
 from typing import Any
 
@@ -51,8 +53,10 @@ class HardcoverProvider:
             raise ValueError("A Hardcover API token is required.")
         if cache is None and client is None:
             cache = SQLiteCache()
+        contact_email = os.environ.get("RENAMERR_CONTACT_EMAIL")
         self._http = HttpClient(
             "Hardcover", client=client, cache=cache,
+            contact_email=contact_email,
             rate_limiter=rate_limiter or RateLimiter(1.0),
         )
         self._headers = {"Authorization": f"Bearer {token.strip()}"}
