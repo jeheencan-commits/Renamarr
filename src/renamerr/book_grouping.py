@@ -130,7 +130,10 @@ def group_book_directory(
         return units
 
     if len(albums) <= 1:
-        confidence = "green" if all(value is not None for value in tracks) else "yellow"
+        confidence = (
+            "green" if len(audio) == 1 or all(value is not None for value in tracks)
+            else "yellow"
+        )
         reasons = () if confidence == "green" else (
             "Some chapter track numbers are missing; review the natural filename fallback.",
         )
