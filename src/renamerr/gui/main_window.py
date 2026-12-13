@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QStackedWidget,
     QTabWidget,
+    QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -65,14 +66,15 @@ class WorkflowMainWindow(MainWindow):
         self._files: list[MediaFile] = []
         self._media_roots: list[Path] = []
         self._plan = None
+        self._scanned = False
 
         self.step_indicator = StepIndicator()
         self.add_page = AddPage()
         self.review_page = ReviewPage()
         self.apply_page = ApplyPage()
         self.review_tabs = QTabWidget()
-        self.review_tabs.addTab(self.review_page, "Rename preview")
-        self.review_tabs.addTab(self._legacy_central, "Metadata checks")
+        self.review_tabs.addTab(self.review_page, MESSAGES["rename_preview_tab"])
+        self.review_tabs.addTab(self._legacy_central, MESSAGES["metadata_checks_tab"])
 
         self.pages = QStackedWidget()
         self.pages.addWidget(self.add_page)
@@ -85,6 +87,9 @@ class WorkflowMainWindow(MainWindow):
         layout.addWidget(self.pages, 1)
         self.setCentralWidget(central)
 
+        self.intro_label.setText(MESSAGES["metadata_tab_intro"])
+        self.choose_button.setEnabled(False)
+        self.scan_button.setEnabled(False)
         self.step_indicator.stepSelected.connect(self._navigate)
         self.add_page.scanRequested.connect(self._start_scan)
         self.review_page.searchAgainRequested.connect(self._open_metadata_checks)
@@ -97,7 +102,7 @@ class WorkflowMainWindow(MainWindow):
         if step == 0:
             self.pages.setCurrentIndex(0)
             self.step_indicator.set_current(0)
-        elif step == 1 and self._snapshots:
+        elif step == 1 and self._scanned:
             self.pages.setCurrentIndex(1)
             self.step_indicator.set_current(1)
             self.step_indicator.buttons[2].setEnabled(self._plan is not None)
@@ -114,12 +119,13 @@ class WorkflowMainWindow(MainWindow):
         worker.signals.failed.connect(self._scan_failed)
         worker.signals.finished.connect(self._scan_finished)
         self.add_page.scan_button.setEnabled(False)
-        self.status_label.setText("Scanning folders. No files will be changed.")
+        self.status_label.setText(MESSAGES["scan_running"])
         QThreadPool.globalInstance().start(worker)
 
     def _scan_completed(self, result: object) -> None:
         service, results = result
         self.workflow_service = service
+        self._scanned = True
         self._snapshots = []
         self._files = []
         self._media_roots = []
@@ -167,7 +173,7 @@ class WorkflowMainWindow(MainWindow):
         self._populate_metadata_table()
         self.folder_label.setText("; ".join(str(folder) for folder, _, _ in results))
         self.status_label.setText(
-            f"Scanned {len(self._files)} supported media files. No files changed."
+            MESSAGES["scan_summary"].format(count=len(self._files))
         )
         self.apply_page.set_summary(
             MESSAGES["apply_empty_summary"], 0
@@ -186,8 +192,6 @@ class WorkflowMainWindow(MainWindow):
             if parsed is not None:
                 self._parsed_by_row[row] = parsed
             for column, value in enumerate(self._row_values(media, parsed, root)):
-                from PySide6.QtWidgets import QTableWidgetItem
-
                 item = QTableWidgetItem(value)
                 if column == 7 and parsed is not None:
                     item.setToolTip(
@@ -200,7 +204,7 @@ class WorkflowMainWindow(MainWindow):
         self._update_search_button()
 
     def _scan_failed(self, message: str) -> None:
-        self.status_label.setText("Folder scan failed. No files were changed.")
+        self.status_label.setText(MESSAGES["scan_failed"])
         QMessageBox.warning(self, "Unable to scan folders", message)
 
     def _scan_finished(self) -> None:
