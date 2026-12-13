@@ -67,6 +67,19 @@ def _candidate_key(candidate: EpisodeResolutionCandidate) -> tuple[int, tuple[in
     )
 
 
+def _episode_season_year(
+    episode: EpisodeDetails, seasons: list[SeasonInfo]
+) -> int | None:
+    season = next(
+        (item for item in seasons if item.season_number == episode.season_number),
+        None,
+    )
+    if season is not None and season.season_year is not None:
+        return season.season_year
+    air_date = _parse_air_date(episode.air_date)
+    return air_date.year if air_date is not None else None
+
+
 def _absolute_resolution(
     parsed: ParsedName,
     seasons: list[SeasonInfo],
@@ -98,7 +111,6 @@ def _absolute_resolution(
                 ("The selected TMDb Absolute episode group is unavailable.",),
             )
 
-    season_years = {season.season_number: season.season_year for season in seasons}
     mapped: dict[
         tuple[int, int, int], tuple[str, EpisodeResolutionCandidate]
     ] = {}
@@ -115,10 +127,7 @@ def _absolute_resolution(
         candidate = EpisodeResolutionCandidate(
             season_number=episode.season_number,
             episodes=(episode,),
-            season_year=season_years.get(episode.season_number)
-            or _parse_air_date(episode.air_date).year
-            if _parse_air_date(episode.air_date) is not None
-            else None,
+            season_year=_episode_season_year(episode, seasons),
         )
         key = (
             episode.series_id,
@@ -181,9 +190,7 @@ def _absolute_resolution(
     candidate = EpisodeResolutionCandidate(
         season_number=episode.season_number,
         episodes=(episode,),
-        season_year=season_years.get(episode.season_number)
-        or (_parse_air_date(episode.air_date).year
-            if _parse_air_date(episode.air_date) is not None else None),
+        season_year=_episode_season_year(episode, seasons),
     )
     return EpisodeResolution(
         source_path,
