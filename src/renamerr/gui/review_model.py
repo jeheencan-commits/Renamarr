@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Iterator
 
 from PySide6.QtCore import QAbstractItemModel, QModelIndex, Qt
+
+_INVALID_INDEX = QModelIndex()
 
 
 @dataclass(slots=True)
@@ -47,7 +49,7 @@ class ReviewModel(QAbstractItemModel):
             child.parent_node = node
             self._set_parent_links(child)
 
-    def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
+    def columnCount(self, parent: QModelIndex = _INVALID_INDEX) -> int:
         del parent
         return len(self.HEADERS)
 
