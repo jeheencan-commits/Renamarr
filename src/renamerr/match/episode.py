@@ -194,12 +194,13 @@ def _absolute_resolution(
     )
     return EpisodeResolution(
         source_path,
-        Confidence.GREEN,
+        Confidence.YELLOW,
         (candidate,),
         candidate,
         (
-            "No TMDb Absolute episode group was available; mapped by regular-season "
-            "episode order, excluding Specials.",
+            "No TMDb Absolute episode group was available; a provisional mapping "
+            "was inferred from regular-season episode order, excluding Specials. "
+            "Explicit user confirmation is required.",
         ),
     )
 
