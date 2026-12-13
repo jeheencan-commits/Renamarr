@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from PySide6.QtCore import Qt
+
 from renamerr.gui.main_window import WorkflowMainWindow
 
 
@@ -23,9 +25,7 @@ def test_workflow_window_scans_off_ui_thread_and_opens_review(
     qtbot.addWidget(window)
     assert window.add_page.add_folder(folder)
 
-    qtbot.mouseClick(window.add_page.scan_button, __import__(
-        "PySide6.QtCore", fromlist=["Qt"]
-    ).Qt.MouseButton.LeftButton)
+    qtbot.mouseClick(window.add_page.scan_button, Qt.MouseButton.LeftButton)
     qtbot.waitUntil(lambda: window._scanned, timeout=5000)
 
     assert window.pages.currentIndex() == 1
