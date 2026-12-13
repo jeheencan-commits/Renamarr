@@ -167,7 +167,7 @@ class CompletenessDialog(QDialog):
         self.setWindowTitle("Episode Completeness")
         self.resize(760, 420)
         layout = QVBoxLayout(self)
-        self.table = QTableWidget(0, 6)
+        self.table = QTableWidget(0, 5)
         self.table.setHorizontalHeaderLabels(
             ["Show", "Season", "Aired", "Found", "Missing"]
         )
