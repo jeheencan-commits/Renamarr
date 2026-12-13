@@ -73,3 +73,29 @@ def test_apply_page_emits_apply_and_undo_requests(qtbot) -> None:
         qtbot.mouseClick(page.undo_button, Qt.MouseButton.LeftButton)
     assert page.results.count() == 1
     assert page.summary.text() == "Three operations are ready."
+
+
+def test_settings_dialog_saves_templates_style_and_season_year(qtbot) -> None:
+    from PySide6.QtWidgets import QDialog
+
+    from renamerr.gui.settings_dialog import SettingsDialog
+    from renamerr.settings import default_settings
+
+    dialog = SettingsDialog(default_settings())
+    qtbot.addWidget(dialog)
+
+    movie_file_index = dialog.template_selector.findData("movie_file")
+    dialog.template_selector.setCurrentIndex(movie_file_index)
+    dialog.preview.template_edit.setText("{Title} [{Year}]")
+    dialog.season_year_checkbox.setChecked(False)
+    dialog.add_replacement_button.click()
+    row = dialog.replacement_table.rowCount() - 1
+    dialog.replacement_table.item(row, 0).setText("~")
+    dialog.replacement_table.item(row, 1).setText("_")
+
+    dialog._save()
+
+    assert dialog.result() == QDialog.DialogCode.Accepted
+    assert dialog.settings["templates"]["movie_file"] == "{Title} [{Year}]"
+    assert dialog.settings["season_year_enabled"] is False
+    assert dialog.settings["replacements"]["~"] == "_"
