@@ -65,7 +65,7 @@ class TreeApplyWorker(QRunnable):
                 self.result,
                 self.snapshots,
                 confirm_remove_empty=True,
-                label="Renamerr library organization",
+                label=MESSAGES["library_organizer_batch_label"],
                 progress=lambda current, total, _operation: self.signals.progress.emit(
                     current, total
                 ),
@@ -124,7 +124,12 @@ class LibraryOrganizerDialog(QDialog):
 
         self.plan_tree = QTreeWidget()
         self.plan_tree.setColumnCount(4)
-        self.plan_tree.setHeaderLabels(["Operation", "Source", "Destination", "Details"])
+        self.plan_tree.setHeaderLabels([
+            MESSAGES["library_organizer_column_operation"],
+            MESSAGES["library_organizer_column_source"],
+            MESSAGES["library_organizer_column_destination"],
+            MESSAGES["library_organizer_column_details"],
+        ])
         self.plan_tree.setAlternatingRowColors(True)
         layout.addWidget(self.plan_tree, 1)
 
@@ -152,6 +157,14 @@ class LibraryOrganizerDialog(QDialog):
         self.browse_button.clicked.connect(self._browse_library_root)
         self.preview_button.clicked.connect(self._build_preview)
         self.apply_button.clicked.connect(self._apply)
+        self.library_root.textChanged.connect(self._invalidate_preview)
+        self.remove_empty.toggled.connect(self._invalidate_preview)
+
+    def _invalidate_preview(self, *_: object) -> None:
+        self._tree_result = None
+        self.apply_button.setEnabled(False)
+        if self.status.text():
+            self.status.clear()
 
     def _browse_library_root(self) -> None:
         selected = QFileDialog.getExistingDirectory(
@@ -179,7 +192,7 @@ class LibraryOrganizerDialog(QDialog):
             for index, book_unit in enumerate(book_units):
                 sidecars: list[Path] = []
                 sidecar_extensions = {
-                    ".jpg", ".jpeg", ".png", ".webp", ".cue", ".opf",
+                    ".jpg", ".jpeg", ".png", ".webp", ".cue", ".opf", ".json",
                 }
                 candidates = [
                     node.path for node in self.snapshots
@@ -245,7 +258,10 @@ class LibraryOrganizerDialog(QDialog):
     def _build_preview(self) -> None:
         root = Path(self.library_root.text().strip()).expanduser()
         if not root.is_dir():
-            QMessageBox.warning(self, self.windowTitle(), MESSAGES["library_organizer_preview_first"])
+            self._invalidate_preview()
+            QMessageBox.warning(
+                self, self.windowTitle(), MESSAGES["library_organizer_choose_root"]
+            )
             return
         previous_choices = self._collect_extra_choices()
         self._builder_conflicts = []
@@ -277,6 +293,7 @@ class LibraryOrganizerDialog(QDialog):
                 combo.addItem(MESSAGES["library_organizer_move_extra"], "move")
                 combo.addItem(MESSAGES["library_organizer_leave_extra"], "leave")
                 combo.addItem(MESSAGES["library_organizer_skip_extra"], "skip")
+                combo.currentIndexChanged.connect(self._invalidate_preview)
                 previous_choice = previous_choices.get(path)
                 if previous_choice:
                     index = combo.findData(previous_choice)
@@ -318,7 +335,9 @@ class LibraryOrganizerDialog(QDialog):
         for unit in self._units:
             parent = QTreeWidgetItem([
                 unit.kind, unit.unit_id, str(unit.target_folder),
-                f"{len(unit.source_files)} media files",
+                MESSAGES["library_organizer_media_count"].format(
+                    count=len(unit.source_files)
+                ),
             ])
             self.plan_tree.addTopLevelItem(parent)
             parents[unit.unit_id] = parent
