@@ -182,10 +182,14 @@ MESSAGES = {
         "because its destination is ambiguous."
     ),
     "library_organizer_ready": "{count} library units are ready.",
-    "library_organizer_no_units": "No confirmed movie, TV-season, or book units are ready to organize.",
+    "library_organizer_no_units": (
+        "No confirmed movie, TV-season, or book units are ready to organize."
+    ),
     "library_organizer_conflicts": "Resolve the red conflicts before applying this plan.",
     "library_organizer_unknown": "Choose Move with book, Leave, or Skip for each extra file.",
-    "library_organizer_applied": "Library organization completed. The batch is available in Undo history.",
+    "library_organizer_applied": (
+        "Library organization completed. The batch is available in Undo history."
+    ),
     "library_organizer_failed": "Library organization could not be completed.",
     "library_organizer_running": "Applying the library organization plan…",
     "library_organizer_action": "Library Organizer…",
