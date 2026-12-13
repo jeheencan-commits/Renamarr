@@ -95,3 +95,82 @@ def test_unconfirmed_or_incomplete_metadata_never_gets_a_plan(tmp_path: Path) ->
     )
     assert not plan.ops
     assert plan.conflicts[0].code == "E_METADATA"
+
+
+def test_series_and_season_folders_follow_existing_tree_layout(tmp_path: Path) -> None:
+    show = tmp_path / "Old Show"
+    season = show / "Season 01"
+    season.mkdir(parents=True)
+    episode = season / "Old.Show.S01E01.mkv"
+    episode.write_bytes(b"episode")
+    nodes = [node(show, True), node(season, True), node(episode)]
+    identity = VideoIdentity(
+        "tv", "Show", series="Show", first_air_year=2020,
+        season=1, episode=1, episode_title="Pilot", season_year=2020,
+    )
+
+    plan = build_video_rename_plan(nodes, {episode: identity})
+    destinations = {op.src: op.dst for op in plan.ops}
+
+    assert destinations[episode] == season / "Show - S01E01 - Pilot.mkv"
+    assert destinations[season] == show / "Season 01 (2020)"
+    assert destinations[show] == tmp_path / "Show (2020)"
+
+
+def test_daily_episode_template_uses_iso_air_date(tmp_path: Path) -> None:
+    episode = tmp_path / "Daily.Show.S01E01.mkv"
+    episode.write_bytes(b"episode")
+    plan = build_video_rename_plan(
+        [node(episode)],
+        {
+            episode: VideoIdentity(
+                "tv", "Daily Show", series="Daily Show", season=1, episode=1,
+                episode_title="Morning", air_date="2026-04-05",
+            )
+        },
+        templates={
+            "episode_file": (
+                "{Series} - {AirDate} - S{SS:02}E{EE:02} - {EpisodeTitle}"
+            )
+        },
+    )
+
+    assert plan.ops[0].dst == tmp_path / (
+        "Daily Show - 2026-04-05 - S01E01 - Morning.mkv"
+    )
+
+
+def test_unknown_season_year_is_a_warning_not_an_invented_year(tmp_path: Path) -> None:
+    season = tmp_path / "Season 01"
+    season.mkdir()
+    episode = season / "Show.S01E01.mkv"
+    episode.write_bytes(b"episode")
+    identity = VideoIdentity(
+        "tv", "Show", series="Show", season=1, episode=1,
+        episode_title="Pilot", season_year=None,
+    )
+
+    plan = build_video_rename_plan(
+        [node(season, True), node(episode)], {episode: identity}
+    )
+
+    assert any(item.code == "W_SEASON_YEAR" for item in plan.warnings)
+    assert any(op.dst == tmp_path / "Season 01" for op in plan.ops) is False
+
+
+def test_sidecar_prefix_collision_does_not_match_unrelated_video(tmp_path: Path) -> None:
+    short = tmp_path / "Film.mkv"
+    long = tmp_path / "Film.DirectorsCut.mkv"
+    subtitle = tmp_path / "Film.DirectorsCut.en.srt"
+    for path in (short, long, subtitle):
+        path.write_bytes(b"sample")
+    plan = build_video_rename_plan(
+        [node(short), node(long), node(subtitle)],
+        {
+            short: VideoIdentity("movie", "Short Film", year=2020),
+            long: VideoIdentity("movie", "Director's Cut", year=2020),
+        },
+    )
+
+    destinations = {op.src: op.dst for op in plan.ops}
+    assert destinations[subtitle] == tmp_path / "Director's Cut (2020).en.srt"
