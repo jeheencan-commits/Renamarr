@@ -248,6 +248,7 @@ class LibraryOrganizerDialog(QDialog):
         if not root.is_dir():
             QMessageBox.warning(self, self.windowTitle(), MESSAGES["library_organizer_preview_first"])
             return
+        previous_choices = self._collect_extra_choices()
         self._builder_conflicts = []
         self._builder_warnings = []
         units: list[TreeUnit] = []
@@ -277,6 +278,11 @@ class LibraryOrganizerDialog(QDialog):
                 combo.addItem(MESSAGES["library_organizer_move_extra"], "move")
                 combo.addItem(MESSAGES["library_organizer_leave_extra"], "leave")
                 combo.addItem(MESSAGES["library_organizer_skip_extra"], "skip")
+                previous_choice = previous_choices.get(path)
+                if previous_choice:
+                    index = combo.findData(previous_choice)
+                    if index >= 0:
+                        combo.setCurrentIndex(index)
                 self.extras.setCellWidget(row, 2, combo)
 
         self._tree_result = self.tree_service.plan(
@@ -301,26 +307,31 @@ class LibraryOrganizerDialog(QDialog):
         elif unresolved:
             self.status.setText(MESSAGES["library_organizer_unknown"])
         else:
-            self.status.setText(f"{len(self._units)} units ready for preview.")
+            self.status.setText(
+                MESSAGES["library_organizer_ready"].format(count=len(self._units))
+            )
 
     def _render_plan(self) -> None:
         self.plan_tree.clear()
         if self._tree_result is None:
             return
+        units_by_id = {unit.unit_id: unit for unit in self._units}
+        parents: dict[str, QTreeWidgetItem] = {}
         for unit in self._units:
             parent = QTreeWidgetItem([
                 unit.kind, unit.unit_id, str(unit.target_folder),
                 f"{len(unit.source_files)} media files",
             ])
             self.plan_tree.addTopLevelItem(parent)
-            for source in (*unit.source_files, *unit.sidecars):
-                target_name = unit.target_names.get(source, source.name)
-                destination = (
-                    Path(self.library_root.text().strip()).expanduser()
-                    / unit.target_folder / target_name
-                )
-                child = QTreeWidgetItem(["Move", str(source), str(destination), ""])
-                parent.addChild(child)
+            parents[unit.unit_id] = parent
+        for operation in self._tree_result.plan.ops:
+            if operation.op != "move" or operation.group_id not in parents:
+                continue
+            child = QTreeWidgetItem([
+                "Move", str(operation.src or ""), str(operation.dst or ""), ""
+            ])
+            parents[operation.group_id].addChild(child)
+        for parent in parents.values():
             parent.setExpanded(True)
         for operation in self._tree_result.plan.ops:
             if operation.op == "mkdir":
