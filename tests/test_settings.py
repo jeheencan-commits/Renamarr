@@ -1,6 +1,5 @@
 """Tests for validated and private user settings storage."""
 
-import json
 import os
 from pathlib import Path
 
