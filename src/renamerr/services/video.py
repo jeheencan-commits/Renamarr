@@ -292,7 +292,10 @@ def build_video_rename_plan(
             entries = _all_direct_videos_are(
                 directory, video_files_by_parent, identities, proposed, "tv"
             )
-            if not entries or _is_season_folder(directory) or not _same_show(entries):
+            if (
+                not entries or _is_season_folder(directory)
+                or not _same_show(entries) or entries[0].first_air_year is None
+            ):
                 continue
             proposed[directory] = _render(
                 "series_folder", "series",
@@ -307,7 +310,7 @@ def build_video_rename_plan(
         if not child_seasons:
             continue
         all_entries = [entry for entries in child_seasons for entry in entries]
-        if not _same_show(all_entries):
+        if not _same_show(all_entries) or all_entries[0].first_air_year is None:
             continue
         proposed[directory] = _render(
             "series_folder", "series",
