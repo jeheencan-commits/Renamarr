@@ -76,7 +76,11 @@ class AuditWorker(QRunnable):
             reports: list[tuple[str, tuple[SeasonCompleteness, ...]]] = []
             shows: dict[tuple[str, int], str] = {}
             for identity in self.identities.values():
-                if identity.media_type != "tv" or not identity.series:
+                if (
+                    identity.media_type != "tv"
+                    or not identity.series
+                    or (identity.provider and identity.provider.casefold() != "tmdb")
+                ):
                     continue
                 if identity.provider_id is None:
                     continue
@@ -113,6 +117,10 @@ class AuditWorker(QRunnable):
                                 if (
                                     identity.media_type != "tv"
                                     or not identity.series
+                                    or (
+                                        identity.provider
+                                        and identity.provider.casefold() != "tmdb"
+                                    )
                                     or identity.series.casefold() != series_key
                                     or identity.provider_id is None
                                     or str(identity.provider_id) != str(series_id)
