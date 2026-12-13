@@ -97,7 +97,7 @@ PARSERS: dict[
     "guessit 4.5.5": _guessit,
     "anitopy 2.1.1": _anitopy,
     "aniparse 2.0.0": _aniparse,
-    "current Renamerr parser (baseline)": _renamerr,
+    "Renamerr (selected Anitopy adapter)": _renamerr,
 }
 
 
