@@ -115,11 +115,16 @@ MESSAGES = {
         "These folders are on different drives. Move them onto the same drive first."
     ),
     "tree_target_outside_root": "A target folder must be inside the selected library root.",
-    "tree_missing_source": "A source file is no longer in the scanned folder. Rescan before planning.",
+    "tree_missing_source": (
+        "A source file is no longer in the scanned folder. Rescan before planning."
+    ),
     "tree_duplicate_source": "A file was assigned to more than one library unit.",
     "tree_invalid_target_name": "A target filename cannot contain folder separators.",
     "tree_target_collision": "A file with this name already exists in the target folder.",
-    "tree_case_only_folder": "Reusing existing folder '{existing}' instead of '{requested}' because names differ only by case.",
+    "tree_case_only_folder": (
+        "Reusing existing folder '{existing}' instead of '{requested}' "
+        "because names differ only by case."
+    ),
     "tree_ambiguous_folder": "More than one existing folder matches this target name.",
     "tree_unknown_extra": "Choose whether to move, leave, or skip this extra file.",
     "tree_invalid_extra_choice": "Choose Move with book, Leave, or Skip for each extra file.",
