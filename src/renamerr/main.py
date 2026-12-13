@@ -963,7 +963,12 @@ class MainWindow(QMainWindow):
     ) -> None:
         """Remove a parser warning only after metadata has resolved it."""
         for row, media in enumerate(self._files):
-            if media.path == media_path if media_path is not None else media.path.name == parsed.original:
+            matches = (
+                media.path == media_path
+                if media_path is not None
+                else media.path.name == parsed.original
+            )
+            if matches:
                 current = self._parsed_by_row.get(row, parsed)
                 updated = replace(
                     current,
