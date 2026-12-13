@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from renamerr.anime_parser import parse_anime_filename
 from renamerr.models import Kind, ParsedName
 from renamerr.tokens import (
     BRACKET_PREFIX_RE,
@@ -113,20 +114,33 @@ def _parse_anime_absolute(
         group = None
         rest = stem
         pattern = ANIME_DASH_ABSOLUTE_RE
+
     release_start = find_release_start(rest)
     identity = rest[:release_start] if release_start is not None else rest
     match = pattern.match(identity.strip(" ._-"))
     if match is None:
         return None
-    series = normalise_title(match.group("series"))
-    absolute = int(match.group("absolute"))
-    episode_title = normalise_title(match.group("title") or "")
+
+    raw_absolute = int(match.group("absolute"))
+    # A four-digit year after a dash is not an anime episode number.
+    if 1900 <= raw_absolute <= 2099:
+        return None
+
+    anime = parse_anime_filename(original)
+    if anime is None or anime.absolute_episode != raw_absolute:
+        return None
+
+    series = normalise_title(anime.series)
+    episode_title = normalise_title(anime.episode_title or "")
+    if not series:
+        return None
+
     parsed = ParsedName(
         kind=Kind.SIDECAR if is_sidecar else Kind.EPISODE,
         title=series,
         series=series,
         episodes=[],
-        absolute=absolute,
+        absolute=anime.absolute_episode,
         tags=tags + ([f"group:{group}"] if group else []),
         flags={"anime_candidate"},
         episode_title=episode_title or None,
