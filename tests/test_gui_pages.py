@@ -86,7 +86,7 @@ def test_settings_dialog_saves_templates_style_and_season_year(qtbot) -> None:
 
     movie_file_index = dialog.template_selector.findData("movie_file")
     dialog.template_selector.setCurrentIndex(movie_file_index)
-    dialog.preview.template_edit.setText("{Title} [{Year}]")
+    dialog.preview.template_edit.setText("{Title} - {Year}")
     dialog.season_year_checkbox.setChecked(False)
     dialog.add_replacement_button.click()
     row = dialog.replacement_table.rowCount() - 1
@@ -96,6 +96,6 @@ def test_settings_dialog_saves_templates_style_and_season_year(qtbot) -> None:
     dialog._save()
 
     assert dialog.result() == QDialog.DialogCode.Accepted
-    assert dialog.settings["templates"]["movie_file"] == "{Title} [{Year}]"
+    assert dialog.settings["templates"]["movie_file"] == "{Title} - {Year}"
     assert dialog.settings["season_year_enabled"] is False
     assert dialog.settings["replacements"]["~"] == "_"
