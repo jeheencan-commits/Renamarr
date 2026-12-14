@@ -5,7 +5,7 @@ import pytest
 
 from renamerr.cache import SQLiteCache
 from renamerr.database import Database
-from renamerr.http import QuotaExceeded
+from renamerr.transport import QuotaExceeded
 from renamerr.providers.hardcover import HardcoverProvider
 from renamerr.providers.usage import DailyUsageCounter
 
