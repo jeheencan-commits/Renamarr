@@ -4,8 +4,8 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 
 from renamerr.database import Database
-from renamerr.transport import QuotaExceeded
 from renamerr.messages import MESSAGES
+from renamerr.transport import QuotaExceeded
 
 
 class DailyUsageCounter:
