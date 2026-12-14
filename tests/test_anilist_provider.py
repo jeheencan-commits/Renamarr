@@ -1,8 +1,8 @@
 import httpx
 import pytest
 
-from renamerr.transport import ProviderError
 from renamerr.providers.anilist import AniListProvider
+from renamerr.transport import ProviderError
 
 
 class NoCache:
