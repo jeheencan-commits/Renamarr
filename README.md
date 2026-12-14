@@ -21,7 +21,7 @@ This table is a progress summary, not a replacement for the approved developer h
 | M8 — Books and audiobooks | Core implementation and automated book/audiobook tests complete; live ABS checks T2/T3 waived as untestable without an accessible ABS instance. Formats are documented as unverified against a live server. |
 | M9 — Folder Tree Builder and Structure Check | Core implementation and automated tree/Undo tests complete. Project owner manually verified that the planned folder-tree layout works with Audiobookshelf; this is owner-verified layout compatibility, not a live server/API test. |
 | M10 — Anime | In progress: Anitopy 2.1.1 is integrated; TMDb Absolute mapping and AniList search adapter are present. Provider and resolver fail closed on malformed entries, incomplete or non-contiguous group order, empty groups, duplicate episode coordinates, mixed series IDs, and summary/detail count mismatches. Ambiguous series and episode mappings may be resolved through explicit user selection/confirmation. The former 90% automatic season/episode resolution gate is removed; automation remains the default for clear matches, while manual input is exception-based for ambiguity or provisional mappings. Anime must not delay the core movie/TV workflow. |
-| M11 — Packaging and release | In progress: Linux desktop launcher metadata and the owner-supplied PNG icon are in the repository. A native Ubuntu 24.04/Nuitka AppImage build workflow has been added; its first CI result and clean Linux Mint install/launch acceptance are still pending. Release automation remains outstanding. |
+| M11 — Packaging and release | In progress: Linux desktop launcher metadata and the owner-supplied PNG icon are in the repository. A Nuitka AppImage workflow now builds on an Ubuntu 22.04 baseline, passes its CI startup smoke test, and publishes a temporary Actions artifact. Clean Linux Mint install/launch acceptance and tagged GitHub release automation remain outstanding. |
 | M12 — Tag writing | Optional; outside v1 |
 
 The anime workflow must preserve independent review warnings. Resolving an absolute episode number does not make an item fully verified when, for example, the filename contains no episode title. The user may identify the correct series using provider artwork, title and description, then explicitly select a valid Absolute episode group or confirm a clearly labelled provisional regular-season fallback. Unresolved identity or mapping ambiguity must remain visible and must not be silently approved as a green rename plan.
@@ -38,6 +38,24 @@ The 20 movie and 26 TV filenames supplied by the project owner are a fixed regre
 The approved, self-contained **Renamerr Final Developer Handover Plan** is authoritative for product requirements, safety invariants, approved decisions, milestone order, and Definitions of Done. This README is only a repository overview and progress summary. If this README or an implementation choice conflicts with an explicit handover-plan requirement, the handover plan takes precedence. Record genuine ambiguities for the project owner rather than silently inventing behavior.
 
 GitHub `main` is the record of implemented code. Milestone completion must be supported by the relevant tests and acceptance checks; a commit alone does not establish that a milestone is complete.
+
+## Linux AppImage testing (pre-release)
+
+The Linux CI workflow builds a self-contained x86_64 AppImage on an Ubuntu 22.04 baseline to improve compatibility with Linux Mint installations based on Ubuntu 22.04 and newer. CI verifies that the image can be extracted, contains its launcher, desktop entry and icon, and keeps the Qt application alive during a short offscreen startup smoke test.
+
+This is a packaging smoke test, not a substitute for launching the application on a real Linux Mint desktop. The AppImage is not yet a public release.
+
+To obtain the current test build:
+
+1. Open the repository's [Actions page](https://github.com/jeheencan-commits/Renamerr/actions).
+2. Open the latest successful **Linux AppImage** run on `main`.
+3. Under **Artifacts**, download `Renamerr-Linux-x86_64-AppImage` and extract the downloaded ZIP.
+4. In the file manager, open the extracted `Renamerr-x86_64.AppImage` file's Properties and enable **Allow executing file as a program** (wording varies by desktop).
+5. Double-click the AppImage to launch Renamerr.
+
+If the desktop reports that FUSE is unavailable, the system needs its distribution-provided AppImage/FUSE 2 compatibility package before the image can launch. Do not use `--appimage-extract-and-run` as the normal launch method; the intended user workflow is to run the AppImage directly.
+
+The first owner acceptance pass must confirm that the window opens on Linux Mint, the supplied application icon appears, and the app can be closed and launched again. No real media files should be renamed or moved during this packaging check.
 
 ## Development
 
