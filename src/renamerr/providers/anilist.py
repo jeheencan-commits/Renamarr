@@ -6,8 +6,8 @@ from typing import Any
 import httpx
 
 from renamerr.cache import SQLiteCache
-from renamerr.transport import HttpClient, ProviderError, RateLimiter
 from renamerr.metadata import MediaCandidate, rank_candidates
+from renamerr.transport import HttpClient, ProviderError, RateLimiter
 
 SEARCH_TTL = 7 * 24 * 60 * 60
 _SEARCH_QUERY = """
