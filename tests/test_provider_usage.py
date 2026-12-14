@@ -3,8 +3,8 @@ from datetime import date
 import pytest
 
 from renamerr.database import Database
-from renamerr.transport import QuotaExceeded
 from renamerr.providers.usage import DailyUsageCounter
+from renamerr.transport import QuotaExceeded
 
 
 def test_daily_usage_counter_enforces_limit_and_resets_by_utc_date(tmp_path):
