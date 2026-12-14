@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from renamerr.database import Database
-from renamerr.http import QuotaExceeded
+from renamerr.transport import QuotaExceeded
 from renamerr.providers.usage import DailyUsageCounter
 
 
