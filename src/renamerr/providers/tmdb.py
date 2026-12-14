@@ -9,12 +9,6 @@ from typing import Any
 import httpx
 
 from renamerr.cache import SQLiteCache
-from renamerr.transport import (
-    HttpClient,
-    NotFound,
-    ProviderError,
-    RateLimiter,
-)
 from renamerr.metadata import (
     EpisodeDetails,
     EpisodeGroup,
@@ -25,6 +19,12 @@ from renamerr.metadata import (
     SeasonInfo,
     ShowDetails,
     rank_candidates,
+)
+from renamerr.transport import (
+    HttpClient,
+    NotFound,
+    ProviderError,
+    RateLimiter,
 )
 
 MetadataProviderError = ProviderError
