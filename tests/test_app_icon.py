@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from renamerr.main import app_icon_path
 
 
