@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal
-from PySide6.QtGui import QAction
+from PySide6.QtGui import QAction, QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
@@ -1287,8 +1287,20 @@ class MainWindow(QMainWindow):
         ]
 
 
+def app_icon_path() -> Path | None:
+    """Find the bundled icon, with a source-checkout fallback for developers."""
+    candidates = (
+        Path(sys.argv[0]).resolve().parent / "renamerr.png",
+        Path(__file__).resolve().parents[2] / "packaging" / "linux" / "renamerr.png",
+    )
+    return next((path for path in candidates if path.is_file()), None)
+
+
 def main() -> int:
     app = QApplication(sys.argv)
+    icon_path = app_icon_path()
+    if icon_path is not None:
+        app.setWindowIcon(QIcon(str(icon_path)))
     app.setApplicationName("Renamerr")
     app.setOrganizationName("Renamerr")
     store = SettingsStore()
