@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from renamerr.http import ProviderError
+from renamerr.transport import ProviderError
 from renamerr.providers.anilist import AniListProvider
 
 
