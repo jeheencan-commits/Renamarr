@@ -45,13 +45,16 @@ jobs:
           mkdir -p AppDir/usr/lib/renamerr AppDir/usr/bin AppDir/usr/share/applications
           cp -a build/main.dist/. AppDir/usr/lib/renamerr/
           cp packaging/linux/renamerr.png AppDir/renamerr.png
+          mkdir -p AppDir/usr/share/icons/hicolor/256x256/apps
+          cp packaging/linux/renamerr.png AppDir/usr/share/icons/hicolor/256x256/apps/renamerr.png
+          ln -sf renamerr.png AppDir/.DirIcon
           cp packaging/linux/renamerr-appimage.desktop AppDir/renamerr.desktop
           cp packaging/linux/AppRun AppDir/AppRun
           chmod 755 AppDir/AppRun
           cat > AppDir/usr/bin/renamerr <<'EOF'
           #!/bin/sh
           HERE="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
-          exec "$HERE/lib/renamerr/renamerr" "$@"
+          exec "$HERE/usr/lib/renamerr/renamerr" "$@"
           EOF
           chmod 755 AppDir/usr/bin/renamerr
       - name: Create AppImage
