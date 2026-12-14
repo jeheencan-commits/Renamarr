@@ -4,7 +4,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from renamerr.http import RateLimiter
+from renamerr.transport import RateLimiter
 from renamerr.metadata import MediaCandidate, rank_candidates
 from renamerr.providers.tmdb import MetadataProviderError, TMDbProvider
 
