@@ -1,0 +1,4 @@
+#!/bin/sh
+# AppImage entry point. The application itself is a standalone Nuitka bundle.
+HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+exec "$HERE/usr/lib/renamerr/renamerr" "$@"
