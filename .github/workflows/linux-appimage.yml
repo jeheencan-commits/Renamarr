@@ -74,6 +74,11 @@ jobs:
           test -f squashfs-root/renamerr.desktop
           test -f squashfs-root/renamerr.png
           test -x squashfs-root/usr/lib/renamerr/renamerr
+          set +e
+          QT_QPA_PLATFORM=offscreen timeout --signal=TERM 12s ./squashfs-root/AppRun
+          status=$?
+          set -e
+          test "$status" -eq 124 -o "$status" -eq 0
       - name: Record build toolchain
         run: |
           python --version
