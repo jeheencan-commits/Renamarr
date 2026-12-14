@@ -8,7 +8,7 @@ import httpx
 
 from renamerr.book_metadata import BookCandidate, BookInfo
 from renamerr.cache import SQLiteCache
-from renamerr.http import HttpClient, NotFound, ProviderError, RateLimiter
+from renamerr.transport import HttpClient, NotFound, ProviderError, RateLimiter
 
 SEARCH_TTL = 7 * 24 * 60 * 60
 BOOK_TTL = 30 * 24 * 60 * 60

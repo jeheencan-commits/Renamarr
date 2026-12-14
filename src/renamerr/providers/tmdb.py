@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 
 from renamerr.cache import SQLiteCache
-from renamerr.http import (
+from renamerr.transport import (
     HttpClient,
     NotFound,
     ProviderError,

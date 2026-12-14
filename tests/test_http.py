@@ -6,7 +6,7 @@ import pytest
 
 from renamerr.cache import CacheRecord, SQLiteCache
 from renamerr.database import Database
-from renamerr.http import (
+from renamerr.transport import (
     AuthError,
     HttpClient,
     NotFound,
