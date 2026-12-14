@@ -4,9 +4,9 @@ from pathlib import Path
 import httpx
 import pytest
 
-from renamerr.transport import RateLimiter
 from renamerr.metadata import MediaCandidate, rank_candidates
 from renamerr.providers.tmdb import MetadataProviderError, TMDbProvider
+from renamerr.transport import RateLimiter
 
 
 def _client(handler) -> httpx.Client:
