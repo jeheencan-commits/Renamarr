@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Renamerr
-Comment=Organise and rename your media library safely
-Exec=AppRun
-Icon=renamerr
-Terminal=false
-Categories=Utility;FileTools;
-StartupNotify=true

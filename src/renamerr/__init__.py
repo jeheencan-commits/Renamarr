@@ -1,3 +1,3 @@
-"""Renamerr desktop media organiser."""
+"""Renamerr: a simple, safe renamer for movies, TV shows and audiobooks."""
 
-__version__ = "0.1.0"
+__version__ = "2.0.0"

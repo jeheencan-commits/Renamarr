@@ -4,32 +4,18 @@ build-backend = "hatchling.build"
 
 [project]
 name = "renamerr"
-version = "0.1.0"
-description = "Open-source, cross-platform desktop media organiser and renamer"
+version = "2.0.0"
+description = "Simple, safe renamer for movies, TV shows and audiobooks (with MP3 to M4B)"
 readme = "README.md"
-requires-python = ">=3.12"
-license = { text = "License not yet selected" }
+requires-python = ">=3.10"
+license = { text = "MIT" }
 authors = [{ name = "Renamerr contributors" }]
 dependencies = [
-  "PySide6>=6.8,<7",
-  "platformdirs>=4.3,<5",
-  "httpx>=0.28,<1",
-  "keyring>=25,<27",
-  "rapidfuzz>=3.10,<4",
   "mutagen>=1.47,<2",
-  "anitopy==2.1.1",
 ]
 
 [project.optional-dependencies]
-dev = [
-  "pytest>=8.3,<9",
-  "pytest-qt>=4.4,<5",
-  "hypothesis>=6.120,<7",
-  "ruff>=0.9,<1",
-  "mypy>=1.14,<2",
-  "guessit==4.5.5",
-  "aniparse==2.0.0",
-]
+dev = ["pytest>=8", "ruff>=0.9"]
 
 [project.scripts]
 renamerr = "renamerr.main:main"
@@ -40,11 +26,10 @@ packages = ["src/renamerr"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
-markers = ["live: requires an external metadata provider and a real API token"]
 
 [tool.ruff]
-line-length = 100
-target-version = "py312"
+line-length = 120
+target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = ["E", "F", "I", "B"]

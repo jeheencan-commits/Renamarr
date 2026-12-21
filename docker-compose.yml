@@ -1,0 +1,13 @@
+# Change the two "/srv/media" paths on the left to your own folders.
+services:
+  renamerr:
+    build: .
+    container_name: renamerr
+    ports:
+      - "8787:8787"
+    volumes:
+      - ./config:/config          # settings, history and MP3 backups
+      - /srv/media:/media         # your movies, shows and audiobooks
+    environment:
+      - TZ=America/Toronto
+    restart: unless-stopped

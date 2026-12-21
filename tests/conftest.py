@@ -1,10 +1,8 @@
-from __future__ import annotations
+import pytest
 
 
-def pytest_addoption(parser) -> None:
-    parser.addoption(
-        "--live",
-        action="store_true",
-        default=False,
-        help="run live metadata-provider contract tests",
-    )
+@pytest.fixture(autouse=True)
+def isolated_data(tmp_path, monkeypatch):
+    """Keep settings and history out of the real home folder."""
+    monkeypatch.setenv("RENAMERR_DATA", str(tmp_path / "_data"))
+    monkeypatch.delenv("TMDB_API_KEY", raising=False)
