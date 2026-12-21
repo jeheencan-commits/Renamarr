@@ -65,7 +65,7 @@ def test_disc_folders_stay_with_their_book(tmp_path):
     assert list(found) == ["Author - Big Book"]
     book = found["Author - Big Book"]
     assert (book.author, book.title) == ("Author", "Big Book")
-    targets = [str(b.relative_to(tmp_path)) for _, b in books.moves_for(book, tmp_path, DEFAULT_TEMPLATES)]
+    targets = [b.relative_to(tmp_path).as_posix() for _, b in books.moves_for(book, tmp_path, DEFAULT_TEMPLATES)]
     assert sorted(targets) == ["Author/Big Book/CD1/01.mp3", "Author/Big Book/CD2/01.mp3"]
 
 
