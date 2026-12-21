@@ -1,9 +1,0 @@
-#!/bin/sh
-# AppImage entry point. The application itself is a standalone Nuitka bundle.
-HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-QT_PLUGIN_ROOT="$HERE/usr/lib/renamerr/PySide6/qt-plugins"
-if [ -d "$QT_PLUGIN_ROOT" ]; then
-    export QT_PLUGIN_PATH="$QT_PLUGIN_ROOT${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
-    export QT_QPA_PLATFORM_PLUGIN_PATH="$QT_PLUGIN_ROOT/platforms"
-fi
-exec "$HERE/usr/lib/renamerr/renamerr" "$@"

@@ -1,9 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Renamerr
-Comment=Organise and rename your media library safely
+Comment=Rename movies, TV shows and audiobooks
 Exec=renamerr
 Icon=renamerr
 Terminal=false
-Categories=Utility;FileTools;
-StartupNotify=true
+Categories=Utility;AudioVideo;
