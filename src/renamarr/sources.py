@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from renamarr.providers.anilist import AniList
 from renamarr.providers.base import ProviderError
 from renamarr.providers.books import GoogleBooks, OpenLibrary
 from renamarr.providers.omdb import OMDb
@@ -39,6 +40,13 @@ SERVICES: dict[str, dict[str, Any]] = {
                    {"id": "pin", "label": "Subscriber PIN (from your TheTVDB account)", "secret": True}],
         "how": "Needs a TheTVDB subscription. Copy the API key and your subscriber PIN.",
     },
+    "anilist": {
+        "name": "AniList (anime)", "kinds": ["movie", "tv"], "price": "Free, no key",
+        "url": "https://anilist.co", "key_url": "https://docs.anilist.co", "fields": [],
+        "how": "Nothing to set up. Best for anime show and film names in English or Japanese. "
+               "It has no episode names, so episodes get numbers only. Automatic never picks it: choose it "
+               "in Change match, or below under Which one to ask first.",
+    },
     "google_books": {
         "name": "Google Books", "kinds": ["book"], "price": "Free (key optional)",
         "url": "https://books.google.com", "key_url": "https://developers.google.com/books/docs/v1/using#APIKey",
@@ -53,8 +61,13 @@ SERVICES: dict[str, dict[str, Any]] = {
     },
 }
 
-ORDER = {"movie": ["tmdb", "omdb", "tvdb"], "tv": ["tmdb", "tvmaze", "tvdb", "omdb"],
+ORDER = {"movie": ["tmdb", "omdb", "tvdb", "anilist"], "tv": ["tmdb", "tvmaze", "tvdb", "omdb", "anilist"],
          "book": ["google_books", "openlibrary"]}
+
+
+# Only used when the person picks them (Auto never chooses them), e.g. AniList would
+# otherwise match ordinary movies to anime when no TMDb key is set.
+PICK_ONLY = {"anilist"}
 
 
 def build(service_id: str, config: dict[str, Any]) -> Any:
@@ -67,6 +80,8 @@ def build(service_id: str, config: dict[str, Any]) -> Any:
         return OMDb(keys.get("key", ""))
     if service_id == "tvdb":
         return TheTVDB(keys.get("key", ""), keys.get("pin", ""))
+    if service_id == "anilist":
+        return AniList()
     if service_id == "google_books":
         return GoogleBooks(keys.get("key", ""))
     if service_id == "openlibrary":
@@ -103,5 +118,5 @@ class Sources:
         picked = self.choice.get(kind)
         if picked and picked != "auto" and ready(picked, self.config):
             return self.get(picked)
-        options = self.available(kind)
+        options = [s for s in self.available(kind) if s not in PICK_ONLY]
         return self.get(options[0]) if options else None

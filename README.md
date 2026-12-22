@@ -58,6 +58,7 @@ The app's **Help** page explains every screen and button step by step.
 | [TVmaze](https://www.tvmaze.com) | TV | Free | None |
 | [OMDb](https://www.omdbapi.com) | Movies, TV | Free key, paid plans | API key |
 | [TheTVDB](https://thetvdb.com) | Movies, TV | Paid subscription | API key + subscriber PIN |
+| [AniList](https://anilist.co) | Anime shows and films (names only, no episode names) | Free | None |
 | [Google Books](https://books.google.com) | Audiobook names | Free | Optional |
 | [Open Library](https://openlibrary.org) | Audiobook names | Free | None |
 
@@ -103,7 +104,7 @@ Run the same install line again (Linux or Windows). Your settings and history ar
 
 MIT licence, © 2026 JMZ. See [LICENSE](LICENSE). Renamarr is written from scratch. It needs no other Python packages; [FFmpeg](https://ffmpeg.org) runs as a separate program to read tags and make M4B files.
 
-This product uses the TMDB API but is not endorsed or certified by TMDB. TV data from TVmaze (CC BY-SA 4.0). OMDb data is CC BY-NC 4.0.
+This product uses the TMDB API but is not endorsed or certified by TMDB. TV data from TVmaze (CC BY-SA 4.0). OMDb data is CC BY-NC 4.0. Anime names from AniList, used for free, non-commercial purposes.
 
 ---
 
@@ -121,7 +122,7 @@ Code map (`src/renamarr/`):
 | File | Job |
 | --- | --- |
 | `video_parse.py` | Reads movie and episode file names. Language tags (GERMAN, MULTi…) are never used as titles. |
-| `providers/` | TMDb, TVmaze, OMDb, TheTVDB, Google Books and Open Library clients. |
+| `providers/` | TMDb, TVmaze, OMDb, TheTVDB, AniList, Google Books and Open Library clients. |
 | `sources.py` | Which services are set up, and which one to ask. |
 | `videos.py` | Scans a folder, matches with TMDb, builds new names. |
 | `books.py` | Finds audiobooks, reads tags, builds Audiobookshelf folders. |

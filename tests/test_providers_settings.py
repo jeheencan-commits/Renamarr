@@ -97,3 +97,30 @@ def test_search_links_must_be_https(tmp_path):
     settings.update({"search_links": [{"name": "ok", "url": "https://x.org/?q={query}"},
                                       {"name": "bad", "url": "javascript:alert(1)"}]})
     assert [link["name"] for link in settings["search_links"]] == ["ok"]
+
+
+def test_anilist_needs_no_key_and_prefers_english():
+    from renamarr.providers.anilist import AniList
+
+    ani = AniList()
+    sent = []
+
+    def fake_post(url, body, headers=None):
+        sent.append(body)
+        return {"data": {"Page": {"media": [{
+            "id": 154587, "title": {"english": "Frieren: Beyond Journey's End", "romaji": "Sousou no Frieren",
+                                    "native": "葬送のフリーレン"},
+            "startDate": {"year": 2023}, "description": "An <i>elf</i> mage", "coverImage": {"medium": "c.jpg"}}]}}}
+
+    ani.http.post = fake_post
+    cand = ani.search_tv("Frieren")[0]
+    assert (cand.id, cand.title, cand.original_title, cand.year) == (
+        "154587", "Frieren: Beyond Journey's End", "Sousou no Frieren", 2023)
+    assert cand.overview == "An elf mage"
+    assert "MOVIE" not in sent[0]["variables"]["format"]
+    ani.search_movie("Your Name")
+    assert sent[1]["variables"]["format"] == ["MOVIE"]
+    assert ani.season_episodes("154587", 1) == {}
+    src = Sources({}, {"tv": "anilist"})
+    assert src.for_kind("tv").name == "AniList"
+    assert Sources({}).for_kind("tv").name == "TVmaze"  # AniList is never the automatic first pick
