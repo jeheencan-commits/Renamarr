@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from renamarr import fileops
-from renamarr.books import Book, identify
+from renamarr.books import Book, identify, probe_tags
 from renamarr.naming import clean_part
 
 CONVERTIBLE = frozenset({".mp3", ".m4a", ".aac", ".ogg", ".opus", ".flac", ".wma", ".wav"})
@@ -92,14 +92,7 @@ def inspect(folder: Path, skip_words: list[str]) -> dict[str, Any]:
     book_title = book.title or folder.name
     tracks = []
     for index, path in enumerate(files):
-        tag_title = ""
-        try:
-            import mutagen
-            audio = mutagen.File(path, easy=True)
-            if audio is not None and audio.tags is not None:
-                tag_title = (audio.tags.get("title") or [""])[0]
-        except Exception:  # noqa: BLE001
-            tag_title = ""
+        tag_title = probe_tags(path).get("title", "") if ffmpeg_ok() else ""
         duration = probe_duration(path) if ffmpeg_ok() else 0.0
         position = "first" if index == 0 else "last" if index == len(files) - 1 else "middle"
         title = chapter_title(path, tag_title, book_title, index + 1)

@@ -7,6 +7,7 @@ A simple, safe renamer for **movies, TV shows and audiobooks**. Think FileBot, b
 - **Audiobooks:** sorts books into the [Audiobookshelf layout](https://docs.audiobookshelf.org/docs/documentation/libraries/book-library/directory-structure).
   `Author/Series/1 - Title/` or, for a standalone book, `Author/Title/`
 - **MP3 → M4B:** joins one book's MP3s into a single M4B. Each MP3 becomes a chapter. Publisher intros and outros are left out for you, and you can change that.
+- **Your own names:** fix a match by hand, or type the whole name yourself (handy for non-English titles).
 - **Undo:** every change is saved in History, and one click puts the files back.
 - **Safe:** nothing happens until you press the button. Existing files are never overwritten. The original MP3s are moved to a backup folder, never deleted.
 
@@ -38,13 +39,30 @@ Renamarr runs on **Linux** (Linux Mint, Ubuntu, Debian) and **Windows 10/11**. I
 
 > If step 2 says `winget` is not recognised, install **App Installer** from the Microsoft Store, then try again.
 
-## First start: add your free TMDb key (for movies and TV)
+## First start: add a free key for movies
+
+TV shows work right away (TVmaze needs no key). For movies, add a free TMDb key:
 
 1. Make a free account at [themoviedb.org](https://www.themoviedb.org/signup).
 2. Open [Settings → API](https://www.themoviedb.org/settings/api) and request a free **Developer** key.
-3. In Renamarr, open **Settings**, paste the **API Key**, and press **Save key**.
+3. TMDb shows an **API Key** (short) and an **API Read Access Token** (long). Either works; the short one is easiest.
+4. In Renamarr, open **Settings → Online services**, paste it into the TMDb box, and press **Save**.
 
-Audiobooks and MP3 → M4B work without a key.
+The app's **Help** page explains every screen and button step by step.
+
+## Online services
+
+| Service | For | Price | Key |
+| --- | --- | --- | --- |
+| [TMDb](https://www.themoviedb.org) | Movies, TV | Free | API Key or Read Access Token |
+| [TVmaze](https://www.tvmaze.com) | TV | Free | None |
+| [OMDb](https://www.omdbapi.com) | Movies, TV | Free key, paid plans | API key |
+| [TheTVDB](https://thetvdb.com) | Movies, TV | Paid subscription | API key + subscriber PIN |
+| [AniList](https://anilist.co) | Anime shows and films (names only, no episode names) | Free | None |
+| [Google Books](https://books.google.com) | Audiobook names | Free | Optional |
+| [Open Library](https://openlibrary.org) | Audiobook names | Free | None |
+
+Each is used through its official public API, and only names, years and episode titles are read. You can also add your own book websites (Audible, Goodreads, and so on) under **Settings → Book websites**. Renamarr only opens those pages in your browser.
 
 ## How to use it
 
@@ -82,6 +100,12 @@ Only do this on your home network. Renamarr has no password.
 
 Run the same install line again (Linux or Windows). Your settings and history are kept.
 
+## Licence
+
+MIT licence, © 2026 JMZ. See [LICENSE](LICENSE). Renamarr is written from scratch. It needs no other Python packages; [FFmpeg](https://ffmpeg.org) runs as a separate program to read tags and make M4B files.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB. TV data from TVmaze (CC BY-SA 4.0). OMDb data is CC BY-NC 4.0. Anime names from AniList, used for free, non-commercial purposes.
+
 ---
 
 ## For developers
@@ -98,7 +122,8 @@ Code map (`src/renamarr/`):
 | File | Job |
 | --- | --- |
 | `video_parse.py` | Reads movie and episode file names. Language tags (GERMAN, MULTi…) are never used as titles. |
-| `tmdb.py` | TMDb search and episode names. |
+| `providers/` | TMDb, TVmaze, OMDb, TheTVDB, AniList, Google Books and Open Library clients. |
+| `sources.py` | Which services are set up, and which one to ask. |
 | `videos.py` | Scans a folder, matches with TMDb, builds new names. |
 | `books.py` | Finds audiobooks, reads tags, builds Audiobookshelf folders. |
 | `m4b.py` | MP3 → M4B with chapters, intro/outro detection, backup. |

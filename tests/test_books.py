@@ -31,8 +31,11 @@ def test_tags_place_book_in_series(tmp_path):
         "Terry Goodkind", "Sword of Truth", "1", "Wizards First Rule")
     assert book.status == "ready"
     assert book.new_rel == "Terry Goodkind/Sword of Truth/1 - Wizards First Rule"
-    moves = books.moves_for(book, tmp_path / "lib", DEFAULT_TEMPLATES)
+    moves = books.organize_moves(book, tmp_path / "lib")
     assert moves[0][1] == tmp_path / "lib/Terry Goodkind/Sword of Truth/1 - Wizards First Rule/01.mp3"
+    renames = books.rename_moves(book, DEFAULT_TEMPLATES)
+    assert [b.name for _, b in renames] == ["Wizards First Rule - 01.mp3", "Wizards First Rule - 02.mp3"]
+    assert all(a.parent == b.parent for a, b in renames)  # renaming never moves folders
 
 
 @needs_ffmpeg
@@ -65,7 +68,7 @@ def test_disc_folders_stay_with_their_book(tmp_path):
     assert list(found) == ["Author - Big Book"]
     book = found["Author - Big Book"]
     assert (book.author, book.title) == ("Author", "Big Book")
-    targets = [b.relative_to(tmp_path).as_posix() for _, b in books.moves_for(book, tmp_path, DEFAULT_TEMPLATES)]
+    targets = [b.relative_to(tmp_path).as_posix() for _, b in books.organize_moves(book, tmp_path)]
     assert sorted(targets) == ["Author/Big Book/CD1/01.mp3", "Author/Big Book/CD2/01.mp3"]
 
 
@@ -79,8 +82,8 @@ def test_edits_fix_a_problem(tmp_path):
     assert book.status == "ready"
     assert book.new_rel == "Ursula K. Le Guin/The Dispossessed"
     # A lone audio file is named after the book.
-    moves = books.moves_for(book, tmp_path / "out", DEFAULT_TEMPLATES)
-    assert moves[0][1].name == "The Dispossessed.m4b"
+    moves = books.rename_moves(book, DEFAULT_TEMPLATES)
+    assert moves[0][1] == root / "x" / "The Dispossessed.m4b"
 
 
 def test_split_helpers():

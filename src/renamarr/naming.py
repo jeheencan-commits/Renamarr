@@ -21,15 +21,32 @@ DEFAULT_TEMPLATES: dict[str, str] = {
     "book_standalone": "{author}/{title}",
     # File name of a single-file book (an .m4b, or one .mp3) inside its folder.
     "book_file": "{title}",
+    # File names of a book made of many files (MP3 parts), in their order.
+    "book_track": "{title} - {track:02}",
 }
 
 TEMPLATE_HELP: dict[str, str] = {
-    "movie": "Fields: {title} {year}",
-    "episode": "Fields: {series} {year} {season} {episode} {episode_title}. "
+    "movie": "Fields: {title} {year} {original_title}",
+    "episode": "Fields: {series} {year} {original_title} {season} {episode} {episode_title}. "
     "Use {season:02} for 01, 02 ...",
     "book_in_series": "Fields: {author} {series} {sequence} {title} {year} {narrator}",
     "book_standalone": "Fields: {author} {title} {year} {narrator}",
     "book_file": "Fields: {author} {title} {series} {sequence} {year}",
+    "book_track": "Fields: {title} {author} {track} (the part number). Use {track:02} for 01, 02 ...",
+}
+
+# Sample facts used to show an example of every rule on the Settings page.
+EXAMPLES: dict[str, dict[str, Any]] = {
+    "movie": {"title": "Amélie", "original_title": "Le Fabuleux Destin d'Amélie Poulain", "year": 2001},
+    "episode": {"series": "Dark", "original_title": "Dark", "year": 2017, "season": 1, "episode": 2,
+                "episode_title": "Lies"},
+    "book_in_series": {"author": "Terry Goodkind", "series": "Sword of Truth", "sequence": "1",
+                       "title": "Wizards First Rule", "year": "1994", "narrator": "Sam Tsoutsouvas"},
+    "book_standalone": {"author": "Andy Weir", "title": "Project Hail Mary", "year": "2021",
+                        "narrator": "Ray Porter"},
+    "book_file": {"author": "Andy Weir", "title": "Project Hail Mary", "series": "", "sequence": "",
+                  "year": "2021"},
+    "book_track": {"author": "Andy Weir", "title": "Project Hail Mary", "track": 3},
 }
 
 _ILLEGAL = re.compile(r'[<>:"/\\|?*\x00-\x1f]')

@@ -5,108 +5,141 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Renamarr</title>
 <link rel="icon" type="image/png" href="/logo.png">
+<script>
+  // Apply the saved light/dark choice before the page draws, so it doesn't flash.
+  (function(){var t=localStorage.getItem("renamarr-theme")||"auto";
+    var dark=t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme=dark?"dark":"light";})();
+</script>
 <style>
 :root{
   --bg:#f5f6f8;--panel:#fff;--ink:#1d2330;--soft:#5d6778;--line:#e3e6ec;
-  --brand:#2f6fed;--brand-ink:#fff;--green:#1f9d55;--green-bg:#e5f6ec;
-  --amber:#b7791f;--amber-bg:#fdf3e1;--red:#c53030;--red-bg:#fde8e8;--grey-bg:#eef0f3;
+  --brand:#3a63e8;--brand-ink:#fff;--green:#1f8a4c;--green-bg:#e3f5ea;
+  --amber:#9a6412;--amber-bg:#fcf1dc;--red:#b42323;--red-bg:#fde6e6;--grey-bg:#eef0f3;--shadow:0 1px 2px rgba(0,0,0,.04);
 }
-@media (prefers-color-scheme:dark){:root{
-  --bg:#14171d;--panel:#1c2028;--ink:#e8ebf1;--soft:#9aa3b2;--line:#2c323d;
-  --green-bg:#16301f;--amber-bg:#352a14;--red-bg:#3a1b1b;--grey-bg:#262b35;}}
+html[data-theme=dark]{
+  --bg:#12151b;--panel:#1b1f27;--ink:#e8ebf1;--soft:#9aa3b2;--line:#2c323d;--brand:#6d8cff;--brand-ink:#0d1020;
+  --green:#5fd18f;--green-bg:#15301f;--amber:#f0bf62;--amber-bg:#352a14;--red:#ff8a8a;--red-bg:#3a1b1b;--grey-bg:#252a34;
+}
 *{box-sizing:border-box}
-body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Ubuntu,sans-serif;background:var(--bg);color:var(--ink)}
-header{display:flex;align-items:center;gap:20px;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-header h1{font-size:19px;margin:0;letter-spacing:.2px}
-header h1 span{color:var(--brand)}
-.brand{display:flex;align-items:center;gap:8px}
-.brand img{border-radius:8px}
-nav{display:flex;gap:4px;flex-wrap:wrap}
-nav button{border:0;background:none;color:var(--soft);padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer}
+html{color-scheme:light}
+html[data-theme=dark]{color-scheme:dark}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Ubuntu,Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--brand)}
+header{display:flex;align-items:center;gap:18px;padding:10px 24px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600;margin:0}
+.brand img{width:36px;height:36px;border-radius:9px}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav button{border:0;background:none;color:var(--soft);padding:8px 13px;border-radius:8px;font:inherit;cursor:pointer}
 nav button.on{background:var(--brand);color:var(--brand-ink)}
 nav button:hover:not(.on){background:var(--grey-bg)}
-main{max-width:1280px;margin:0 auto;padding:24px 24px 120px}
+.head-right{margin-left:auto;display:flex;gap:8px}
+main{max-width:1320px;width:100%;margin:0 auto;padding:22px 24px 40px;flex:1}
 .page{display:none}.page.on{display:block}
 h2{margin:0 0 4px;font-size:22px}
-.lead{color:var(--soft);margin:0 0 18px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+h3{margin:0 0 8px;font-size:17px}
+.lead{color:var(--soft);margin:0 0 16px;max-width:900px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.grow{flex:1;min-width:220px}
-input[type=text],input[type=password],input[type=number],textarea,select{
+.grow{flex:1;min-width:200px}
+input[type=text],input[type=password],input[type=number],input[type=url],textarea,select{
   font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
-input:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:-1px}
-button.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer;white-space:nowrap}
-button.btn:hover{border-color:var(--brand)}
-button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600}
-button.big{font-size:17px;padding:12px 26px}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--brand);outline-offset:-1px}
+.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--brand)}
+.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600}
+.big{font-size:16px;padding:11px 22px}
+button.small,.small{padding:4px 10px!important;font-size:13px!important}
 button:disabled{opacity:.45;cursor:not-allowed}
-.steps{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
+.steps{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
 .steps div{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--soft);font-size:13px}
 .steps b{color:var(--brand)}
+.subnav{display:flex;gap:6px;margin:0 0 16px;border-bottom:1px solid var(--line)}
+.subnav button{border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);padding:8px 12px;font:inherit;cursor:pointer}
+.subnav button.on{color:var(--ink);border-bottom-color:var(--brand);font-weight:600}
 table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--soft);background:var(--grey-bg)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--soft);background:var(--grey-bg);white-space:nowrap}
+th.sort{cursor:pointer;user-select:none}
+th.sort:hover{color:var(--ink)}
 tr:last-child td{border-bottom:0}
-td.path{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all}
-td.new{color:var(--green)}
+.mono{font-family:ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;word-break:break-word}
 .muted{color:var(--soft);font-size:13px}
+.tree{font-family:ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace;font-size:13px;line-height:1.55}
+.tree div{white-space:pre-wrap;word-break:break-word}
+.tree .file{font-weight:600}
+.tree.new .file{color:var(--green)}
+.tree .same{color:var(--soft)}
 .pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;white-space:nowrap}
 .ready{background:var(--green-bg);color:var(--green)}
 .check{background:var(--amber-bg);color:var(--amber)}
 .problem{background:var(--red-bg);color:var(--red)}
 .skip{background:var(--grey-bg);color:var(--soft)}
-.filters{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}
+.filters{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap;align-items:center}
 .filters button{border:1px solid var(--line);background:var(--panel);color:var(--soft);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer}
 .filters button.on{border-color:var(--brand);color:var(--brand)}
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:14px 24px;display:none;z-index:6}
-.bar.on{display:block}
-.bar .in{max-width:1280px;margin:0 auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.actionbar{position:sticky;bottom:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-top:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;box-shadow:0 -4px 14px rgba(0,0,0,.06);z-index:4}
 .notice{border-radius:10px;padding:12px 14px;margin-bottom:14px;white-space:pre-line}
 .notice.err{background:var(--red-bg);color:var(--red)}
 .notice.ok{background:var(--green-bg);color:var(--green)}
 .notice.info{background:var(--amber-bg);color:var(--amber)}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
 .modal.on{display:flex}
-.modal .box{background:var(--panel);border-radius:14px;max-width:720px;width:100%;max-height:85vh;overflow:auto;padding:20px}
+.modal .box{background:var(--panel);border-radius:14px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:22px}
 .list{border:1px solid var(--line);border-radius:10px;max-height:46vh;overflow:auto}
 .list div{padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}
 .list div:hover{background:var(--grey-bg)}
 .result{display:flex;gap:12px;padding:10px;border-bottom:1px solid var(--line);align-items:flex-start}
 .result img{width:54px;border-radius:6px;background:var(--grey-bg)}
-.small{padding:4px 10px!important;font-size:13px!important}
 .cell-input{padding:5px 7px!important;font-size:14px}
 .progress{height:10px;background:var(--grey-bg);border-radius:999px;overflow:hidden}
 .progress div{height:100%;background:var(--brand);width:0;transition:width .3s}
 .spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:spin 1s linear infinite;vertical-align:-3px}
 @keyframes spin{to{transform:rotate(360deg)}}
 label.inline{display:flex;gap:6px;align-items:center;color:var(--soft);font-size:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-.grid label{font-size:13px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.grid label,.field label{display:block;font-size:13px;color:var(--soft);margin-bottom:3px}
 tr.off td{opacity:.5}
 .arrows button{border:0;background:none;color:var(--soft);cursor:pointer;font-size:15px;padding:0 3px}
-code{background:var(--grey-bg);padding:1px 5px;border-radius:5px}
+code{background:var(--grey-bg);padding:1px 5px;border-radius:5px;font-size:13px}
+.svc{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}
+.svc h4{margin:0 0 4px;font-size:15px}
+.tag{font-size:12px;border-radius:6px;padding:1px 7px;background:var(--grey-bg);color:var(--soft);margin-left:6px}
+.example{margin-top:4px;font-size:13px;color:var(--green)}
+.help h3{margin-top:22px}
+.help ol li,.help ul li{margin:4px 0}
+.kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:13px;background:var(--panel)}
+footer{text-align:center;color:var(--soft);font-size:13px;padding:18px;border-top:1px solid var(--line);background:var(--panel)}
+footer div{margin:2px 0}
+.about-hero{display:flex;gap:18px;align-items:center}
+.about-hero img{width:96px;height:96px;border-radius:20px}
+blockquote{margin:0;padding:12px 16px;border-left:4px solid var(--brand);background:var(--grey-bg);border-radius:0 10px 10px 0}
 </style>
 </head>
 <body>
 <header>
-  <h1 class="brand"><img src="/logo.png" alt="" width="34" height="34"><b>Renam<span>arr</span></b></h1>
+  <div class="brand"><img src="/logo.png" alt="Renamarr logo">Renamarr</div>
   <nav id="nav">
     <button data-page="video" class="on">Movies &amp; TV</button>
     <button data-page="books">Audiobooks</button>
-    <button data-page="m4b">MP3 → M4B</button>
     <button data-page="history">History &amp; Undo</button>
     <button data-page="settings">Settings</button>
+    <button data-page="help">Help</button>
+    <button data-page="about">About</button>
   </nav>
-  <button class="btn small" id="quit" style="margin-left:auto" title="Stop Renamarr">Quit</button>
+  <div class="head-right">
+    <button class="btn small" id="theme" title="Light or dark look">🌓 Auto</button>
+    <button class="btn small" id="quit" title="Stop Renamarr">Quit</button>
+  </div>
 </header>
 <main>
   <div id="flash"></div>
 
-  <!-- MOVIES & TV -->
+  <!-- ============ MOVIES & TV ============ -->
   <section class="page on" id="page-video">
     <h2>Movies &amp; TV</h2>
-    <p class="lead">Renamarr looks each file up on TMDb and suggests a clean name and folder.</p>
-    <div class="steps"><div><b>1</b> Choose a folder</div><div><b>2</b> Check the new names</div><div><b>3</b> Press Rename</div></div>
+    <p class="lead">Renamarr looks each video up online, then gives the <b>file</b> a clean name and puts it in clean <b>folders</b>. In the lists below, folders are shown on top and the file sits indented underneath, inside them.</p>
+    <div class="steps"><div><b>1</b> Choose a folder</div><div><b>2</b> Check the new names</div><div><b>3</b> Press <i>Rename</i></div></div>
     <div class="card row">
       <div class="grow"><input type="text" id="video-folder" placeholder="Folder with your movies or shows (or press Browse…)"></div>
       <button class="btn" data-browse="video-folder">Browse…</button>
@@ -115,74 +148,165 @@ code{background:var(--grey-bg);padding:1px 5px;border-radius:5px}
     <div id="video-results"></div>
   </section>
 
-  <!-- AUDIOBOOKS -->
+  <!-- ============ AUDIOBOOKS ============ -->
   <section class="page" id="page-books">
     <h2>Audiobooks</h2>
-    <p class="lead">Sorts books into the Audiobookshelf layout: <code>Author / Series / 1 - Title</code>, or <code>Author / Title</code> for a standalone book. Click any field to fix it.</p>
-    <div class="steps"><div><b>1</b> Choose a folder</div><div><b>2</b> Check author, series and title</div><div><b>3</b> Press Move</div></div>
-    <div class="card row">
-      <div class="grow"><input type="text" id="books-folder" placeholder="Folder with your audiobooks"></div>
-      <button class="btn" data-browse="books-folder">Browse…</button>
-      <button class="btn primary" id="books-scan">Find books</button>
+    <div class="subnav" id="book-tabs">
+      <button data-sub="organize" class="on">Rename &amp; organize</button>
+      <button data-sub="m4b">MP3 → M4B</button>
     </div>
-    <div id="books-results"></div>
+
+    <div id="sub-organize">
+      <p class="lead">Two separate jobs, each with its own button at the bottom:<br>
+        <b>Rename files</b> gives the audio files clean names, inside the folder they are already in.<br>
+        <b>Organize folders</b> moves each book into the Audiobookshelf layout:
+        <code>Author › Series › 1 - Title</code>, or <code>Author › Title</code> for a book that isn't part of a series.
+        File names stay as they are.</p>
+      <div class="steps"><div><b>1</b> Choose a folder</div><div><b>2</b> Check author, series, # and title (click to edit, or <i>Look up</i>)</div><div><b>3</b> Press <i>Rename files</i> and/or <i>Organize folders</i></div></div>
+      <div class="card row">
+        <div class="grow"><input type="text" id="books-folder" placeholder="Folder with your audiobooks"></div>
+        <button class="btn" data-browse="books-folder">Browse…</button>
+        <button class="btn primary" id="books-scan">Find books</button>
+      </div>
+      <div id="books-results"></div>
+    </div>
+
+    <div id="sub-m4b" style="display:none">
+      <p class="lead">Joins one book's MP3 files into a single <b>M4B</b> audiobook file. Each MP3 becomes one chapter. Tracks that look like a publisher's intro or outro are unticked for you; tick or untick anything before you start. Your MP3s are moved to the backup folder (never deleted), and you can undo it.</p>
+      <div class="steps"><div><b>1</b> Choose ONE book's folder</div><div><b>2</b> Check tracks and chapter names</div><div><b>3</b> Press <i>Make M4B</i></div></div>
+      <div class="card row">
+        <div class="grow"><input type="text" id="m4b-folder" placeholder="Folder of ONE book with MP3 files"></div>
+        <button class="btn" data-browse="m4b-folder">Browse…</button>
+        <button class="btn primary" id="m4b-open">Open book</button>
+      </div>
+      <div id="m4b-results"></div>
+    </div>
   </section>
 
-  <!-- M4B -->
-  <section class="page" id="page-m4b">
-    <h2>MP3 → M4B</h2>
-    <p class="lead">Joins one book's MP3 files into a single M4B file. Each MP3 becomes a chapter. Publisher intros and outros are unticked for you; tick or untick anything before you start. Your MP3s are kept in the backup folder, and you can undo it.</p>
-    <div class="steps"><div><b>1</b> Choose one book's folder</div><div><b>2</b> Check tracks and chapter names</div><div><b>3</b> Press Make M4B</div></div>
-    <div class="card row">
-      <div class="grow"><input type="text" id="m4b-folder" placeholder="Folder of ONE book with MP3 files"></div>
-      <button class="btn" data-browse="m4b-folder">Browse…</button>
-      <button class="btn primary" id="m4b-open">Open book</button>
-    </div>
-    <div id="m4b-results"></div>
-  </section>
-
-  <!-- HISTORY -->
+  <!-- ============ HISTORY ============ -->
   <section class="page" id="page-history">
     <h2>History &amp; Undo</h2>
-    <p class="lead">Every rename, move and M4B is listed here. Undo puts the files back where they were.</p>
+    <p class="lead">Every rename, move and M4B is listed here. <b>Undo</b> puts the files back where they were.</p>
     <div id="history-list"></div>
   </section>
 
-  <!-- SETTINGS -->
+  <!-- ============ SETTINGS ============ -->
   <section class="page" id="page-settings">
     <h2>Settings</h2>
+    <div class="subnav" id="settings-tabs">
+      <button data-sub="services" class="on">Online services</button>
+      <button data-sub="naming">Naming rules</button>
+      <button data-sub="booklinks">Book websites</button>
+      <button data-sub="m4bset">MP3 → M4B</button>
+    </div>
+    <div id="sub-services"></div>
+    <div id="sub-naming" style="display:none"></div>
+    <div id="sub-booklinks" style="display:none"></div>
+    <div id="sub-m4bset" style="display:none"></div>
+  </section>
+
+  <!-- ============ HELP ============ -->
+  <section class="page help" id="page-help">
+    <h2>Help</h2>
+    <p class="lead">Plain-language steps for every part of Renamarr. Button names are in <b>bold</b>.</p>
     <div class="card">
-      <h3 style="margin-top:0">TMDb key (needed for Movies &amp; TV)</h3>
-      <p class="muted" id="key-state"></p>
-      <ol class="muted">
-        <li>Make a free account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li>
-        <li>Open <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Settings → API</a> and request a free "Developer" key.</li>
-        <li>Copy the <b>API Key</b> (or the long Read Access Token) and paste it below.</li>
+      <h3>Before you start</h3>
+      <ul>
+        <li>Try Renamarr on a <b>copy</b> of a few files first.</li>
+        <li>Nothing changes until you press a big blue button at the bottom of a page.</li>
+        <li>Everything can be put back on the <b>History &amp; Undo</b> page.</li>
+        <li>To stop the program, press <b>Quit</b> (top right). Closing the browser tab alone leaves it running quietly.</li>
+      </ul>
+
+      <h3>1. Add a key for movies and TV (one time)</h3>
+      <p>Renamarr asks an online service for the official names. TV shows already work without a key (TVmaze). For movies, add a free TMDb key:</p>
+      <ol>
+        <li>Open <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a> and make a free account.</li>
+        <li>Go to your account <b>Settings</b> → <b>API</b> (<a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">direct link</a>) and request a <b>Developer</b> key. Fill in the short form (a personal project is fine).</li>
+        <li>You get two things: an <b>API Key</b> (short, 32 letters and numbers) and an <b>API Read Access Token</b> (very long). <b>Either one works</b>; the short API Key is easiest.</li>
+        <li>In Renamarr open <b>Settings</b> → <b>Online services</b>, paste it into the TMDb box, and press <b>Save</b>. You'll see ✅ <b>Ready</b>.</li>
       </ol>
-      <div class="row"><div class="grow"><input type="password" id="tmdb-key" placeholder="Paste your TMDb key here"></div>
-      <button class="btn primary" id="save-key">Save key</button></div>
+      <p>Other services (OMDb, TheTVDB, Google Books) work the same way: click the service name on the Settings page to open its website, get the key there, paste it, press <b>Save</b>.</p>
+
+      <h3>2. Rename movies and TV episodes</h3>
+      <ol>
+        <li>Open the <b>Movies &amp; TV</b> tab (top bar).</li>
+        <li>Press <b>Browse…</b>, click through to your folder, then press <b>Use this folder</b>.</li>
+        <li>Press <b>Find files</b>. Each file gets a status:
+          <span class="pill ready">Ready</span> good to go,
+          <span class="pill check">Check</span> have a quick look,
+          <span class="pill problem">Problem</span> needs your help (the reason is shown under it).</li>
+        <li>Read the <b>Now</b> and <b>Will become</b> columns. Folders are on top; the file is underneath, inside them.</li>
+        <li>Wrong movie or show? Press <b>Change match</b> on that row and pick the right one.</li>
+        <li>Wrong season or episode number? Press <b>Fix episode</b>.</li>
+        <li>Want your own name (for example an English title of a foreign film)? Press <b>Type name</b>.</li>
+        <li>Click a column title (<b>Status</b>, <b>Now</b>, <b>Will become</b>, <b>Matched to</b>) to sort the list.</li>
+        <li>Tick the files you want, then press the big <b>Rename … files</b> button at the bottom.</li>
+      </ol>
+
+      <h3>3. Audiobooks: rename files and organize folders</h3>
+      <ol>
+        <li>Open <b>Audiobooks</b> → <b>Rename &amp; organize</b>.</li>
+        <li>Choose the folder with your books, then press <b>Find books</b>.</li>
+        <li>Check <b>Author</b>, <b>Series</b>, <b>#</b> (book number in the series) and <b>Title</b>. Click a box to type in it. Leave <b>Series</b> empty for a standalone book.</li>
+        <li>Not sure of a name? Press <b>Look up</b> to search Google Books or Open Library, or to open sites like Audible or Goodreads in your browser.</li>
+        <li>Press <b>Rename files</b> to clean up the file names only. Press <b>Organize folders</b> to move the books into <code>Author › Series › # - Title</code>. You can do one, the other, or both.</li>
+        <li>Tip: on <b>Organize folders</b> you can choose your Audiobookshelf library folder as the destination.</li>
+      </ol>
+
+      <h3>4. Join MP3s into one M4B audiobook</h3>
+      <ol>
+        <li>Open <b>Audiobooks</b> → <b>MP3 → M4B</b>.</li>
+        <li>Choose the folder of <b>one</b> book and press <b>Open book</b>.</li>
+        <li>Check the book details at the top (they are saved inside the M4B file).</li>
+        <li>In the track list: untick tracks you don't want (publisher intros and outros are already unticked), use ▲ ▼ to change the order, and edit chapter names.</li>
+        <li>Press <b>Make M4B</b> and wait for the bar to fill. Your MP3s are moved to the backup folder (shown on <b>Settings</b> → <b>MP3 → M4B</b>).</li>
+      </ol>
+
+      <h3>5. Undo</h3>
+      <ol><li>Open <b>History &amp; Undo</b>.</li><li>Find the change (newest is on top) and press <b>Undo</b>.</li></ol>
+
+      <h3>6. Change how names look</h3>
+      <ol>
+        <li>Open <b>Settings</b> → <b>Naming rules</b>.</li>
+        <li>Edit a rule. A <code>/</code> makes a folder. Words in <code>{curly brackets}</code> are filled in for you. The green example under each rule updates as you type.</li>
+        <li>Use <b>Try it</b> to paste a messy file name and see what Renamarr would make of it.</li>
+        <li>Press <b>Save naming rules</b>.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ ABOUT ============ -->
+  <section class="page" id="page-about">
+    <div class="card">
+      <div class="about-hero"><img src="/logo.png" alt=""><div><h2>Renamarr</h2><div class="muted" id="about-version"></div></div></div>
+      <h3 style="margin-top:20px">Why Renamarr exists</h3>
+      <blockquote>I had trouble renaming my movies, shows and audiobooks, and every tool I tried was full of complicated stuff. I just wanted something simple that does the job. So this is it: a tool for the noob, by a noob.</blockquote>
+      <div id="donate-box" style="margin-top:18px"></div>
     </div>
     <div class="card">
-      <h3 style="margin-top:0">Naming rules</h3>
-      <p class="muted">A <code>/</code> makes a folder. Fields in curly brackets are filled in for you. Empty fields disappear neatly.</p>
-      <div id="templates"></div>
-      <div class="row" style="margin-top:10px"><button class="btn primary" id="save-templates">Save naming rules</button><button class="btn" id="reset-templates">Back to defaults</button></div>
+      <h3>Licence</h3>
+      <p>Renamarr is free and open source under the <b>MIT licence</b>. You can use, copy and change it; keep the copyright notice. <a id="repo-link" target="_blank" rel="noopener">See the source code</a>.</p>
+      <p class="muted" id="about-copy"></p>
+      <h3>Names come from these services</h3>
+      <ul class="muted">
+        <li>This product uses the TMDB API but is not endorsed or certified by <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>.</li>
+        <li>TV data from <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a> (CC BY-SA 4.0).</li>
+        <li>Anime names from <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>, used for free, non-commercial purposes.</li>
+        <li>Movie data from <a href="https://www.omdbapi.com" target="_blank" rel="noopener">OMDb</a> (CC BY-NC 4.0), when you add an OMDb key.</li>
+        <li>TV and movie data from <a href="https://thetvdb.com" target="_blank" rel="noopener">TheTVDB</a>, when you add a TheTVDB key.</li>
+        <li>Book data from <a href="https://books.google.com" target="_blank" rel="noopener">Google Books</a> and <a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a>.</li>
+        <li>M4B files are made with <a href="https://ffmpeg.org" target="_blank" rel="noopener">FFmpeg</a>, a separate free program.</li>
+      </ul>
+      <p class="muted">Renamarr only renames, moves and converts files on your own computer. It doesn't download, share or remove copy protection from anything.</p>
     </div>
-    <div class="card">
-      <h3 style="margin-top:0">MP3 → M4B</h3>
-      <div class="grid">
-        <div><label>Backup folder for original MP3s (blank = default)</label><input type="text" id="backup-dir"></div>
-        <div><label>Sound quality</label><select id="bitrate"><option value="48k">48k (smaller)</option><option value="64k">64k (good for speech)</option><option value="96k">96k</option><option value="128k">128k (music-like)</option></select></div>
-      </div>
-      <p class="muted" style="margin-top:12px">Words that mark a track as a likely intro or outro (one per line):</p>
-      <textarea id="skip-words" rows="6"></textarea>
-      <div class="row" style="margin-top:10px"><button class="btn primary" id="save-m4b">Save</button></div>
-    </div>
-    <p class="muted" id="version"></p>
   </section>
 </main>
 
-<div class="bar" id="bar"><div class="in" id="bar-in"></div></div>
+<footer>
+  <div id="foot-copy"></div>
+  <div>Made in 🇨🇦 🇧🇩</div>
+</footer>
 
 <div class="modal" id="modal"><div class="box" id="modal-box"></div></div>
 
@@ -190,11 +314,13 @@ code{background:var(--grey-bg);padding:1px 5px;border-radius:5px}
 "use strict";
 const TOKEN = "__TOKEN__";
 const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let INFO = null;
 const state = {page:"video", video:null, books:null, m4b:null, vfilter:"all", bfilter:"all",
-  vsel:new Set(), bsel:new Set()};
+  vsel:new Set(), bsel:new Set(), vsort:{key:"status", dir:1}};
 const LABEL = {ready:"Ready", check:"Check", problem:"Problem"};
+const STATUS_ORDER = {problem:0, check:1, ready:2};
 
 async function api(path, body={}) {
   const res = await fetch("/api/" + path, {method:"POST", headers:{"Content-Type":"application/json","X-Renamarr":TOKEN}, body:JSON.stringify(body)});
@@ -208,38 +334,60 @@ function flash(text, kind="err") {
   if (text) window.scrollTo({top:0, behavior:"smooth"});
 }
 function busy(el, text) { el.innerHTML = `<div class="card"><span class="spinner"></span> ${esc(text)}</div>`; }
+const pad = n => String(n).padStart(2, "0");
+
+// ---------- theme ----------
+const THEMES = {auto:"🌓 Auto", light:"☀️ Light", dark:"🌙 Dark"};
+function applyTheme() {
+  const t = localStorage.getItem("renamarr-theme") || "auto";
+  const dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("#theme").textContent = THEMES[t];
+}
+$("#theme").onclick = () => {
+  const order = ["auto", "light", "dark"]; const t = localStorage.getItem("renamarr-theme") || "auto";
+  localStorage.setItem("renamarr-theme", order[(order.indexOf(t) + 1) % 3]); applyTheme();
+};
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
+applyTheme();
 
 // ---------- navigation ----------
-$("#nav").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  show(b.dataset.page);
-});
+$("#nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(b.dataset.page); });
 function show(page) {
   state.page = page; flash("");
-  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.page === page));
-  document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "page-" + page));
+  $$("nav button").forEach(b => b.classList.toggle("on", b.dataset.page === page));
+  $$(".page").forEach(p => p.classList.toggle("on", p.id === "page-" + page));
   if (page === "history") loadHistory();
-  if (page === "settings") fillSettings();
-  renderBar();
+  if (page === "settings") renderSettings();
+  window.scrollTo({top:0});
 }
+function subTabs(groupId, onShow) {
+  const group = $("#" + groupId);
+  group.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    $$("button", group).forEach(x => x.classList.toggle("on", x === b));
+    $$("button", group).forEach(x => { $("#sub-" + x.dataset.sub).style.display = x === b ? "" : "none"; });
+    if (onShow) onShow(b.dataset.sub);
+  });
+}
+subTabs("book-tabs");
+subTabs("settings-tabs");
 
 // ---------- folder browser ----------
-document.addEventListener("click", e => {
-  const b = e.target.closest("[data-browse]"); if (b) browse(b.dataset.browse);
-});
+document.addEventListener("click", e => { const b = e.target.closest("[data-browse]"); if (b) browse(b.dataset.browse); });
 async function browse(inputId, path) {
   const input = $("#" + inputId);
   try {
     const d = await api("browse", {path: path || input.value || INFO.home});
     const box = $("#modal-box");
-    box.innerHTML = `<h3 style="margin-top:0">Choose a folder</h3>
-      <p class="path muted" style="word-break:break-all">${esc(d.path)}</p>
+    box.innerHTML = `<h3>Choose a folder</h3>
+      <p class="mono muted">${esc(d.path)}</p>
       <div class="list">${d.parent ? `<div data-go="${esc(d.parent)}">⬆ Up one level</div>` : ""}
       ${d.folders.map(f => `<div data-go="${esc(f.path)}">📁 ${esc(f.name)}</div>`).join("") || '<p class="muted" style="padding:10px">No folders inside.</p>'}</div>
       <div class="row" style="margin-top:14px;justify-content:flex-end">
         <button class="btn" data-close>Cancel</button>
         <button class="btn primary" id="pick">Use this folder</button></div>`;
-    box.querySelectorAll("[data-go]").forEach(el => el.onclick = () => browse(inputId, el.dataset.go));
+    $$("[data-go]", box).forEach(el => el.onclick = () => browse(inputId, el.dataset.go));
     $("#pick").onclick = () => { if (d.path === "This PC") return; input.value = d.path; closeModal(); };
     openModal();
   } catch (err) { flash(err.message); }
@@ -249,78 +397,134 @@ function closeModal() { $("#modal").classList.remove("on"); }
 $("#modal").addEventListener("click", e => { if (e.target.id === "modal" || e.target.closest("[data-close]")) closeModal(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 
-// ---------- shared table bits ----------
-function counts(items) {
-  const c = {all:items.length, ready:0, check:0, problem:0};
-  items.forEach(i => c[i.status]++); return c;
+// ---------- shared bits ----------
+function tree(path, cls="") {
+  // Folders on top, each one indented under the folder that holds it; the file last.
+  const parts = String(path || "").split(/[\\/]/).filter(Boolean);
+  if (!parts.length) return '<span class="muted">—</span>';
+  return `<div class="tree ${cls}">` + parts.map((p, i) => {
+    const last = i === parts.length - 1;
+    const lead = i ? "&nbsp;".repeat((i - 1) * 3) + "└&nbsp;" : "";
+    return `<div class="${last ? "file" : ""}">${lead}${last ? "🎬" : "📁"} ${esc(p)}</div>`;
+  }).join("") + "</div>";
 }
+function folderTree(path, cls="", endIsFolder=true) {
+  const parts = String(path || "").split(/[\\/]/).filter(Boolean);
+  if (!parts.length) return '<span class="muted">—</span>';
+  return `<div class="tree ${cls}">` + parts.map((p, i) => {
+    const lead = i ? "&nbsp;".repeat((i - 1) * 3) + "└&nbsp;" : "";
+    const last = i === parts.length - 1;
+    return `<div class="${last && !endIsFolder ? "file" : ""}">${lead}${last && !endIsFolder ? "🎧" : "📁"} ${esc(p)}</div>`;
+  }).join("") + "</div>";
+}
+function counts(items) { const c = {all:items.length, ready:0, check:0, problem:0}; items.forEach(i => c[i.status]++); return c; }
 function filterBar(kind, items) {
   const c = counts(items), cur = state[kind + "filter"];
   const names = {all:"All", ready:"Ready", check:"Check", problem:"Problem"};
-  return `<div class="filters">${Object.keys(names).map(k =>
+  return `<div class="filters"><span class="muted">Show:</span>${Object.keys(names).map(k =>
     `<button data-filter="${kind}:${k}" class="${cur===k?"on":""}">${names[k]} (${c[k]})</button>`).join("")}</div>`;
 }
 document.addEventListener("click", e => {
   const f = e.target.closest("[data-filter]"); if (!f) return;
-  const [kind, val] = f.dataset.filter.split(":");
-  state[kind + "filter"] = val;
+  const [kind, val] = f.dataset.filter.split(":"); state[kind + "filter"] = val;
   kind === "v" ? renderVideo() : renderBooks();
 });
+function doneMessage(result, verb) {
+  let text = `Done: ${result.moved} file(s) ${verb}. You can undo this on the History & Undo page.`;
+  if (result.errors.length) text += "\nSome files were skipped:\n" + result.errors.join("\n");
+  flash(text, result.errors.length ? "info" : "ok");
+}
+function serviceOptions(kind, selected) {
+  const ids = Object.keys(INFO.services).filter(id => INFO.services[id].kinds.includes(kind) && INFO.services_ready[id]);
+  return `<option value="auto">Automatic</option>` + ids.map(id => `<option value="${id}" ${selected===id?"selected":""}>${esc(INFO.services[id].name)}</option>`).join("");
+}
 
 // ---------- movies & TV ----------
 $("#video-scan").onclick = async () => {
-  const folder = $("#video-folder").value.trim();
-  flash(""); busy($("#video-results"), "Reading file names and looking them up on TMDb… big folders can take a minute.");
+  flash(""); busy($("#video-results"), "Reading file names and looking them up online… big folders can take a minute.");
   try {
-    state.video = await api("video/scan", {folder});
-    state.vsel = new Set(state.video.items.filter(i => i.status === "ready").map(i => i.id));
+    state.video = await api("video/scan", {folder:$("#video-folder").value.trim()});
+    state.vsel = new Set(state.video.items.filter(i => i.status === "ready" && i.new).map(i => i.id));
     renderVideo();
   } catch (err) { $("#video-results").innerHTML = ""; flash(err.message); }
 };
+function sortVideo(items) {
+  const {key, dir} = state.vsort;
+  const val = i => key === "status" ? STATUS_ORDER[i.status] + i.current.toLowerCase()
+    : key === "now" ? i.current.toLowerCase() : key === "new" ? (i.new || "~").toLowerCase()
+    : ((i.match && i.match.title) || "~").toLowerCase();
+  return [...items].sort((a, b) => { const x = val(a), y = val(b); return x < y ? -dir : x > y ? dir : 0; });
+}
+function sortHead(key, label) {
+  const s = state.vsort; const arrow = s.key === key ? (s.dir > 0 ? " ▲" : " ▼") : "";
+  return `<th class="sort" data-sort="${key}" title="Click to sort">${label}${arrow}</th>`;
+}
 function renderVideo() {
   const el = $("#video-results"); const d = state.video;
-  if (!d) { el.innerHTML = ""; renderBar(); return; }
-  const items = d.items.filter(i => state.vfilter === "all" || i.status === state.vfilter);
-  if (!d.items.length) { el.innerHTML = `<div class="notice ok">All done here. Nothing left to rename in this folder.</div>`; renderBar(); return; }
+  if (!d) { el.innerHTML = ""; return; }
+  if (!d.items.length) { el.innerHTML = `<div class="notice ok">All done here. Nothing left to rename in this folder.</div>`; return; }
+  const items = sortVideo(d.items.filter(i => state.vfilter === "all" || i.status === state.vfilter));
+  const n = [...state.vsel].filter(id => d.items.some(i => i.id === id && i.new)).length;
   el.innerHTML = filterBar("v", d.items) + `<table><thead><tr>
-    <th style="width:34px"><input type="checkbox" id="v-all" title="Tick all ready"></th>
-    <th>Status</th><th>Now</th><th>Will become</th><th>Matched to</th></tr></thead><tbody>
+    <th style="width:34px"><input type="checkbox" id="v-all" title="Tick all shown"></th>
+    ${sortHead("status","Status")}${sortHead("now","Now")}${sortHead("new","Will become")}${sortHead("match","Matched to")}</tr></thead><tbody>
     ${items.map(i => `<tr>
       <td><input type="checkbox" data-vsel="${esc(i.id)}" ${state.vsel.has(i.id)?"checked":""} ${i.new?"":"disabled"}></td>
-      <td><span class="pill ${i.status}">${LABEL[i.status]}</span>${i.reason?`<div class="muted" style="max-width:220px;margin-top:4px">${esc(i.reason)}</div>`:""}</td>
-      <td class="path">${esc(i.current)}${i.subtitles.length?`<div class="muted">+ ${i.subtitles.length} subtitle file(s)</div>`:""}</td>
-      <td class="path new">${i.new ? esc(i.new) : '<span class="muted">—</span>'}</td>
-      <td>${i.match ? `<b>${esc(i.match.title)}</b> ${i.match.year?`(${i.match.year})`:""}<div class="muted">${i.match.kind==="tv"?"TV show":"Movie"}${i.season!=null&&i.match.kind==="tv"?` · S${String(i.season).padStart(2,"0")}E${String(i.episodes[0]).padStart(2,"0")}`:""}</div>` : `<span class="muted">Not matched</span>`}
-        <div class="row" style="margin-top:6px"><button class="btn small" data-change="${esc(i.id)}">Change match</button>${i.kind==="episode"?`<button class="btn small" data-ep="${esc(i.id)}">Fix episode</button>`:""}</div></td>
-    </tr>`).join("")}</tbody></table>`;
-  el.querySelectorAll("[data-vsel]").forEach(cb => cb.onchange = () => { cb.checked ? state.vsel.add(cb.dataset.vsel) : state.vsel.delete(cb.dataset.vsel); renderBar(); });
+      <td><span class="pill ${i.status}">${LABEL[i.status]}</span>${i.reason?`<div class="muted" style="max-width:210px;margin-top:4px">${esc(i.reason)}</div>`:""}</td>
+      <td>${tree(i.current)}${i.subtitles.length?`<div class="muted">+ ${i.subtitles.length} subtitle file(s) move with it</div>`:""}</td>
+      <td>${i.new ? tree(i.new, "new") : '<span class="muted">—</span>'}</td>
+      <td>${i.match ? `<b>${esc(i.match.title)}</b> ${i.match.year?`(${i.match.year})`:""}${i.match.original_title && i.match.original_title !== i.match.title ? `<div class="muted">${esc(i.match.original_title)}</div>`:""}<div class="muted">${i.match.kind==="tv"?"TV show":"Movie"}${i.season!=null&&i.match.kind==="tv"&&i.episodes.length?` · S${pad(i.season)}E${pad(i.episodes[0])}`:""} · ${esc((INFO.services[i.match.provider]||{}).name||"")}</div>` : `<span class="muted">Not matched</span>`}
+        <div class="row" style="margin-top:6px;gap:6px">
+          <button class="btn small" data-change="${esc(i.id)}">Change match</button>
+          ${i.kind==="episode"?`<button class="btn small" data-ep="${esc(i.id)}">Fix episode</button>`:""}
+          <button class="btn small" data-type="${esc(i.id)}">Type name</button></div></td>
+    </tr>`).join("")}</tbody></table>
+    <div class="actionbar"><div class="grow"><b>${n}</b> of ${d.items.length} file(s) ticked
+      <div class="muted">The file is renamed and moved into the new folders, inside <span class="mono">${esc(d.root)}</span>, unless you choose another folder:</div></div>
+      <input type="text" id="v-dest" placeholder="(same folder)" style="max-width:280px" value="${esc(state.vdest||"")}">
+      <button class="btn" data-browse="v-dest">Browse…</button>
+      <button class="btn primary big" id="v-apply" ${n?"":"disabled"}>Rename ${n} file${n===1?"":"s"}</button></div>`;
+  $$("[data-vsel]", el).forEach(cb => cb.onchange = () => { cb.checked ? state.vsel.add(cb.dataset.vsel) : state.vsel.delete(cb.dataset.vsel); renderVideo(); });
   $("#v-all").onchange = e => { items.forEach(i => { if (i.new) e.target.checked ? state.vsel.add(i.id) : state.vsel.delete(i.id); }); renderVideo(); };
-  el.querySelectorAll("[data-change]").forEach(b => b.onclick = () => changeMatch(b.dataset.change));
-  el.querySelectorAll("[data-ep]").forEach(b => b.onclick = () => fixEpisode(b.dataset.ep));
-  renderBar();
+  $$("[data-sort]", el).forEach(th => th.onclick = () => { const k = th.dataset.sort; state.vsort = {key:k, dir: state.vsort.key === k ? -state.vsort.dir : 1}; renderVideo(); });
+  $$("[data-change]", el).forEach(b => b.onclick = () => changeMatch(b.dataset.change));
+  $$("[data-ep]", el).forEach(b => b.onclick = () => fixEpisode(b.dataset.ep));
+  $$("[data-type]", el).forEach(b => b.onclick = () => typeName(b.dataset.type));
+  $("#v-dest").oninput = e => state.vdest = e.target.value;
+  $("#v-apply").onclick = applyVideo;
+}
+async function applyVideo() {
+  const ids = [...state.vsel]; const btn = $("#v-apply"); btn.disabled = true; btn.textContent = "Renaming…";
+  try {
+    const r = await api("video/apply", {ids, dest:($("#v-dest").value || "").trim()});
+    state.video = {root:r.root, items:r.items}; state.vsel.clear(); renderVideo(); doneMessage(r.result, "renamed");
+  } catch (err) { flash(err.message); renderVideo(); }
 }
 function changeMatch(id) {
   const item = state.video.items.find(i => i.id === id);
+  const kind = item.kind === "episode" ? "tv" : "movie";
   const box = $("#modal-box");
-  box.innerHTML = `<h3 style="margin-top:0">Find the right match</h3>
-    <p class="muted path">${esc(item.current)}</p>
-    <div class="row"><div class="grow"><input type="text" id="q" value="${esc(item.title)}"></div>
+  box.innerHTML = `<h3>Find the right match</h3>
+    <p class="muted mono">${esc(item.current)}</p>
+    <div class="row"><div class="grow"><input type="text" id="q" value="${esc(item.title)}" placeholder="Name"></div>
     <input type="number" id="qy" placeholder="Year" style="width:100px" value="${item.year||""}">
-    <select id="qk" style="width:120px"><option value="movie">Movie</option><option value="tv" ${item.kind==="episode"?"selected":""}>TV show</option></select>
+    <select id="qk" style="width:120px"><option value="movie">Movie</option><option value="tv" ${kind==="tv"?"selected":""}>TV show</option></select>
+    <select id="qs" style="width:170px" title="Which service to search">${serviceOptions(kind)}</select>
     <button class="btn primary" id="qgo">Search</button></div>
     <label class="inline" style="margin:10px 0"><input type="checkbox" id="qsame" checked> Use for all files with the same name</label>
     <div id="qres"></div>
-    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Close</button></div>`;
+    <div class="row" style="justify-content:space-between;margin-top:12px"><span class="muted">Can't find it? Close this and press <b>Type name</b>.</span><button class="btn" data-close>Close</button></div>`;
   openModal();
+  $("#qk").onchange = () => { $("#qs").innerHTML = serviceOptions($("#qk").value); };
   const go = async () => {
     $("#qres").innerHTML = '<span class="spinner"></span> Searching…';
     try {
-      const r = await api("video/search", {query:$("#q").value, year:$("#qy").value, kind:$("#qk").value});
-      $("#qres").innerHTML = r.results.length ? r.results.map((c, n) => `<div class="result">
-        ${c.poster?`<img src="https://image.tmdb.org/t/p/w92${esc(c.poster)}" alt="">`:`<img alt="">`}
-        <div class="grow"><b>${esc(c.title)}</b> ${c.year?`(${c.year})`:""}<div class="muted">${esc(c.overview)}</div></div>
-        <button class="btn primary" data-use="${n}">Use this</button></div>`).join("") : '<p class="muted">Nothing found. Try a shorter name, or remove the year.</p>';
-      $("#qres").querySelectorAll("[data-use]").forEach(b => b.onclick = async () => {
+      const r = await api("video/search", {query:$("#q").value, year:$("#qy").value, kind:$("#qk").value, service:$("#qs").value});
+      $("#qres").innerHTML = `<p class="muted">Results from ${esc(r.service)}:</p>` + (r.results.length ? r.results.map((c, n) => `<div class="result">
+        ${c.poster?`<img src="${esc(c.poster)}" alt="">`:`<img alt="">`}
+        <div class="grow"><b>${esc(c.title)}</b> ${c.year?`(${c.year})`:""}${c.original_title && c.original_title!==c.title?`<div class="muted">${esc(c.original_title)}</div>`:""}<div class="muted">${esc(c.overview)}</div></div>
+        <button class="btn primary" data-use="${n}">Use this</button></div>`).join("") : '<p class="muted">Nothing found. Try a shorter name, remove the year, or pick another service.</p>');
+      $$("[data-use]", $("#qres")).forEach(b => b.onclick = async () => {
         try {
           state.video = await api("video/match", {id, match:r.results[+b.dataset.use], apply_to_same:$("#qsame").checked});
           state.video.items.forEach(i => { if (i.status === "ready" && i.new) state.vsel.add(i.id); });
@@ -330,12 +534,11 @@ function changeMatch(id) {
     } catch (err) { $("#qres").innerHTML = `<div class="notice err">${esc(err.message)}</div>`; }
   };
   $("#qgo").onclick = go; $("#q").onkeydown = e => { if (e.key === "Enter") go(); };
-  go();
+  if (item.title) go();
 }
 function fixEpisode(id) {
   const item = state.video.items.find(i => i.id === id);
-  const box = $("#modal-box");
-  box.innerHTML = `<h3 style="margin-top:0">Fix season or episode</h3><p class="muted path">${esc(item.current)}</p>
+  $("#modal-box").innerHTML = `<h3>Fix season or episode</h3><p class="muted mono">${esc(item.current)}</p>
     <div class="row"><label>Season <input type="number" id="fs" value="${item.season??""}" style="width:90px"></label>
     <label>Episode <input type="number" id="fe" value="${item.episodes[0]??""}" style="width:90px"></label></div>
     <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-close>Cancel</button><button class="btn primary" id="fsave">Save</button></div>`;
@@ -344,6 +547,46 @@ function fixEpisode(id) {
     try { state.video = await api("video/edit", {id, season:$("#fs").value, episode:$("#fe").value}); closeModal(); renderVideo(); }
     catch (err) { closeModal(); flash(err.message); }
   };
+}
+function typeName(id) {
+  const item = state.video.items.find(i => i.id === id);
+  const o = item.override || {}; const m = item.match || {};
+  const tv = (o.kind || item.kind) === "episode";
+  $("#modal-box").innerHTML = `<h3>Type the name yourself</h3>
+    <p class="muted mono">${esc(item.current)}</p>
+    <p class="muted">Fill in only what you want to change. Empty boxes use the name found online. The naming rule (Settings → Naming rules) builds the folders and file name from these.</p>
+    <div class="row" style="margin-bottom:10px"><label class="inline"><input type="radio" name="tk" value="movie" ${tv?"":"checked"}> Movie</label>
+      <label class="inline"><input type="radio" name="tk" value="episode" ${tv?"checked":""}> TV episode</label></div>
+    <div class="grid">
+      <div><label id="tl">${tv?"Show name":"Title"}</label><input type="text" id="t-title" value="${esc(o.title||"")}" placeholder="${esc(m.title||item.title)}"></div>
+      <div><label>Year</label><input type="number" id="t-year" value="${esc(o.year||"")}" placeholder="${esc(m.year||item.year||"")}"></div>
+      <div><label>Original title (for the {original_title} field)</label><input type="text" id="t-orig" value="${esc(o.original_title||"")}" placeholder="${esc(m.original_title||"")}"></div>
+    </div>
+    <div class="grid" id="t-tv" style="margin-top:10px;${tv?"":"display:none"}">
+      <div><label>Season</label><input type="number" id="t-season" value="${esc(o.season ?? item.season ?? "")}"></div>
+      <div><label>Episode</label><input type="number" id="t-ep" value="${esc(o.episode ?? item.episodes[0] ?? "")}"></div>
+      <div><label>Episode title</label><input type="text" id="t-eptitle" value="${esc(o.episode_title||"")}" placeholder="${esc((item.episode_titles||[]).join(" & "))}"></div>
+    </div>
+    <details style="margin-top:14px" ${o.custom?"open":""}><summary><b>Or write the whole new name myself</b></summary>
+      <p class="muted">Use <code>/</code> for folders. Example: <code>Amélie (2001)/Amélie - The Fabulous Destiny (2001)</code>. The file ending (.mkv) is added for you.</p>
+      <input type="text" id="t-custom" value="${esc(o.custom||"")}" placeholder="Folder/Sub folder/File name"></details>
+    <div class="row" style="justify-content:space-between;margin-top:16px">
+      <button class="btn" id="t-clear">Clear my changes</button>
+      <div class="row"><button class="btn" data-close>Cancel</button><button class="btn primary" id="t-save">Use this name</button></div></div>`;
+  openModal();
+  $$("input[name=tk]").forEach(r => r.onchange = () => { const isTv = r.value === "episode" && r.checked; $("#t-tv").style.display = isTv ? "" : "none"; $("#tl").textContent = isTv ? "Show name" : "Title"; });
+  const send = async override => {
+    try { state.video = await api("video/edit", {id, override}); const it = state.video.items.find(i => i.id === id);
+      if (it && it.new) state.vsel.add(id); closeModal(); renderVideo(); }
+    catch (err) { closeModal(); flash(err.message); }
+  };
+  $("#t-save").onclick = () => {
+    const kind = $("input[name=tk]:checked").value;
+    send({kind, title:$("#t-title").value, year:$("#t-year").value, original_title:$("#t-orig").value,
+      season: kind==="episode" ? $("#t-season").value : "", episode: kind==="episode" ? $("#t-ep").value : "",
+      episode_title: kind==="episode" ? $("#t-eptitle").value : "", custom:$("#t-custom").value});
+  };
+  $("#t-clear").onclick = () => send({});
 }
 
 // ---------- audiobooks ----------
@@ -357,82 +600,92 @@ $("#books-scan").onclick = async () => {
 };
 function renderBooks() {
   const el = $("#books-results"); const d = state.books;
-  if (!d) { el.innerHTML = ""; renderBar(); return; }
-  if (!d.items.length) { el.innerHTML = `<div class="notice ok">All books here are sorted.</div>`; renderBar(); return; }
+  if (!d) { el.innerHTML = ""; return; }
+  if (!d.items.length) { el.innerHTML = `<div class="notice ok">No books left in this folder.</div>`; return; }
   const items = d.items.filter(i => state.bfilter === "all" || i.status === state.bfilter);
-  const inp = (i, f, w) => `<input class="cell-input" type="text" data-bid="${esc(i.id)}" data-f="${f}" value="${esc(i[f])}" style="width:${w}">`;
+  const inp = (i, f, w, ph="") => `<input class="cell-input" type="text" data-bid="${esc(i.id)}" data-f="${f}" value="${esc(i[f])}" placeholder="${ph}" style="width:${w}">`;
+  const sel = [...state.bsel].filter(id => d.items.some(i => i.id === id && i.status !== "problem"));
+  const n = sel.length;
   el.innerHTML = filterBar("b", d.items) + `<table><thead><tr>
     <th style="width:34px"><input type="checkbox" id="b-all"></th><th>Status</th><th>Now</th>
-    <th>Author</th><th>Series</th><th style="width:60px">#</th><th>Title</th><th>Will go to</th></tr></thead><tbody>
+    <th>Author</th><th>Series</th><th style="width:60px">#</th><th>Title</th><th>Rename files →</th><th>Organize folders →</th></tr></thead><tbody>
     ${items.map(i => `<tr>
-      <td><input type="checkbox" data-bsel="${esc(i.id)}" ${state.bsel.has(i.id)?"checked":""} ${i.new?"":"disabled"}></td>
-      <td><span class="pill ${i.status}">${LABEL[i.status]}</span>${i.reason?`<div class="muted" style="max-width:200px;margin-top:4px">${esc(i.reason)}</div>`:""}</td>
-      <td class="path">${esc(i.current)}<div class="muted">${i.audio_count} file(s) · ${esc(i.formats.join(", "))}</div></td>
-      <td>${inp(i,"author","100%")}</td><td>${inp(i,"series","100%")}<div class="muted">blank = standalone</div></td>
+      <td><input type="checkbox" data-bsel="${esc(i.id)}" ${state.bsel.has(i.id)?"checked":""} ${i.status==="problem"?"disabled":""}></td>
+      <td><span class="pill ${i.status}">${LABEL[i.status]}</span>${i.reason?`<div class="muted" style="max-width:190px;margin-top:4px">${esc(i.reason)}</div>`:""}
+        <div style="margin-top:6px"><button class="btn small" data-look="${esc(i.id)}">Look up</button></div></td>
+      <td>${folderTree(i.current, "", !i.single_file)}<div class="muted">${i.audio_count} file(s) · ${esc(i.formats.join(", "))}</div></td>
+      <td>${inp(i,"author","100%")}</td><td>${inp(i,"series","100%","none")}<div class="muted">empty = standalone</div></td>
       <td>${inp(i,"sequence","52px")}</td><td>${inp(i,"title","100%")}</td>
-      <td class="path new">${i.new ? esc(i.new) + "/" : '<span class="muted">—</span>'}</td></tr>`).join("")}
-    </tbody></table>`;
-  el.querySelectorAll("[data-bsel]").forEach(cb => cb.onchange = () => { cb.checked ? state.bsel.add(cb.dataset.bsel) : state.bsel.delete(cb.dataset.bsel); renderBar(); });
-  $("#b-all").onchange = e => { items.forEach(i => { if (i.new) e.target.checked ? state.bsel.add(i.id) : state.bsel.delete(i.id); }); renderBooks(); };
-  el.querySelectorAll("[data-bid]").forEach(input => input.onchange = async () => {
-    const id = input.dataset.bid; const fields = {}; fields[input.dataset.f] = input.value;
-    try {
-      state.books = await api("books/edit", {id, fields});
-      const b = state.books.items.find(x => x.id === id);
-      if (b && b.status !== "problem") state.bsel.add(id); else state.bsel.delete(id);
-      renderBooks();
-    } catch (err) { flash(err.message); }
-  });
-  renderBar();
-}
-
-// ---------- bottom action bar ----------
-function renderBar() {
-  const bar = $("#bar"), inner = $("#bar-in");
-  let html = "";
-  if (state.page === "video" && state.video && state.video.items.length) {
-    const n = [...state.vsel].filter(id => state.video.items.some(i => i.id === id && i.new)).length;
-    html = `<div class="grow"><b>${n}</b> of ${state.video.items.length} file(s) ticked
-      <div class="muted">Files are moved inside <span class="path">${esc(state.video.root)}</span> unless you choose another folder:</div></div>
-      <input type="text" id="v-dest" placeholder="(same folder)" style="max-width:300px">
-      <button class="btn" data-browse="v-dest">Browse…</button>
-      <button class="btn primary big" id="v-apply" ${n?"":"disabled"}>Rename ${n} file${n===1?"":"s"}</button>`;
-  } else if (state.page === "books" && state.books && state.books.items.length) {
-    const n = [...state.bsel].filter(id => state.books.items.some(i => i.id === id && i.new)).length;
-    html = `<div class="grow"><b>${n}</b> of ${state.books.items.length} book(s) ticked
-      <div class="muted">Books are sorted inside <span class="path">${esc(state.books.root)}</span> unless you choose your Audiobookshelf folder:</div></div>
-      <input type="text" id="b-dest" placeholder="(same folder)" style="max-width:300px">
+      <td class="mono">${i.files_new.length ? i.files_new.map(f => `<div class="${i.files_now.includes(f)?"same":""}" style="color:var(--green)">🎧 ${esc(f)}</div>`).join("") + (i.files_total>3?`<div class="muted">… ${i.files_total} files</div>`:"") + (i.files_change?"":`<div class="muted">already named well</div>`) : '<span class="muted">—</span>'}</td>
+      <td>${i.new ? folderTree(i.new, "new") : '<span class="muted">—</span>'}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="actionbar">
+      <div class="grow"><b>${n}</b> of ${d.items.length} book(s) ticked
+        <div class="muted">Organize moves books inside <span class="mono">${esc(d.root)}</span> unless you choose your Audiobookshelf folder:</div></div>
+      <input type="text" id="b-dest" placeholder="(same folder)" style="max-width:260px" value="${esc(state.bdest||"")}">
       <button class="btn" data-browse="b-dest">Browse…</button>
-      <button class="btn primary big" id="b-apply" ${n?"":"disabled"}>Move ${n} book${n===1?"":"s"}</button>`;
-  }
-  bar.classList.toggle("on", !!html);
-  const keep = {v: $("#v-dest")?.value, b: $("#b-dest")?.value};
-  inner.innerHTML = html;
-  if ($("#v-dest") && keep.v) $("#v-dest").value = keep.v;
-  if ($("#b-dest") && keep.b) $("#b-dest").value = keep.b;
-  if ($("#v-apply")) $("#v-apply").onclick = applyVideo;
-  if ($("#b-apply")) $("#b-apply").onclick = applyBooks;
+      <button class="btn primary big" id="b-rename" ${n?"":"disabled"} title="Only renames the audio files, in their current folder">Rename files</button>
+      <button class="btn primary big" id="b-organize" ${n?"":"disabled"} title="Moves each book into Author / Series / Title folders">Organize folders</button></div>`;
+  $$("[data-bsel]", el).forEach(cb => cb.onchange = () => { cb.checked ? state.bsel.add(cb.dataset.bsel) : state.bsel.delete(cb.dataset.bsel); renderBooks(); });
+  $("#b-all").onchange = e => { items.forEach(i => { if (i.status !== "problem") e.target.checked ? state.bsel.add(i.id) : state.bsel.delete(i.id); }); renderBooks(); };
+  $$("[data-bid]", el).forEach(input => input.onchange = () => editBook(input.dataset.bid, {[input.dataset.f]: input.value}));
+  $$("[data-look]", el).forEach(b => b.onclick = () => lookupBook(b.dataset.look));
+  $("#b-dest").oninput = e => state.bdest = e.target.value;
+  $("#b-rename").onclick = () => applyBooks("rename");
+  $("#b-organize").onclick = () => applyBooks("organize");
 }
-async function applyVideo() {
-  const ids = [...state.vsel]; const btn = $("#v-apply"); btn.disabled = true; btn.textContent = "Renaming…";
+async function editBook(id, fields) {
   try {
-    const r = await api("video/apply", {ids, dest:$("#v-dest").value.trim()});
-    state.video = {root:r.root, items:r.items}; state.vsel.clear(); renderVideo();
-    doneMessage(r.result, "renamed");
-  } catch (err) { flash(err.message); renderBar(); }
+    state.books = await api("books/edit", {id, fields});
+    const b = state.books.items.find(x => x.id === id);
+    if (b && b.status !== "problem") state.bsel.add(id); else state.bsel.delete(id);
+    renderBooks();
+  } catch (err) { flash(err.message); }
 }
-async function applyBooks() {
-  const ids = [...state.bsel]; const btn = $("#b-apply"); btn.disabled = true; btn.textContent = "Moving…";
+async function applyBooks(action) {
+  const ids = [...state.bsel];
   try {
-    const r = await api("books/apply", {ids, dest:$("#b-dest").value.trim()});
-    state.books = {root:r.root, items:r.items}; state.bsel.clear(); renderBooks();
-    doneMessage(r.result, "moved");
-  } catch (err) { flash(err.message); renderBar(); }
+    const r = await api("books/apply", {ids, action, dest:($("#b-dest").value || "").trim()});
+    state.books = {root:r.root, items:r.items, search_links:r.search_links}; state.bsel = new Set(r.items.filter(i => i.status === "ready").map(i => i.id));
+    renderBooks(); doneMessage(r.result, action === "rename" ? "renamed" : "moved");
+  } catch (err) { flash(err.message); }
 }
-function doneMessage(result, verb) {
-  let text = `Done: ${result.moved} file(s) ${verb}. You can undo this on the History & Undo page.`;
-  if (result.errors.length) text += "\nSome files were skipped:\n" + result.errors.join("\n");
-  flash(text, result.errors.length ? "info" : "ok");
+function lookupBook(id) {
+  const b = state.books.items.find(x => x.id === id);
+  const links = state.books.search_links || [];
+  $("#modal-box").innerHTML = `<h3>Look up the book's name</h3>
+    <div class="row"><div class="grow"><input type="text" id="lt" value="${esc(b.title)}" placeholder="Title"></div>
+      <div class="grow"><input type="text" id="la" value="${esc(b.author)}" placeholder="Author (optional)"></div>
+      <input type="text" id="ll" placeholder="Language, e.g. de" style="width:150px" title="Optional 2-letter language code">
+      <select id="ls" style="width:150px"><option value="google_books">Google Books</option><option value="openlibrary">Open Library</option></select>
+      <button class="btn primary" id="lgo">Search</button></div>
+    <p class="muted" style="margin:10px 0 4px">Or open a website in your browser and copy the name from there:</p>
+    <div class="row" id="llinks">${links.map((l, n) => `<button class="btn small" data-link="${n}">${esc(l.name)} ↗</button>`).join("") || '<span class="muted">Add websites on Settings → Book websites.</span>'}</div>
+    <div id="lres" style="margin-top:10px"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Close</button></div>`;
+  openModal();
+  $$("[data-link]").forEach(btn => btn.onclick = () => {
+    const q = encodeURIComponent([$("#lt").value, $("#la").value].filter(Boolean).join(" "));
+    window.open(links[+btn.dataset.link].url.replace("{query}", q), "_blank", "noopener");
+  });
+  const go = async () => {
+    $("#lres").innerHTML = '<span class="spinner"></span> Searching…';
+    try {
+      const r = await api("books/lookup", {title:$("#lt").value, author:$("#la").value, language:$("#ll").value, service:$("#ls").value});
+      $("#lres").innerHTML = `<p class="muted">Results from ${esc(r.service)}:</p>` + (r.results.length ? r.results.map((h, n) => `<div class="result"><div class="grow">
+        <b>${esc(h.title)}</b> ${h.year?`(${esc(h.year)})`:""}<div>${esc(h.author)}</div>
+        <div class="muted">${h.series?`Series: ${esc(h.series)} · `:""}${h.language?`Language: ${esc(h.language)} · `:""}${h.link?`<a href="${esc(h.link)}" target="_blank" rel="noopener">details ↗</a>`:""}</div></div>
+        <button class="btn primary" data-pick="${n}">Use this</button></div>`).join("") : '<p class="muted">Nothing found. Try fewer words or the other service.</p>');
+      $$("[data-pick]", $("#lres")).forEach(btn => btn.onclick = () => {
+        const h = r.results[+btn.dataset.pick]; closeModal();
+        const fields = {title:h.title, author:h.author.split(",")[0].trim()};
+        if (h.year) fields.year = h.year;
+        if (h.series) fields.series = h.series;
+        editBook(id, fields);
+      });
+    } catch (err) { $("#lres").innerHTML = `<div class="notice err">${esc(err.message)}</div>`; }
+  };
+  $("#lgo").onclick = go;
 }
 
 // ---------- M4B ----------
@@ -442,39 +695,37 @@ $("#m4b-open").onclick = async () => {
   catch (err) { $("#m4b-results").innerHTML = ""; flash(err.message); }
 };
 function fmt(sec) { sec = Math.round(sec); const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
-  return (h ? h + ":" + String(m).padStart(2,"0") : m) + ":" + String(s).padStart(2,"0"); }
+  return (h ? h + ":" + pad(m) : m) + ":" + pad(s); }
 function renderM4b() {
   const d = state.m4b, el = $("#m4b-results");
   const inc = d.tracks.filter(t => t.include);
   const total = inc.reduce((a, t) => a + t.duration, 0);
   const skipped = d.tracks.length - inc.length;
+  const names = {title:"Title",author:"Author",narrator:"Narrator",series:"Series",sequence:"Book # in series",year:"Year"};
   el.innerHTML = `${d.ffmpeg ? "" : `<div class="notice err">ffmpeg is missing. ${INFO.windows ? "Open PowerShell and run: winget install Gyan.FFmpeg — then restart Renamarr." : "Open a Terminal and run: sudo apt install ffmpeg — then reload this page."}</div>`}
-  <div class="card"><h3 style="margin-top:0">Book details (saved inside the M4B)</h3><div class="grid">
-    ${["title","author","narrator","series","sequence","year"].map(f => `<div><label>${{title:"Title",author:"Author",narrator:"Narrator",series:"Series",sequence:"Book # in series",year:"Year"}[f]}</label><input type="text" data-meta="${f}" value="${esc(d[f])}"></div>`).join("")}
+  <div class="card"><h3>Book details (saved inside the M4B)</h3><div class="grid">
+    ${Object.keys(names).map(f => `<div><label>${names[f]}</label><input type="text" data-meta="${f}" value="${esc(d[f])}"></div>`).join("")}
     <div><label>New file name</label><input type="text" data-meta="output_name" value="${esc(d.output_name)}"></div></div></div>
   <table><thead><tr><th style="width:40px">Use</th><th style="width:60px">Order</th><th>File</th><th>Chapter name</th><th style="width:80px">Length</th></tr></thead><tbody>
   ${d.tracks.map((t, n) => `<tr class="${t.include?"":"off"}">
     <td><input type="checkbox" data-inc="${n}" ${t.include?"checked":""}></td>
     <td class="arrows"><button data-up="${n}" title="Move up">▲</button><button data-down="${n}" title="Move down">▼</button></td>
-    <td class="path">${esc(t.name)}${t.skip_reason?`<div><span class="pill skip">Likely intro/outro: ${esc(t.skip_reason)}</span></div>`:""}</td>
+    <td class="mono">${esc(t.name)}${t.skip_reason?`<div><span class="pill skip">Likely intro/outro: ${esc(t.skip_reason)}</span></div>`:""}</td>
     <td><input class="cell-input" type="text" data-title="${n}" value="${esc(t.title)}"></td>
     <td>${fmt(t.duration)}</td></tr>`).join("")}</tbody></table>
-  <div class="card" style="margin-top:16px"><div class="row">
-    <div class="grow"><b>${inc.length}</b> chapters · ${fmt(total)} long${skipped?` · ${skipped} track(s) left out (kept in the backup)`:""}</div>
-    <button class="btn primary big" id="m4b-go" ${d.ffmpeg && inc.length ? "" : "disabled"}>Make M4B</button></div>
-    <div id="m4b-progress"></div></div>`;
-  el.querySelectorAll("[data-meta]").forEach(i => i.onchange = () => d[i.dataset.meta] = i.value);
-  el.querySelectorAll("[data-inc]").forEach(i => i.onchange = () => { d.tracks[+i.dataset.inc].include = i.checked; renderM4b(); });
-  el.querySelectorAll("[data-title]").forEach(i => i.onchange = () => d.tracks[+i.dataset.title].title = i.value);
+  <div class="actionbar"><div class="grow"><b>${inc.length}</b> chapters · ${fmt(total)} long${skipped?` · ${skipped} track(s) left out (kept in the backup)`:""}<div id="m4b-progress"></div></div>
+    <button class="btn primary big" id="m4b-go" ${d.ffmpeg && inc.length ? "" : "disabled"}>Make M4B</button></div>`;
+  $$("[data-meta]", el).forEach(i => i.onchange = () => d[i.dataset.meta] = i.value);
+  $$("[data-inc]", el).forEach(i => i.onchange = () => { d.tracks[+i.dataset.inc].include = i.checked; renderM4b(); });
+  $$("[data-title]", el).forEach(i => i.onchange = () => d.tracks[+i.dataset.title].title = i.value);
   const move = (n, by) => { const m = n + by; if (m < 0 || m >= d.tracks.length) return; [d.tracks[n], d.tracks[m]] = [d.tracks[m], d.tracks[n]]; renderM4b(); };
-  el.querySelectorAll("[data-up]").forEach(b => b.onclick = () => move(+b.dataset.up, -1));
-  el.querySelectorAll("[data-down]").forEach(b => b.onclick = () => move(+b.dataset.down, 1));
+  $$("[data-up]", el).forEach(b => b.onclick = () => move(+b.dataset.up, -1));
+  $$("[data-down]", el).forEach(b => b.onclick = () => move(+b.dataset.down, 1));
   $("#m4b-go").onclick = convertM4b;
 }
 async function convertM4b() {
   const d = state.m4b; $("#m4b-go").disabled = true;
-  const p = $("#m4b-progress");
-  p.innerHTML = `<div style="margin-top:14px" class="progress"><div id="pbar"></div></div><p class="muted" id="pmsg">Starting…</p>`;
+  $("#m4b-progress").innerHTML = `<div style="margin-top:8px" class="progress"><div id="pbar"></div></div><p class="muted" id="pmsg">Starting…</p>`;
   try {
     const {job} = await api("m4b/convert", {folder:d.folder, tracks:d.tracks, title:d.title, author:d.author,
       narrator:d.narrator, series:d.series, sequence:d.sequence, year:d.year, output_name:d.output_name});
@@ -482,7 +733,7 @@ async function convertM4b() {
       const s = await api("m4b/job", {job});
       $("#pbar").style.width = Math.round(s.progress * 100) + "%";
       $("#pmsg").textContent = s.message + (s.state === "converting" ? ` (${Math.round(s.progress*100)}%)` : "");
-      if (s.state === "done") { flash(s.message + " You can undo this on the History & Undo page.", "ok"); }
+      if (s.state === "done") flash(s.message + " You can undo this on the History & Undo page.", "ok");
       else if (s.state === "failed") { flash("The M4B could not be made: " + s.message); $("#m4b-go").disabled = false; }
       else setTimeout(tick, 1000);
     };
@@ -498,10 +749,10 @@ async function loadHistory() {
     if (!d.items.length) { el.innerHTML = '<div class="card muted">Nothing has been changed yet.</div>'; return; }
     el.innerHTML = `<table><thead><tr><th>When</th><th>What</th><th>Files</th><th>State</th><th></th></tr></thead><tbody>
       ${d.items.map(b => `<tr><td>${new Date(b.created*1000).toLocaleString()}</td><td>${esc(b.label)}
-        <details><summary class="muted">Show files</summary>${b.moves.slice(0,200).map(m => `<div class="path muted">${esc(m[0])}<br>→ ${esc(m[1])}</div>`).join("")}</details></td>
+        <details><summary class="muted">Show files</summary>${b.moves.slice(0,200).map(m => `<div class="mono muted">${esc(m[0])}<br>→ ${esc(m[1])}</div>`).join("")}</details></td>
         <td>${b.moved}</td><td>${esc(b.state)}</td>
         <td>${b.state.includes("undone") ? "" : `<button class="btn" data-undo="${esc(b.id)}">Undo</button>`}</td></tr>`).join("")}</tbody></table>`;
-    el.querySelectorAll("[data-undo]").forEach(btn => btn.onclick = async () => {
+    $$("[data-undo]", el).forEach(btn => btn.onclick = async () => {
       if (!confirm("Put these files back where they were?")) return;
       try { const r = await api("undo", {id:btn.dataset.undo});
         flash(`Undone: ${r.result.restored} file(s) put back.` + (r.result.errors.length ? "\n" + r.result.errors.join("\n") : ""), r.result.errors.length ? "info" : "ok");
@@ -512,27 +763,120 @@ async function loadHistory() {
 }
 
 // ---------- settings ----------
-const TEMPLATE_NAMES = {movie:"Movies", episode:"TV episodes", book_in_series:"Audiobook in a series", book_standalone:"Standalone audiobook", book_file:"Single-file audiobook (file name)"};
-function fillSettings() {
-  const s = INFO.settings;
-  $("#key-state").textContent = s.tmdb_key_set ? "✅ A key is saved. Paste a new one only if you want to change it." : "No key saved yet.";
-  $("#templates").innerHTML = Object.keys(TEMPLATE_NAMES).map(k => `<div style="margin-bottom:10px"><label class="muted">${TEMPLATE_NAMES[k]} — ${esc(INFO.template_help[k])}</label>
-    <input type="text" data-tpl="${k}" value="${esc(s.templates[k])}"></div>`).join("");
-  $("#backup-dir").value = s.backup_dir; $("#backup-dir").placeholder = s.backup_dir_effective;
-  $("#bitrate").value = s.m4b_bitrate; $("#skip-words").value = s.skip_words.join("\n");
-  $("#version").textContent = "Renamarr " + INFO.version;
-}
 async function saveSettings(changes, msg) {
-  try { INFO = await api("settings", changes); fillSettings(); flash(msg, "ok"); }
+  try { INFO = await api("settings", changes); renderSettings(); flash(msg, "ok"); }
   catch (err) { flash(err.message); }
 }
-$("#save-key").onclick = () => { const k = $("#tmdb-key").value.trim(); if (!k) return flash("Paste a key first.");
-  saveSettings({tmdb_key:k}, "Key saved and checked with TMDb."); $("#tmdb-key").value = ""; };
-$("#save-templates").onclick = () => { const t = {}; document.querySelectorAll("[data-tpl]").forEach(i => t[i.dataset.tpl] = i.value);
-  saveSettings({templates:t}, "Naming rules saved."); };
-$("#reset-templates").onclick = () => saveSettings({templates:INFO.default_templates}, "Naming rules reset.");
-$("#save-m4b").onclick = () => saveSettings({backup_dir:$("#backup-dir").value, m4b_bitrate:$("#bitrate").value,
-  skip_words:$("#skip-words").value.split("\n")}, "Saved.");
+function renderSettings() { renderServices(); renderNaming(); renderBookLinks(); renderM4bSettings(); }
+function renderServices() {
+  const set = INFO.settings.services_set || {}, choice = INFO.settings.source_choice;
+  const group = (title, filter) => `<h3 style="margin-top:6px">${title}</h3>` + Object.entries(INFO.services).filter(([, s]) => filter(s)).map(([id, s]) => `
+    <div class="svc"><div class="row" style="justify-content:space-between">
+      <h4><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)} ↗</a><span class="tag">${esc(s.price)}</span><span class="tag">${s.kinds.map(k => ({movie:"Movies",tv:"TV",book:"Books"})[k]).join(" + ")}</span></h4>
+      <span>${INFO.services_ready[id] ? '<span class="pill ready">✅ Ready</span>' : '<span class="pill skip">Not set up</span>'}</span></div>
+      <p class="muted" style="margin:4px 0 8px">${esc(s.how)} <a href="${esc(s.key_url)}" target="_blank" rel="noopener">${s.fields.length ? "Get a key here ↗" : "About this service ↗"}</a></p>
+      ${s.fields.map(f => `<div class="field" style="margin-bottom:8px"><label>${esc(f.label)}${(set[id]||{})[f.id] ? " — saved ✔ (paste a new one to change it)" : ""}</label>
+        <input type="password" autocomplete="off" data-svc="${id}" data-field="${f.id}" placeholder="Paste here"></div>`).join("")}
+      ${s.fields.length ? `<div class="row"><button class="btn primary small" data-save-svc="${id}">Save</button>${Object.values(set[id]||{}).some(Boolean) ? `<button class="btn small" data-forget="${id}">Remove key</button>` : ""}</div>` : ""}
+    </div>`).join("");
+  const pick = (kind, label) => `<div><label>${label}</label><select data-choice="${kind}">${serviceOptions(kind, choice[kind])}</select></div>`;
+  $("#sub-services").innerHTML = `<div class="card"><p class="lead" style="margin-bottom:10px">Renamarr asks these services for official names. Click a name to open its website. Free ones are enough; if you pay for one, add its key too.</p>
+    ${group("Movies & TV", s => s.kinds.includes("movie") || s.kinds.includes("tv"))}
+    ${group("Audiobooks", s => s.kinds.includes("book"))}
+    <h3 style="margin-top:16px">Which one to ask first</h3>
+    <div class="grid">${pick("movie","Movies")}${pick("tv","TV shows")}${pick("book","Books")}</div>
+    <p class="muted">"Automatic" uses the first ready service. You can also pick a service each time in <b>Change match</b>.</p></div>`;
+  $$("[data-save-svc]").forEach(b => b.onclick = () => {
+    const id = b.dataset.saveSvc, fields = {};
+    $$(`[data-svc="${id}"]`).forEach(i => { if (i.value.trim()) fields[i.dataset.field] = i.value.trim(); });
+    if (!Object.keys(fields).length) return flash("Paste the key first.");
+    saveSettings({services:{[id]:fields}}, `${INFO.services[id].name}: saved and checked.`);
+  });
+  $$("[data-forget]").forEach(b => b.onclick = () => saveSettings({forget_service:b.dataset.forget}, "Key removed."));
+  $$("[data-choice]").forEach(s => s.onchange = () => saveSettings({source_choice:{[s.dataset.choice]:s.value}}, "Saved."));
+}
+const TEMPLATE_NAMES = {movie:"Movies", episode:"TV episodes", book_in_series:"Audiobook in a series (folders)", book_standalone:"Standalone audiobook (folders)", book_file:"Audiobook made of one file (file name)", book_track:"Audiobook made of many files (file names)"};
+let exampleTimer = null;
+function renderNaming() {
+  const s = INFO.settings;
+  $("#sub-naming").innerHTML = `<div class="card"><p class="lead">A <code>/</code> makes a folder. Words in <code>{curly brackets}</code> are filled in for you; empty ones disappear neatly. The green line under each rule is an example, and it changes as you type.</p>
+    ${Object.keys(TEMPLATE_NAMES).map(k => `<div style="margin-bottom:14px"><label><b>${TEMPLATE_NAMES[k]}</b> <span class="muted">${esc(INFO.template_help[k])}</span></label>
+      <input type="text" data-tpl="${k}" value="${esc(s.templates[k])}"><div class="example mono" data-ex="${k}">→ ${esc(INFO.examples[k])}</div></div>`).join("")}
+    <div class="row"><button class="btn primary" id="save-templates">Save naming rules</button><button class="btn" id="reset-templates">Back to defaults</button></div></div>
+    <div class="card"><h3>Try it</h3><p class="muted">Paste any messy file name (you can add folders in front with <code>/</code>). Renamarr shows what it reads from it and the new name your rules would make, before any online lookup.</p>
+      <div class="row"><div class="grow"><input type="text" id="sb-in" placeholder="e.g. the.office.us.S02E03.GERMAN.720p.HDTV.x264-GRP.mkv"></div><button class="btn primary" id="sb-go">Try it</button></div>
+      <div id="sb-out" style="margin-top:10px"></div></div>`;
+  const typed = () => { const t = {}; $$("[data-tpl]").forEach(i => t[i.dataset.tpl] = i.value); return t; };
+  $$("[data-tpl]").forEach(i => i.oninput = () => { clearTimeout(exampleTimer); exampleTimer = setTimeout(async () => {
+    try { const r = await api("examples", {templates:typed()}); Object.entries(r.examples).forEach(([k, v]) => { const el = $(`[data-ex="${k}"]`); if (el) el.textContent = "→ " + v; }); } catch (e) {}
+  }, 250); });
+  $("#save-templates").onclick = () => saveSettings({templates:typed()}, "Naming rules saved.");
+  $("#reset-templates").onclick = () => saveSettings({templates:INFO.default_templates}, "Naming rules reset.");
+  const go = async () => {
+    try {
+      const r = await api("sandbox", {name:$("#sb-in").value, templates:typed()}); const d = r.detected;
+      $("#sb-out").innerHTML = `<table><tbody>
+        <tr><td style="width:180px">Looks like</td><td><b>${d.kind === "episode" ? "TV episode" : d.kind === "movie" ? "Movie" : "Not sure"}</b></td></tr>
+        <tr><td>${d.kind === "episode" ? "Show" : "Title"}</td><td>${esc(d.title || "—")}</td></tr>
+        <tr><td>Year</td><td>${esc(d.year || "—")}</td></tr>
+        ${d.kind === "episode" ? `<tr><td>Season / episode</td><td>S${pad(d.season)}E${pad(d.episodes[0])}</td></tr><tr><td>Episode title in name</td><td>${esc(d.episode_title_hint || "— (filled in online)")}</td></tr>` : ""}
+        <tr><td>New name</td><td>${r.result ? tree(r.result, "new") : "—"}</td></tr></tbody></table><p class="muted">${esc(r.note)}</p>`;
+    } catch (err) { $("#sb-out").innerHTML = `<div class="notice err">${esc(err.message)}</div>`; }
+  };
+  $("#sb-go").onclick = go; $("#sb-in").onkeydown = e => { if (e.key === "Enter") go(); };
+}
+function renderBookLinks() {
+  const links = INFO.settings.search_links;
+  $("#sub-booklinks").innerHTML = `<div class="card"><p class="lead">Websites you can open from <b>Look up</b> on the Audiobooks page, to find a book's correct name. Renamarr just opens the page in your browser; it doesn't copy anything from these sites. Put <code>{query}</code> where the search words go.</p>
+    <div id="links">${links.map((l, n) => `<div class="row" style="margin-bottom:8px"><input type="text" data-ln="${n}" value="${esc(l.name)}" style="width:180px" placeholder="Name">
+      <div class="grow"><input type="url" data-lu="${n}" value="${esc(l.url)}" placeholder="https://example.com/search?q={query}"></div>
+      <button class="btn small" data-ldel="${n}" title="Remove">✕</button></div>`).join("")}</div>
+    <div class="row"><button class="btn" id="l-add">＋ Add a website</button><button class="btn primary" id="l-save">Save websites</button></div></div>`;
+  const read = () => $$("[data-ln]").map(i => ({name:i.value, url:$(`[data-lu="${i.dataset.ln}"]`).value}));
+  $("#l-add").onclick = () => { INFO.settings.search_links = [...read(), {name:"", url:"https://"}]; renderBookLinks(); };
+  $$("[data-ldel]").forEach(b => b.onclick = () => { const l = read(); l.splice(+b.dataset.ldel, 1); INFO.settings.search_links = l; renderBookLinks(); });
+  $("#l-save").onclick = () => {
+    const l = read().filter(x => x.url.trim());
+    if (l.some(x => !x.url.startsWith("https://"))) return flash("Each website address must start with https://");
+    if (l.some(x => !x.url.includes("{query}"))) return flash("Put {query} in each address, where the search words go.");
+    saveSettings({search_links:l}, "Websites saved.");
+  };
+}
+function renderM4bSettings() {
+  const s = INFO.settings;
+  $("#sub-m4bset").innerHTML = `<div class="card"><div class="grid">
+      <div><label>Backup folder for original MP3s (empty = default)</label><input type="text" id="backup-dir" value="${esc(s.backup_dir)}" placeholder="${esc(s.backup_dir_effective)}"></div>
+      <div><label>Sound quality</label><select id="bitrate">${["48k","64k","96k","128k"].map(b => `<option value="${b}" ${s.m4b_bitrate===b?"selected":""}>${b}${b==="48k"?" (smaller)":b==="64k"?" (good for speech)":b==="128k"?" (music-like)":""}</option>`).join("")}</select></div></div>
+    <p class="muted" style="margin-top:12px">Words that mark a track as a likely intro or outro (one per line):</p>
+    <textarea id="skip-words" rows="6">${esc(s.skip_words.join("\n"))}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="save-m4b">Save</button></div></div>`;
+  $("#save-m4b").onclick = () => saveSettings({backup_dir:$("#backup-dir").value, m4b_bitrate:$("#bitrate").value,
+    skip_words:$("#skip-words").value.split("\n")}, "Saved.");
+}
+
+// ---------- about / footer ----------
+function renderAbout() {
+  const copy = `© ${INFO.year} JMZ · Free and open source (MIT licence)`;
+  $("#about-version").textContent = "Version " + INFO.version;
+  $("#about-copy").textContent = `Copyright © ${INFO.year} JMZ.`;
+  $("#repo-link").href = "https://github.com/jeheencan-commits/Renamarr";
+  const btc = INFO.btc_address ? `<div class="row" style="margin-top:16px;align-items:flex-start">
+      <img src="/btc-qr.png" alt="Bitcoin QR code" width="150" height="150" style="border-radius:8px;background:#fff">
+      <div class="grow"><b>Or send Bitcoin</b><div class="muted">Scan the code with your wallet app, or copy the address:</div>
+        <div class="mono" style="margin:6px 0;word-break:break-all">${esc(INFO.btc_address)}</div>
+        <button class="btn small" id="copy-btc">Copy address</button>
+        <p class="muted">Bitcoin only. Please double-check the first and last few characters after pasting.</p></div></div>` : "";
+  $("#donate-box").innerHTML = (INFO.donate_url || btc)
+    ? `<h3>Buy me a coffee ☕</h3><p>${esc(INFO.thanks)}</p>` +
+      (INFO.donate_url ? `<a class="btn primary big" style="text-decoration:none;display:inline-block" href="${esc(INFO.donate_url)}" target="_blank" rel="noopener">☕ Buy me a coffee on Ko-fi</a><div class="muted" style="margin-top:6px">Card, Apple Pay, Google Pay or PayPal.</div>` : "") + btc
+    : "";
+  if ($("#copy-btc")) $("#copy-btc").onclick = async () => {
+    try { await navigator.clipboard.writeText(INFO.btc_address); $("#copy-btc").textContent = "Copied ✔"; }
+    catch (e) { $("#copy-btc").textContent = "Select the address above and copy it"; }
+  };
+  $("#foot-copy").innerHTML = esc(copy) + (INFO.donate_url ? ` · <a href="${esc(INFO.donate_url)}" target="_blank" rel="noopener">☕ Buy me a coffee</a>` : "") + ` · <a href="#" id="foot-about">About</a>`;
+  $("#foot-about").onclick = e => { e.preventDefault(); show("about"); };
+}
 
 $("#quit").onclick = async () => {
   if (!confirm("Stop Renamarr? You can start it again from your apps menu.")) return;
@@ -546,7 +890,9 @@ $("#quit").onclick = async () => {
     INFO = await api("info");
     const lf = INFO.settings.last_folders || {};
     $("#video-folder").value = lf.video || ""; $("#books-folder").value = lf.books || ""; $("#m4b-folder").value = lf.m4b || "";
-    if (!INFO.settings.tmdb_key_set) flash("Welcome! To rename movies and TV, first add your free TMDb key on the Settings page. Audiobooks and MP3 → M4B work without it.", "info");
+    renderAbout();
+    if (!Object.values(INFO.services_ready).some(Boolean) || !(INFO.services_ready.tmdb || INFO.services_ready.omdb || INFO.services_ready.tvdb))
+      flash("Welcome! TV shows work right away. For movies, add a free TMDb key on Settings → Online services (Help explains how). Audiobooks and MP3 → M4B need no key.", "info");
   } catch (err) { flash("Renamarr isn't running. Start it again from your apps menu, then reload this page."); }
 })();
 </script>

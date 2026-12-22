@@ -11,7 +11,10 @@ Every field can be edited on the Audiobooks page before anything moves.
 
 from __future__ import annotations
 
+import json
 import re
+import shutil
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -62,81 +65,58 @@ class Book:
         }
 
 
-def _first(tags: Any, *keys: str) -> str:
-    for key in keys:
-        try:
-            value = tags.get(key)
-        except (KeyError, ValueError, TypeError):
-            value = None
-        if value is None:
-            continue
-        if isinstance(value, list):
-            value = value[0] if value else None
-        if value is None:
-            continue
-        if hasattr(value, "text"):
-            value = value.text[0] if value.text else ""
-        if isinstance(value, bytes):
-            value = value.decode("utf-8", "ignore")
-        if isinstance(value, tuple):  # mp4 track numbers
-            value = value[0]
-        text = str(value).strip()
-        if text:
-            return text
-    return ""
+def probe_tags(path: Path) -> dict[str, str]:
+    """All text tags of one audio file, keys in lower case. Uses ffprobe (part of ffmpeg)."""
+    if not shutil.which("ffprobe"):
+        return {}
+    try:
+        out = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format_tags:stream_tags", "-of", "json", str(path)],
+            capture_output=True, text=True, timeout=60, check=False, encoding="utf-8", errors="replace",
+        )
+        data = json.loads(out.stdout or "{}")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
+    tags: dict[str, str] = {}
+    for stream in data.get("streams") or []:
+        for key, value in (stream.get("tags") or {}).items():
+            tags.setdefault(key.casefold(), str(value).strip())
+    for key, value in ((data.get("format") or {}).get("tags") or {}).items():
+        tags[key.casefold()] = str(value).strip()
+    return {k: v for k, v in tags.items() if v}
 
 
 def read_tags(path: Path) -> dict[str, str]:
     """Author, title, series, sequence, year and narrator from one audio file."""
-    try:
-        import mutagen
-        audio = mutagen.File(path)
-    except Exception:  # noqa: BLE001 - a broken file should not stop the scan
+    tags = probe_tags(path)
+    if not tags:
         return {}
-    if audio is None or audio.tags is None:
-        return {}
-    tags = audio.tags
-    ext = path.suffix.casefold()
-    if ext in {".m4b", ".m4a", ".aac"}:
-        free = "----:com.apple.iTunes:"
-        info = {
-            "title": _first(tags, "©alb", "©nam"),
-            "author": _first(tags, "aART", "©ART"),
-            "narrator": _first(tags, "©nrt", "©wrt", free + "NARRATOR"),
-            "year": _first(tags, "©day")[:4],
-            "series": _first(tags, "©mvn", free + "SERIES", free + "series"),
-            "sequence": _first(tags, "©mvi", free + "SERIES-PART", free + "series-part"),
-        }
-    elif hasattr(tags, "getall"):  # MP3 (ID3)
-        def txxx(name: str) -> str:
-            for frame in tags.getall("TXXX"):
-                if frame.desc.casefold() == name.casefold() and frame.text:
-                    return str(frame.text[0]).strip()
-            return ""
-        info = {
-            "title": _first(tags, "TALB") or _first(tags, "TIT2"),
-            "author": _first(tags, "TPE2", "TPE1"),
-            "narrator": _first(tags, "TCOM") or txxx("NARRATOR"),
-            "year": (_first(tags, "TDRC", "TYER") or "")[:4],
-            "series": txxx("SERIES") or _first(tags, "MVNM"),
-            "sequence": txxx("SERIES-PART") or _first(tags, "MVIN"),
-        }
-        grouping = _first(tags, "TIT1", "GRP1")
-        if not info["series"] and grouping:
-            info["series"], info["sequence"] = split_series(grouping)
-    else:  # FLAC / OGG / OPUS (Vorbis comments)
-        info = {
-            "title": _first(tags, "album", "title"),
-            "author": _first(tags, "albumartist", "artist", "author"),
-            "narrator": _first(tags, "narrator", "composer", "performer"),
-            "year": _first(tags, "date", "year")[:4],
-            "series": _first(tags, "series", "movementname"),
-            "sequence": _first(tags, "series-part", "movement"),
-        }
-    if "/" in info.get("sequence", ""):
+
+    def first(*keys: str) -> str:
+        for key in keys:
+            if tags.get(key):
+                return tags[key]
+        return ""
+
+    info = {
+        "title": first("album", "title"),
+        "author": first("album_artist", "albumartist", "artist", "author"),
+        "narrator": first("narrator", "composer", "performer"),
+        "year": first("date", "year", "tdrc", "originaldate")[:4],
+        "series": first("series", "mvnm", "movementname", "show", "©mvn"),
+        "sequence": first("series-part", "series_part", "seriespart", "mvin", "movement", "©mvi"),
+    }
+    grouping = first("grouping", "tit1", "grp1")
+    if not info["series"] and grouping:
+        info["series"], info["sequence"] = split_series(grouping)
+    if "/" in info["sequence"]:
         info["sequence"] = info["sequence"].split("/")[0]
-    if info.get("narrator") and info["narrator"] == info.get("author"):
+    if not re.fullmatch(r"\d+(?:[.,]\d+)?", info["sequence"] or "0"):
+        info["sequence"] = ""
+    if info["narrator"] and info["narrator"] == info["author"]:
         info["narrator"] = ""
+    if not info["year"].isdigit():
+        info["year"] = ""
     return {k: v for k, v in info.items() if v}
 
 
@@ -278,21 +258,50 @@ def apply_edits(book: Book, edits: dict[str, Any]) -> None:
     evaluate(book)
 
 
-def moves_for(book: Book, dest_root: Path, templates: dict[str, str]) -> list[tuple[Path, Path]]:
+def _natural(text: str) -> list[Any]:
+    return [(0, int(t), "") if t.isdigit() else (1, 0, t.casefold()) for t in re.split(r"(\d+)", text)]
+
+
+def audio_files(book: Book) -> list[Path]:
+    audio = [f for f in book.files if f.suffix.casefold() in AUDIO_EXTENSIONS]
+    if book.single_file:
+        return audio
+    return sorted(audio, key=lambda f: _natural(f.relative_to(book.source).as_posix()))
+
+
+def rename_moves(book: Book, templates: dict[str, str]) -> list[tuple[Path, Path]]:
+    """Action 1: give the audio files clean names. They stay in the folder they are in."""
+    if book.status == "problem" or not book.title:
+        return []
+    values = {"author": book.author, "title": book.title, "series": book.series,
+              "sequence": format_sequence(book.sequence), "year": book.year}
+    audio = audio_files(book)
+    if len(audio) == 1:
+        name = render(templates["book_file"], values) or audio[0].stem
+        return [(audio[0], audio[0].with_name(name + audio[0].suffix.lower()))]
+    pairs = []
+    for number, file in enumerate(audio, start=1):
+        name = render(templates["book_track"], {**values, "track": number})
+        if name:
+            pairs.append((file, file.with_name(name + file.suffix.lower())))
+    return pairs
+
+
+def organize_moves(book: Book, dest_root: Path) -> list[tuple[Path, Path]]:
+    """Action 2: move the whole book into Author/Series/Book. File names stay as they are."""
     if not book.new_rel:
         return []
     target_dir = dest_root / book.new_rel
-    name = render(templates["book_file"], {
-        "author": book.author, "title": book.title, "series": book.series,
-        "sequence": format_sequence(book.sequence), "year": book.year,
-    })
     if book.single_file:
-        return [(book.source, target_dir / ((name or book.source.stem) + book.source.suffix.lower()))]
-    audio = [f for f in book.files if f.suffix.casefold() in AUDIO_EXTENSIONS]
-    pairs = []
-    for file in book.files:
-        if len(audio) == 1 and file == audio[0] and name:
-            pairs.append((file, target_dir / (name + file.suffix.lower())))
-        else:
-            pairs.append((file, target_dir / file.relative_to(book.source)))
-    return pairs
+        return [(book.source, target_dir / book.source.name)]
+    return [(file, target_dir / file.relative_to(book.source)) for file in book.files]
+
+
+def preview(book: Book, templates: dict[str, str]) -> dict[str, Any]:
+    pairs = rename_moves(book, templates)
+    return {
+        "files_now": [p.name for p in audio_files(book)[:3]],
+        "files_new": [b.name for _, b in pairs[:3]],
+        "files_total": len(audio_files(book)),
+        "files_change": sum(1 for a, b in pairs if a.name != b.name),
+    }

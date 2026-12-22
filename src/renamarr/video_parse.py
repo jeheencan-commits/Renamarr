@@ -62,6 +62,11 @@ _LONG_RE = re.compile(
     r"(?i)\bseason[\s._-]*(?P<season>\d{1,2})[\s._-]*(?:episode|ep)[\s._-]*(?P<ep>\d{1,3})\b"
 )
 _EP_ONLY_RE = re.compile(r"(?i)^(?:e|ep|episode)?[\s._-]*(?P<ep>\d{1,3})\b")
+# Anime release style: "[Group] Show Name - 05 (1080p) [ABCD1234]". Only used when the
+# name starts with a [group] tag, so "Movie - 2049" style names are never mistaken for episodes.
+_ANIME_RE = re.compile(
+    r"^\s*\[[^\]]+\]\s*(?P<title>.+?)\s+-\s+(?P<ep>\d{1,4})(?:v\d)?(?:-(?P<end>\d{1,4}))?(?=\s*(?:[\[(]|$))"
+)
 _YEAR_RE = re.compile(r"(?<![\d])(?:19[2-9]\d|20[0-4]\d)(?![\d])")
 _SEASON_FOLDER_RE = re.compile(r"(?i)^(?:season|series|staffel|saison|s)[\s._-]*(\d{1,2})$")
 _BRACKETS_RE = re.compile(r"\[[^\]]*\]|\{[^}]*\}")
@@ -141,6 +146,19 @@ def parse_video_name(filename: str, parent_folders: tuple[str, ...] = ()) -> Par
         match = pattern.search(stem)
         if match:
             return _episode_from_match(stem, match, parent_folders)
+
+    anime = _ANIME_RE.match(stem)
+    if anime and not _YEAR_RE.fullmatch(anime.group("ep")):
+        show = _title_from_words(_clean_words(anime.group("title")))
+        episodes = [int(anime.group("ep"))]
+        end = anime.group("end")
+        if end and int(end) > episodes[0]:
+            episodes = list(range(episodes[0], int(end) + 1))
+        folder = _SEASON_FOLDER_RE.match(parent_folders[0].strip()) if parent_folders else None
+        season = int(folder.group(1)) if folder else 1
+        return ParsedVideo("episode", show, None, season, episodes, "",
+                           ["Anime-style name: episode number read from after the ' - '. Season set to "
+                            f"{season}; use 'Fix episode' if that's wrong."])
 
     folder_season = None
     if parent_folders:

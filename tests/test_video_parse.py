@@ -52,3 +52,14 @@ def test_movies(name, title, year):
 
 def test_movie_year_from_folder():
     assert parse_video_name("Inception.mkv", ("Inception (2010)",)).year == 2010
+
+
+def test_anime_release_names():
+    p = parse_video_name("[SubsPlease] Frieren - 05 (1080p) [ABCD1234].mkv")
+    assert (p.kind, p.title, p.season, p.episodes) == ("episode", "Frieren", 1, [5])
+    p = parse_video_name("[Erai-raws] One Piece - 1085 [1080p][Multiple Subtitle].mkv", ("Season 21",))
+    assert (p.title, p.season, p.episodes) == ("One Piece", 21, [1085])
+    assert parse_video_name("[Grp] Show - 03v2.mkv").episodes == [3]
+    # without a [group] tag, or when the number is a year, it stays a movie
+    assert parse_video_name("[Grp] Blade Runner - 2049 [1080p].mkv").kind == "movie"
+    assert parse_video_name("Some Film - 05.mkv").kind == "movie"
