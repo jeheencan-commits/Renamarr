@@ -20,20 +20,22 @@ pkill -f "pipx/venvs/renam" >/dev/null 2>&1 || true
 pipx install --force "${REPO}/archive/refs/heads/${BRANCH}.zip"
 
 echo "== 3/4  Adding Renamarr to your apps menu =="
-mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor/256x256/apps"
-curl -fsSL "${REPO}/raw/${BRANCH}/packaging/linux/renamarr-256.png" \
-  -o "$HOME/.local/share/icons/hicolor/256x256/apps/renamarr.png" || true
+ICON_DIR="$HOME/.local/share/icons/hicolor/256x256/apps"
+mkdir -p "$HOME/.local/share/applications" "$ICON_DIR"
+# The icon comes with the app itself, so no download is needed.
+cp "$("$HOME/.local/bin/renamarr" --icon-path)" "$ICON_DIR/renamarr.png" || echo "  (could not copy the icon; the menu may show a plain icon)"
 cat > "$HOME/.local/share/applications/renamarr.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=Renamarr
 Comment=Rename movies, TV shows and audiobooks
 Exec=$HOME/.local/bin/renamarr
-Icon=renamarr
+Icon=$ICON_DIR/renamarr.png
 Terminal=false
 Categories=Utility;AudioVideo;
 DESKTOP
 update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
+gtk-update-icon-cache -f -t "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1 || true
 
 echo "== 4/4  Done! =="
 "$HOME/.local/bin/renamarr" --version

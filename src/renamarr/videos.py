@@ -237,7 +237,14 @@ def _episode_title(titles: list[str]) -> str:
     return " & ".join(titles)
 
 
-def build_names(items: list[VideoItem], templates: dict[str, str]) -> None:
+def is_loose(item: VideoItem) -> bool:
+    """True when the file sits straight in the folder the person picked, not in a subfolder."""
+    return item.path.parent == item.root
+
+
+def build_names(items: list[VideoItem], templates: dict[str, str], loose_into_folders: bool = False) -> None:
+    """Work out each file's new place. Loose files only get a new file name unless
+    ``loose_into_folders`` is on; files already in a folder follow the naming rule's folders."""
     for item in items:
         item.new_rel = ""
         o = item.override
@@ -271,6 +278,8 @@ def build_names(items: list[VideoItem], templates: dict[str, str]) -> None:
                 rel = re.sub(
                     rf"E{episode:02d}(?!\d)", f"E{episode:02d}-E{item.episodes[-1]:02d}", rel, count=1
                 )
+        if not loose_into_folders and is_loose(item):
+            rel = rel.rsplit("/", 1)[-1]
         item.new_rel = rel + ext
 
 
