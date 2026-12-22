@@ -1,4 +1,4 @@
-from renamerr.naming import DEFAULT_TEMPLATES, clean_part, format_sequence, render
+from renamarr.naming import DEFAULT_TEMPLATES, clean_part, format_sequence, render
 
 
 def test_episode_template():

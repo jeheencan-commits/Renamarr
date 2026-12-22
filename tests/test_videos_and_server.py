@@ -4,11 +4,11 @@ import urllib.request
 
 import pytest
 
-from renamerr import videos
-from renamerr.naming import DEFAULT_TEMPLATES
-from renamerr.server import App, serve
-from renamerr.settings import Settings
-from renamerr.tmdb import Candidate
+from renamarr import videos
+from renamarr.naming import DEFAULT_TEMPLATES
+from renamarr.server import App, serve
+from renamarr.settings import Settings
+from renamarr.tmdb import Candidate
 
 
 class FakeTMDb:
@@ -71,7 +71,7 @@ def test_no_key_explains_what_to_do(library):
 
 def _post(url, path, token, body):
     req = urllib.request.Request(url + path, data=json.dumps(body).encode(), method="POST",
-                                 headers={"Content-Type": "application/json", "X-Renamerr": token})
+                                 headers={"Content-Type": "application/json", "X-Renamarr": token})
     try:
         with urllib.request.urlopen(req) as r:
             return r.status, json.loads(r.read())
@@ -87,7 +87,7 @@ def test_server_rename_and_undo(library, tmp_path, monkeypatch):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         page = urllib.request.urlopen(url + "/").read().decode()
-        assert "Renamerr" in page and "t0k" in page
+        assert "Renamarr" in page and "t0k" in page
         assert _post(url, "/api/info", "wrong", {})[0] == 403
         code, data = _post(url, "/api/video/scan", "t0k", {"folder": str(library)})
         assert code == 200, data

@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Renamerr
+Name=Renamarr
 Comment=Rename movies, TV shows and audiobooks
-Exec=renamerr
-Icon=renamerr
+Exec=renamarr
+Icon=renamarr
 Terminal=false
 Categories=Utility;AudioVideo;

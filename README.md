@@ -1,4 +1,4 @@
-# Renamerr
+# Renamarr
 
 A simple, safe renamer for **movies, TV shows and audiobooks**. Think FileBot, but simpler, with extra help for audiobooks.
 
@@ -10,7 +10,7 @@ A simple, safe renamer for **movies, TV shows and audiobooks**. Think FileBot, b
 - **Undo:** every change is saved in History, and one click puts the files back.
 - **Safe:** nothing happens until you press the button. Existing files are never overwritten. The original MP3s are moved to a backup folder, never deleted.
 
-Renamerr runs on **Linux** (Linux Mint, Ubuntu, Debian) and **Windows 10/11**. It opens in your web browser, but it runs on your own computer, and your files never leave it.
+Renamarr runs on **Linux** (Linux Mint, Ubuntu, Debian) and **Windows 10/11**. It opens in your web browser, but it runs on your own computer, and your files never leave it.
 
 ---
 
@@ -19,22 +19,22 @@ Renamerr runs on **Linux** (Linux Mint, Ubuntu, Debian) and **Windows 10/11**. I
 1. Open **Terminal** (Menu → Terminal).
 2. Copy and paste this line, then press Enter:
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/jeheencan-commits/Renamerr/main/install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/jeheencan-commits/Renamarr/main/install.sh | bash
    ```
 3. Type your password when asked. Nothing shows while you type; that's normal.
-4. Wait for **Done!**. The last line shows `Renamerr 2.0.0`.
-5. Open the Menu, search for **Renamerr**, and click it. Your browser opens the app.
+4. Wait for **Done!**. The last line shows `Renamarr 2.0.0`.
+5. Open the Menu, search for **Renamarr**, and click it. Your browser opens the app.
 
 ## Install on Windows 10 / 11
 
 1. Press the **Start** button, type `PowerShell`, and open **Windows PowerShell**.
 2. Copy and paste this line, then press Enter:
    ```powershell
-   irm https://raw.githubusercontent.com/jeheencan-commits/Renamerr/main/install-windows.ps1 | iex
+   irm https://raw.githubusercontent.com/jeheencan-commits/Renamarr/main/install-windows.ps1 | iex
    ```
 3. If Windows asks "Do you want to allow this app to make changes?", click **Yes**.
-4. Wait for **Done!**. The last line shows `Renamerr 2.0.0`.
-5. Double-click **Renamerr** on your desktop. A small black window opens (keep it open), and your browser opens the app.
+4. Wait for **Done!**. The last line shows `Renamarr 2.0.0`.
+5. Double-click **Renamarr** on your desktop. A small black window opens (keep it open), and your browser opens the app.
 
 > If step 2 says `winget` is not recognised, install **App Installer** from the Microsoft Store, then try again.
 
@@ -42,7 +42,7 @@ Renamerr runs on **Linux** (Linux Mint, Ubuntu, Debian) and **Windows 10/11**. I
 
 1. Make a free account at [themoviedb.org](https://www.themoviedb.org/signup).
 2. Open [Settings → API](https://www.themoviedb.org/settings/api) and request a free **Developer** key.
-3. In Renamerr, open **Settings**, paste the **API Key**, and press **Save key**.
+3. In Renamarr, open **Settings**, paste the **API Key**, and press **Save key**.
 
 Audiobooks and MP3 → M4B work without a key.
 
@@ -54,7 +54,7 @@ Every page works the same way:
 2. **Check the list.** Green **Ready** rows are ticked for you. Yellow **Check** rows want a quick look. Red **Problem** rows say what's wrong.
 3. Press the big button at the bottom: **Rename**, **Move** or **Make M4B**.
 
-Use **Change match** when Renamerr picked the wrong movie or show. On the Audiobooks page, click any field to fix it. Press **Quit** (top right) when you're done.
+Use **Change match** when Renamarr picked the wrong movie or show. On the Audiobooks page, click any field to fix it. Press **Quit** (top right) when you're done.
 
 ## Change the naming rules
 
@@ -71,12 +71,12 @@ Open **Settings → Naming rules**. A `/` makes a folder, and words in `{curly b
 
 With Docker installed on the server:
 
-1. Download this project: `git clone https://github.com/jeheencan-commits/Renamerr && cd Renamerr`
+1. Download this project: `git clone https://github.com/jeheencan-commits/Renamarr && cd Renamarr`
 2. Edit `docker-compose.yml` and change `/srv/media` to your media folder.
 3. Start it: `docker compose up -d --build`
 4. Open `http://<server-address>:8787` in a browser. Your folders are under `/media`.
 
-Only do this on your home network. Renamerr has no password.
+Only do this on your home network. Renamarr has no password.
 
 ## Update
 
@@ -90,10 +90,10 @@ Run the same install line again (Linux or Windows). Your settings and history ar
 python -m pip install -e ".[dev]"
 pytest        # needs ffmpeg for the audiobook tests
 ruff check .
-renamerr      # starts the app on http://127.0.0.1:8787
+renamarr      # starts the app on http://127.0.0.1:8787
 ```
 
-Code map (`src/renamerr/`):
+Code map (`src/renamarr/`):
 
 | File | Job |
 | --- | --- |
@@ -106,4 +106,4 @@ Code map (`src/renamerr/`):
 | `fileops.py` | Moves with history and Undo. Never overwrites. |
 | `server.py`, `web/index.html` | The local web page and its small API. |
 
-Data (settings, history, MP3 backups) lives in `~/.local/share/renamerr` on Linux and `%USERPROFILE%\.local\share\renamerr` on Windows. Set `RENAMERR_DATA` to move it.
+Data (settings, history, MP3 backups) lives in `~/.local/share/renamarr` on Linux and `%USERPROFILE%\.local\share\renamarr` on Windows. Set `RENAMARR_DATA` to move it.

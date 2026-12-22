@@ -1,4 +1,4 @@
-"""The local web server behind the Renamerr page.
+"""The local web server behind the Renamarr page.
 
 It only listens on this computer (127.0.0.1) unless started with --host, for
 example inside Docker on a home server.
@@ -17,10 +17,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from renamerr import __version__, books, fileops, m4b, videos
-from renamerr.naming import DEFAULT_TEMPLATES, TEMPLATE_HELP
-from renamerr.settings import Settings
-from renamerr.tmdb import TMDb, TMDbError
+from renamarr import __version__, books, fileops, m4b, videos
+from renamarr.naming import DEFAULT_TEMPLATES, TEMPLATE_HELP
+from renamarr.settings import Settings
+from renamarr.tmdb import TMDb, TMDbError
 
 DRIVES = "::drives"
 
@@ -316,13 +316,14 @@ ROUTES = {
 
 
 def make_handler(app: App, token: str) -> type[BaseHTTPRequestHandler]:
-    page = resources.files("renamerr").joinpath("web/index.html").read_bytes()
+    page = resources.files("renamarr").joinpath("web/index.html").read_bytes()
+    logo = resources.files("renamarr").joinpath("web/logo.png").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "Renamerr"
+        server_version = "Renamarr"
 
         def log_message(self, fmt: str, *args: Any) -> None:  # keep the terminal quiet
-            if os.environ.get("RENAMERR_DEBUG"):
+            if os.environ.get("RENAMARR_DEBUG"):
                 super().log_message(fmt, *args)
 
         def _send(self, code: int, body: bytes, kind: str) -> None:
@@ -337,6 +338,8 @@ def make_handler(app: App, token: str) -> type[BaseHTTPRequestHandler]:
         def do_GET(self) -> None:  # noqa: N802
             if urlparse(self.path).path in ("/", "/index.html"):
                 self._send(200, page.replace(b"__TOKEN__", token.encode()), "text/html; charset=utf-8")
+            elif urlparse(self.path).path in ("/logo.png", "/favicon.ico"):
+                self._send(200, logo, "image/png")
             else:
                 self._send(404, b"Not found", "text/plain")
 
@@ -346,7 +349,7 @@ def make_handler(app: App, token: str) -> type[BaseHTTPRequestHandler]:
                 self._send(404, b"{}", "application/json")
                 return
             # Only our own page may call the API (blocks other websites).
-            if self.headers.get("X-Renamerr") != token:
+            if self.headers.get("X-Renamarr") != token:
                 self._send(403, b'{"error":"Reload the page."}', "application/json")
                 return
             try:

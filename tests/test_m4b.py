@@ -4,7 +4,7 @@ import subprocess
 
 import pytest
 
-from renamerr import fileops, m4b
+from renamarr import fileops, m4b
 
 from .helpers import make_mp3
 

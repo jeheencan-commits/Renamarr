@@ -59,7 +59,7 @@ class TMDb:
 
     def _get(self, path: str, **params: Any) -> Any:
         query = {"language": self.language, **{k: v for k, v in params.items() if v is not None}}
-        headers = {"Accept": "application/json", "User-Agent": "Renamerr"}
+        headers = {"Accept": "application/json", "User-Agent": "Renamarr"}
         if len(self.key) > 40:  # long "read access token"
             headers["Authorization"] = f"Bearer {self.key}"
         else:

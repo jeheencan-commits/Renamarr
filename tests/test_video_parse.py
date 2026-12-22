@@ -1,6 +1,6 @@
 import pytest
 
-from renamerr.video_parse import parse_video_name
+from renamarr.video_parse import parse_video_name
 
 
 @pytest.mark.parametrize("name, title, season, episodes, hint", [

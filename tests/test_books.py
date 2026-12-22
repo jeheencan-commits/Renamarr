@@ -2,8 +2,8 @@ import shutil
 
 import pytest
 
-from renamerr import books
-from renamerr.naming import DEFAULT_TEMPLATES
+from renamarr import books
+from renamarr.naming import DEFAULT_TEMPLATES
 
 from .helpers import make_mp3
 
