@@ -2,7 +2,7 @@
 
 AUTHOR = "JMZ"
 DONATE_URL = "https://ko-fi.com/jmzaman"  # card, Apple/Google Pay and PayPal
-# Bitcoin (checksum verified). The QR code in web/btc-qr.png encodes "bitcoin:" + this address.
+# Bitcoin (checksum verified). The QR code in web/btc-qr.png encodes only this address.
 BTC_ADDRESS = "bc1qxc658w7mfcysctv5gem2gmwq4z24xuly4khcz0"
 THANKS = (
     "I'm not a coder. I'm just lazy enough to imagine a tool that does the boring part for me. "
