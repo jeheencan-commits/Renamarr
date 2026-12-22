@@ -45,10 +45,10 @@ h3{margin:0 0 8px;font-size:17px}
 input[type=text],input[type=password],input[type=number],input[type=url],textarea,select{
   font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
 input:focus,textarea:focus,select:focus{outline:2px solid var(--brand);outline-offset:-1px}
-button.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer;white-space:nowrap}
-button.btn:hover{border-color:var(--brand)}
-button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600}
-button.big{font-size:16px;padding:11px 22px}
+.btn{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--brand)}
+.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);font-weight:600}
+.big{font-size:16px;padding:11px 22px}
 button.small,.small{padding:4px 10px!important;font-size:13px!important}
 button:disabled{opacity:.45;cursor:not-allowed}
 .steps{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
@@ -859,9 +859,20 @@ function renderAbout() {
   $("#about-version").textContent = "Version " + INFO.version;
   $("#about-copy").textContent = `Copyright © ${INFO.year} JMZ.`;
   $("#repo-link").href = "https://github.com/jeheencan-commits/Renamarr";
-  $("#donate-box").innerHTML = INFO.donate_url
-    ? `<h3>Like it? Buy me a coffee ☕</h3><p class="muted">Totally optional. Renamarr stays free either way.</p><a class="btn primary big" style="text-decoration:none;display:inline-block" href="${esc(INFO.donate_url)}" target="_blank" rel="noopener">☕ Buy me a coffee</a>`
+  const btc = INFO.btc_address ? `<div class="row" style="margin-top:16px;align-items:flex-start">
+      <img src="/btc-qr.png" alt="Bitcoin QR code" width="150" height="150" style="border-radius:8px;background:#fff">
+      <div class="grow"><b>Or send Bitcoin</b><div class="muted">Scan the code with your wallet app, or copy the address:</div>
+        <div class="mono" style="margin:6px 0;word-break:break-all">${esc(INFO.btc_address)}</div>
+        <button class="btn small" id="copy-btc">Copy address</button>
+        <p class="muted">Bitcoin only. Please double-check the first and last few characters after pasting.</p></div></div>` : "";
+  $("#donate-box").innerHTML = (INFO.donate_url || btc)
+    ? `<h3>Buy me a coffee ☕</h3><p>${esc(INFO.thanks)}</p>` +
+      (INFO.donate_url ? `<a class="btn primary big" style="text-decoration:none;display:inline-block" href="${esc(INFO.donate_url)}" target="_blank" rel="noopener">☕ Buy me a coffee on Ko-fi</a><div class="muted" style="margin-top:6px">Card, Apple Pay, Google Pay or PayPal.</div>` : "") + btc
     : "";
+  if ($("#copy-btc")) $("#copy-btc").onclick = async () => {
+    try { await navigator.clipboard.writeText(INFO.btc_address); $("#copy-btc").textContent = "Copied ✔"; }
+    catch (e) { $("#copy-btc").textContent = "Select the address above and copy it"; }
+  };
   $("#foot-copy").innerHTML = esc(copy) + (INFO.donate_url ? ` · <a href="${esc(INFO.donate_url)}" target="_blank" rel="noopener">☕ Buy me a coffee</a>` : "") + ` · <a href="#" id="foot-about">About</a>`;
   $("#foot-about").onclick = e => { e.preventDefault(); show("about"); };
 }

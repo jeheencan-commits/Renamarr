@@ -19,7 +19,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from renamarr import __version__, books, fileops, m4b, videos
-from renamarr.about import DONATE_URL
+from renamarr.about import BTC_ADDRESS, DONATE_URL, THANKS
 from renamarr.naming import DEFAULT_TEMPLATES, EXAMPLES, TEMPLATE_HELP, render
 from renamarr.providers.base import ProviderError
 from renamarr.settings import Settings
@@ -69,7 +69,7 @@ class App:
             "services": SERVICES,
             "services_ready": {sid: ready(sid, config) for sid in SERVICES},
             "ffmpeg": m4b.ffmpeg_ok(), "home": str(Path.home()), "windows": os.name == "nt",
-            "donate_url": DONATE_URL, "year": time.localtime().tm_year,
+            "donate_url": DONATE_URL, "btc_address": BTC_ADDRESS, "thanks": THANKS, "year": time.localtime().tm_year,
         }
 
     def save_settings(self, body: dict[str, Any]) -> dict[str, Any]:
@@ -423,6 +423,7 @@ ROUTES = {
 def make_handler(app: App, token: str) -> type[BaseHTTPRequestHandler]:
     page = resources.files("renamarr").joinpath("web/index.html").read_bytes()
     logo = resources.files("renamarr").joinpath("web/logo.png").read_bytes()
+    btc_qr = resources.files("renamarr").joinpath("web/btc-qr.png").read_bytes()
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "Renamarr"
@@ -445,6 +446,8 @@ def make_handler(app: App, token: str) -> type[BaseHTTPRequestHandler]:
                 self._send(200, page.replace(b"__TOKEN__", token.encode()), "text/html; charset=utf-8")
             elif urlparse(self.path).path in ("/logo.png", "/favicon.ico"):
                 self._send(200, logo, "image/png")
+            elif urlparse(self.path).path == "/btc-qr.png":
+                self._send(200, btc_qr, "image/png")
             else:
                 self._send(404, b"Not found", "text/plain")
 
