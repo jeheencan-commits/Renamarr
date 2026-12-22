@@ -28,8 +28,20 @@ def data_dir() -> Path:
     return path
 
 
+DEFAULT_SEARCH_LINKS = [
+    {"name": "Audible", "url": "https://www.audible.ca/search?keywords={query}"},
+    {"name": "Goodreads", "url": "https://www.goodreads.com/search?q={query}"},
+    {"name": "Storytel", "url": "https://www.storytel.com/search?query={query}"},
+    {"name": "Google Books", "url": "https://www.google.com/search?tbm=bks&q={query}"},
+]
+
 DEFAULTS: dict[str, Any] = {
-    "tmdb_key": "",
+    # Keys for online services: {"tmdb": {"key": "..."}, "tvdb": {"key": "...", "pin": "..."}}
+    "services": {},
+    # Which service to ask first: "auto" uses the first one that is set up.
+    "source_choice": {"movie": "auto", "tv": "auto", "book": "auto"},
+    # Book websites the person can open with one click to look a name up by hand.
+    "search_links": DEFAULT_SEARCH_LINKS,
     "templates": dict(DEFAULT_TEMPLATES),
     # Where originals go when MP3s are joined into an M4B. Never inside the library,
     # so Audiobookshelf doesn't see the book twice.
@@ -45,6 +57,26 @@ DEFAULTS: dict[str, Any] = {
 }
 
 
+def _merge(base: Any, change: Any) -> Any:
+    """Deep-merge dicts; replace lists and text. Keeps the stored shape safe."""
+    if isinstance(base, dict) and isinstance(change, dict):
+        out = dict(base)
+        for key, value in change.items():
+            out[key] = _merge(base.get(key), value) if key in base else value
+        return out
+    return change
+
+
+def _clean(value: Any) -> Any:
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, dict):
+        return {str(k): _clean(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_clean(v) for v in value]
+    return value
+
+
 class Settings:
     def __init__(self, path: Path | None = None) -> None:
         self.path = path or data_dir() / "settings.json"
@@ -54,23 +86,30 @@ class Settings:
                 stored = json.loads(self.path.read_text("utf-8"))
             except (OSError, ValueError):
                 stored = {}
+            if stored.get("tmdb_key"):  # settings from version 2.0
+                stored.setdefault("services", {}).setdefault("tmdb", {})["key"] = stored["tmdb_key"]
             self.update(stored, save=False)
         env_key = os.environ.get("TMDB_API_KEY")
-        if env_key and not self.values["tmdb_key"]:
-            self.values["tmdb_key"] = env_key
+        if env_key and not self.service("tmdb").get("key"):
+            self.values["services"]["tmdb"] = {"key": env_key}
+
+    def service(self, service_id: str) -> dict[str, str]:
+        return self.values["services"].get(service_id) or {}
 
     def update(self, changes: dict[str, Any], save: bool = True) -> None:
         for key, value in changes.items():
-            if key not in DEFAULTS:
+            if key not in DEFAULTS or type(value) is not type(DEFAULTS[key]):
                 continue
-            if isinstance(DEFAULTS[key], dict) and isinstance(value, dict):
-                merged = dict(self.values[key])
-                merged.update({k: v for k, v in value.items() if isinstance(v, str)})
-                self.values[key] = merged
-            elif isinstance(DEFAULTS[key], list) and isinstance(value, list):
-                self.values[key] = [str(v).strip() for v in value if str(v).strip()]
-            elif isinstance(DEFAULTS[key], str) and isinstance(value, str):
-                self.values[key] = value.strip()
+            value = _clean(value)
+            if key == "skip_words":
+                value = [str(v) for v in value if str(v)]
+            elif key == "search_links":
+                value = [{"name": str(v.get("name", ""))[:40], "url": str(v.get("url", ""))}
+                         for v in value if isinstance(v, dict) and str(v.get("url", "")).startswith("https://")]
+            if isinstance(DEFAULTS[key], dict):
+                self.values[key] = _merge(self.values[key], value)
+            else:
+                self.values[key] = value
         if save:
             self.save()
 
@@ -80,7 +119,7 @@ class Settings:
         tmp.write_text(json.dumps(self.values, indent=2), "utf-8")
         tmp.replace(self.path)
         try:
-            self.path.chmod(0o600)  # holds the TMDb key
+            self.path.chmod(0o600)  # holds service keys
         except OSError:
             pass
 
@@ -94,9 +133,11 @@ class Settings:
         return self.values[key]
 
     def public(self) -> dict[str, Any]:
-        """Settings for the web page. The key itself is never sent back."""
-        data = dict(self.values)
-        key = data.pop("tmdb_key", "")
-        data["tmdb_key_set"] = bool(key)
+        """Settings for the web page. Keys are never sent back, only whether they are set."""
+        data = {k: v for k, v in self.values.items() if k != "services"}
+        data["services_set"] = {
+            sid: {field: bool(value) for field, value in fields.items()}
+            for sid, fields in self.values["services"].items()
+        }
         data["backup_dir_effective"] = str(self.backup_dir())
         return data

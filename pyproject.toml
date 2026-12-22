@@ -4,15 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "renamarr"
-version = "2.0.0"
+version = "2.1.0"
 description = "Simple, safe renamer for movies, TV shows and audiobooks (with MP3 to M4B)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Renamarr contributors" }]
-dependencies = [
-  "mutagen>=1.47,<2",
-]
+authors = [{ name = "JMZ" }]
+# No other Python packages needed. ffmpeg (a separate program) reads tags and makes M4B files.
+dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.9"]
