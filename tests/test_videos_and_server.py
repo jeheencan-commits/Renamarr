@@ -147,3 +147,20 @@ def test_server_rename_and_undo(library, tmp_path, monkeypatch):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_new_launch_leaves_same_version_running():
+    import threading
+
+    from renamarr.main import replace_old_copy
+    from renamarr.server import serve
+
+    server = serve("127.0.0.1", 0)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        assert replace_old_copy(port) is False  # same version: keep it, just open the page
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert replace_old_copy(port) is False  # nothing running there

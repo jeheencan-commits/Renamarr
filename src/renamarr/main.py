@@ -3,13 +3,47 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
 import sys
 import threading
+import time
+import urllib.request
 import webbrowser
 
 from renamarr import __version__
 from renamarr.server import serve
+
+
+def _local(port: int, path: str, token: str = "", body: bytes | None = None) -> bytes:
+    request = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=body,
+                                     headers={"X-Renamarr": token, "Content-Type": "application/json"})
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never via a proxy
+    with opener.open(request, timeout=3) as response:
+        return response.read()
+
+
+def replace_old_copy(port: int) -> bool:
+    """If an older (or different) Renamarr is already running on this port, ask it to quit.
+
+    Returns True when the port is free again, so this version can start. Works with 2.0 too:
+    it reads the page's token and calls the same Quit the Quit button uses.
+    """
+    try:
+        page = _local(port, "/").decode("utf-8", "replace")
+        found = re.search(r'const TOKEN = "([^"]+)"', page)
+        if not found:
+            return False
+        token = found.group(1)
+        info = json.loads(_local(port, "/api/info", token, b"{}"))
+        if info.get("version") == __version__:
+            return False  # same version: just open it
+        print(f"Closing the older Renamarr {info.get('version')} that is still running...")
+        _local(port, "/api/quit", token, b"{}")
+    except (OSError, ValueError):
+        return False
+    return True
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -24,7 +58,17 @@ def main(argv: list[str] | None = None) -> int:
     try:
         server = serve(args.host, args.port)
     except OSError:
-        # Already running? Just open the existing page.
+        server = None
+        if replace_old_copy(args.port):
+            for _ in range(20):
+                time.sleep(0.25)
+                try:
+                    server = serve(args.host, args.port)
+                    break
+                except OSError:
+                    continue
+    if server is None:
+        # Already running (the same version)? Just open the existing page.
         url = f"http://127.0.0.1:{args.port}/"
         print(f"Renamarr seems to be running already. Opening {url}")
         if not args.no_browser:
