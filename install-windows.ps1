@@ -23,6 +23,10 @@ Write-Host "== 2/4  Installing Renamarr =="
 py -m pip install --user --upgrade pipx
 py -m pipx ensurepath
 cmd /c "py -m pipx uninstall renamerr >nul 2>&1"   # remove the older "Renamerr" spelling, if installed
+# Close Renamarr if it is still running, so the new version is the one you see.
+Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -like "*pipx*venvs*renam*" -or $_.Name -in @("renamarr.exe", "renamerr.exe") } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 py -m pipx install --force $Zip
 Refresh-Path
 

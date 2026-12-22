@@ -15,6 +15,8 @@ pipx ensurepath >/dev/null 2>&1 || true
 # Remove the older "Renamerr" spelling if it was installed before.
 pipx uninstall renamerr >/dev/null 2>&1 || true
 rm -f "$HOME/.local/share/applications/renamerr.desktop"
+# Close Renamarr if it is still running, so the new version is the one you see.
+pkill -f "pipx/venvs/renam" >/dev/null 2>&1 || true
 pipx install --force "${REPO}/archive/refs/heads/${BRANCH}.zip"
 
 echo "== 3/4  Adding Renamarr to your apps menu =="
