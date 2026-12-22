@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Renamerr</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8F%B7%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<title>Renamarr</title>
+<link rel="icon" type="image/png" href="/logo.png">
 <style>
 :root{
   --bg:#f5f6f8;--panel:#fff;--ink:#1d2330;--soft:#5d6778;--line:#e3e6ec;
@@ -19,6 +19,8 @@ body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Ubuntu,sans-seri
 header{display:flex;align-items:center;gap:20px;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 header h1{font-size:19px;margin:0;letter-spacing:.2px}
 header h1 span{color:var(--brand)}
+.brand{display:flex;align-items:center;gap:8px}
+.brand img{border-radius:8px}
 nav{display:flex;gap:4px;flex-wrap:wrap}
 nav button{border:0;background:none;color:var(--soft);padding:8px 14px;border-radius:8px;font:inherit;cursor:pointer}
 nav button.on{background:var(--brand);color:var(--brand-ink)}
@@ -87,7 +89,7 @@ code{background:var(--grey-bg);padding:1px 5px;border-radius:5px}
 </head>
 <body>
 <header>
-  <h1>Renam<span>err</span></h1>
+  <h1 class="brand"><img src="/logo.png" alt="" width="34" height="34"><b>Renam<span>arr</span></b></h1>
   <nav id="nav">
     <button data-page="video" class="on">Movies &amp; TV</button>
     <button data-page="books">Audiobooks</button>
@@ -95,7 +97,7 @@ code{background:var(--grey-bg);padding:1px 5px;border-radius:5px}
     <button data-page="history">History &amp; Undo</button>
     <button data-page="settings">Settings</button>
   </nav>
-  <button class="btn small" id="quit" style="margin-left:auto" title="Stop Renamerr">Quit</button>
+  <button class="btn small" id="quit" style="margin-left:auto" title="Stop Renamarr">Quit</button>
 </header>
 <main>
   <div id="flash"></div>
@@ -103,7 +105,7 @@ code{background:var(--grey-bg);padding:1px 5px;border-radius:5px}
   <!-- MOVIES & TV -->
   <section class="page on" id="page-video">
     <h2>Movies &amp; TV</h2>
-    <p class="lead">Renamerr looks each file up on TMDb and suggests a clean name and folder.</p>
+    <p class="lead">Renamarr looks each file up on TMDb and suggests a clean name and folder.</p>
     <div class="steps"><div><b>1</b> Choose a folder</div><div><b>2</b> Check the new names</div><div><b>3</b> Press Rename</div></div>
     <div class="card row">
       <div class="grow"><input type="text" id="video-folder" placeholder="Folder with your movies or shows (or press Browse…)"></div>
@@ -195,7 +197,7 @@ const state = {page:"video", video:null, books:null, m4b:null, vfilter:"all", bf
 const LABEL = {ready:"Ready", check:"Check", problem:"Problem"};
 
 async function api(path, body={}) {
-  const res = await fetch("/api/" + path, {method:"POST", headers:{"Content-Type":"application/json","X-Renamerr":TOKEN}, body:JSON.stringify(body)});
+  const res = await fetch("/api/" + path, {method:"POST", headers:{"Content-Type":"application/json","X-Renamarr":TOKEN}, body:JSON.stringify(body)});
   let data = {};
   try { data = await res.json(); } catch (e) {}
   if (!res.ok) throw new Error(data.error || ("Error " + res.status));
@@ -446,7 +448,7 @@ function renderM4b() {
   const inc = d.tracks.filter(t => t.include);
   const total = inc.reduce((a, t) => a + t.duration, 0);
   const skipped = d.tracks.length - inc.length;
-  el.innerHTML = `${d.ffmpeg ? "" : `<div class="notice err">ffmpeg is missing. ${INFO.windows ? "Open PowerShell and run: winget install Gyan.FFmpeg — then restart Renamerr." : "Open a Terminal and run: sudo apt install ffmpeg — then reload this page."}</div>`}
+  el.innerHTML = `${d.ffmpeg ? "" : `<div class="notice err">ffmpeg is missing. ${INFO.windows ? "Open PowerShell and run: winget install Gyan.FFmpeg — then restart Renamarr." : "Open a Terminal and run: sudo apt install ffmpeg — then reload this page."}</div>`}
   <div class="card"><h3 style="margin-top:0">Book details (saved inside the M4B)</h3><div class="grid">
     ${["title","author","narrator","series","sequence","year"].map(f => `<div><label>${{title:"Title",author:"Author",narrator:"Narrator",series:"Series",sequence:"Book # in series",year:"Year"}[f]}</label><input type="text" data-meta="${f}" value="${esc(d[f])}"></div>`).join("")}
     <div><label>New file name</label><input type="text" data-meta="output_name" value="${esc(d.output_name)}"></div></div></div>
@@ -518,7 +520,7 @@ function fillSettings() {
     <input type="text" data-tpl="${k}" value="${esc(s.templates[k])}"></div>`).join("");
   $("#backup-dir").value = s.backup_dir; $("#backup-dir").placeholder = s.backup_dir_effective;
   $("#bitrate").value = s.m4b_bitrate; $("#skip-words").value = s.skip_words.join("\n");
-  $("#version").textContent = "Renamerr " + INFO.version;
+  $("#version").textContent = "Renamarr " + INFO.version;
 }
 async function saveSettings(changes, msg) {
   try { INFO = await api("settings", changes); fillSettings(); flash(msg, "ok"); }
@@ -533,9 +535,9 @@ $("#save-m4b").onclick = () => saveSettings({backup_dir:$("#backup-dir").value, 
   skip_words:$("#skip-words").value.split("\n")}, "Saved.");
 
 $("#quit").onclick = async () => {
-  if (!confirm("Stop Renamerr? You can start it again from your apps menu.")) return;
+  if (!confirm("Stop Renamarr? You can start it again from your apps menu.")) return;
   try { await api("quit"); } catch (e) {}
-  document.body.innerHTML = '<main><div class="card"><h2>Renamerr has stopped.</h2><p class="lead">You can close this tab. Start it again from your apps menu.</p></div></main>';
+  document.body.innerHTML = '<main><div class="card"><h2>Renamarr has stopped.</h2><p class="lead">You can close this tab. Start it again from your apps menu.</p></div></main>';
 };
 
 // ---------- start ----------
@@ -545,7 +547,7 @@ $("#quit").onclick = async () => {
     const lf = INFO.settings.last_folders || {};
     $("#video-folder").value = lf.video || ""; $("#books-folder").value = lf.books || ""; $("#m4b-folder").value = lf.m4b || "";
     if (!INFO.settings.tmdb_key_set) flash("Welcome! To rename movies and TV, first add your free TMDb key on the Settings page. Audiobooks and MP3 → M4B work without it.", "info");
-  } catch (err) { flash("Renamerr isn't running. Start it again from your apps menu, then reload this page."); }
+  } catch (err) { flash("Renamarr isn't running. Start it again from your apps menu, then reload this page."); }
 })();
 </script>
 </body>

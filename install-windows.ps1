@@ -1,9 +1,9 @@
-# Renamerr installer for Windows 10 / 11.
+# Renamarr installer for Windows 10 / 11.
 # Run it from PowerShell with:
 #   powershell -ExecutionPolicy Bypass -File install-windows.ps1
 $ErrorActionPreference = "Stop"
-$Branch = if ($env:RENAMERR_BRANCH) { $env:RENAMERR_BRANCH } else { "main" }
-$Zip = "https://github.com/jeheencan-commits/Renamerr/archive/refs/heads/$Branch.zip"
+$Branch = if ($env:RENAMARR_BRANCH) { $env:RENAMARR_BRANCH } else { "main" }
+$Zip = "https://github.com/jeheencan-commits/Renamarr/archive/refs/heads/$Branch.zip"
 
 function Refresh-Path {
     $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" +
@@ -19,24 +19,32 @@ if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
 }
 Refresh-Path
 
-Write-Host "== 2/4  Installing Renamerr =="
+Write-Host "== 2/4  Installing Renamarr =="
 py -m pip install --user --upgrade pipx
 py -m pipx ensurepath
+cmd /c "py -m pipx uninstall renamerr >nul 2>&1"   # remove the older "Renamerr" spelling, if installed
 py -m pipx install --force $Zip
 Refresh-Path
 
-Write-Host "== 3/4  Adding Renamerr to the Start menu and desktop =="
-$Exe = Join-Path $env:USERPROFILE ".local\bin\renamerr.exe"
+Write-Host "== 3/4  Adding Renamarr to the Start menu and desktop =="
+$Exe = Join-Path $env:USERPROFILE ".local\bin\renamarr.exe"
+$Icon = Join-Path $env:USERPROFILE ".local\share\renamarr\renamarr.ico"
+New-Item -ItemType Directory -Force -Path (Split-Path $Icon) | Out-Null
+try { Invoke-WebRequest "https://raw.githubusercontent.com/jeheencan-commits/Renamarr/$Branch/packaging/windows/renamarr.ico" -OutFile $Icon } catch {}
 $Shell = New-Object -ComObject WScript.Shell
+foreach ($Old in @([Environment]::GetFolderPath("Programs"), [Environment]::GetFolderPath("Desktop"))) {
+    Remove-Item (Join-Path $Old "Renamerr.lnk") -ErrorAction SilentlyContinue
+}
 foreach ($Folder in @([Environment]::GetFolderPath("Programs"), [Environment]::GetFolderPath("Desktop"))) {
-    $Link = $Shell.CreateShortcut((Join-Path $Folder "Renamerr.lnk"))
+    $Link = $Shell.CreateShortcut((Join-Path $Folder "Renamarr.lnk"))
     $Link.TargetPath = $Exe
     $Link.WorkingDirectory = $env:USERPROFILE
     $Link.Description = "Rename movies, TV shows and audiobooks"
+    if (Test-Path $Icon) { $Link.IconLocation = $Icon }
     $Link.Save()
 }
 
 Write-Host "== 4/4  Done! =="
 & $Exe --version
-Write-Host "Double-click 'Renamerr' on your desktop. It opens in your web browser."
-Write-Host "A small black window also opens: keep it open while you use Renamerr."
+Write-Host "Double-click 'Renamarr' on your desktop. It opens in your web browser."
+Write-Host "A small black window also opens: keep it open while you use Renamarr."

@@ -10,9 +10,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from renamerr.naming import render
-from renamerr.tmdb import TMDb, TMDbError
-from renamerr.video_parse import SUBTITLE_EXTENSIONS, VIDEO_EXTENSIONS, parse_video_name
+from renamarr.naming import render
+from renamarr.tmdb import TMDb, TMDbError
+from renamarr.video_parse import SUBTITLE_EXTENSIONS, VIDEO_EXTENSIONS, parse_video_name
 
 SKIP_DIRS = {"sample", "samples", "extras", "featurettes", "@eadir", ".trash", "lost+found"}
 

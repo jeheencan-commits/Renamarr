@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from renamerr.settings import data_dir
+from renamarr.settings import data_dir
 
 _LOCK = threading.Lock()
 
@@ -59,7 +59,7 @@ def check_moves(moves: list[Move]) -> list[str]:
 def _move(src: Path, dst: Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     if src.parent == dst.parent and src.name.casefold() == dst.name.casefold():
-        tmp = src.with_name(f".renamerr-{uuid.uuid4().hex[:8]}")
+        tmp = src.with_name(f".renamarr-{uuid.uuid4().hex[:8]}")
         os.rename(src, tmp)
         os.rename(tmp, dst)
         return

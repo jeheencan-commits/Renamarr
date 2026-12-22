@@ -7,16 +7,23 @@ import os
 from pathlib import Path
 from typing import Any
 
-from renamerr.naming import DEFAULT_TEMPLATES
+from renamarr.naming import DEFAULT_TEMPLATES
 
 
 def data_dir() -> Path:
-    base = os.environ.get("RENAMERR_DATA")
+    base = os.environ.get("RENAMARR_DATA")
     if base:
         path = Path(base)
     else:
         xdg = os.environ.get("XDG_DATA_HOME")
-        path = (Path(xdg) if xdg else Path.home() / ".local" / "share") / "renamerr"
+        base_dir = Path(xdg) if xdg else Path.home() / ".local" / "share"
+        path = base_dir / "renamarr"
+        old = base_dir / "renamerr"  # the app's earlier spelling: keep settings and history
+        if old.is_dir() and not path.exists():
+            try:
+                old.rename(path)
+            except OSError:
+                pass
     path.mkdir(parents=True, exist_ok=True)
     return path
 

@@ -24,9 +24,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from renamerr import fileops
-from renamerr.books import Book, identify
-from renamerr.naming import clean_part
+from renamarr import fileops
+from renamarr.books import Book, identify
+from renamarr.naming import clean_part
 
 CONVERTIBLE = frozenset({".mp3", ".m4a", ".aac", ".ogg", ".opus", ".flac", ".wma", ".wav"})
 COVER_NAMES = ("cover", "folder", "front", "poster")
@@ -223,7 +223,7 @@ def _convert(job: Job, folder: Path, tracks: list[dict[str, Any]], meta: dict[st
 
     stamp = time.strftime("%Y%m%d-%H%M%S")
     backup = backup_root / f"{clean_part(folder.name)} ({stamp})"
-    work = Path(tempfile.mkdtemp(prefix="renamerr-", dir=backup_root))
+    work = Path(tempfile.mkdtemp(prefix="renamarr-", dir=backup_root))
     job.state, job.message = "converting", "Measuring tracks…"
     durations = [probe_duration(p) for p, _ in included]
     if any(d <= 0 for d in durations):

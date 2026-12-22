@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from renamerr.naming import format_sequence, render
+from renamarr.naming import format_sequence, render
 
 AUDIO_EXTENSIONS = frozenset({".mp3", ".m4b", ".m4a", ".aac", ".flac", ".ogg", ".opus", ".wma", ".wav"})
 SINGLE_FILE_BOOK = frozenset({".m4b", ".m4a"})

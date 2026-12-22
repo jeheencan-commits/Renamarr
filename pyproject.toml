@@ -3,13 +3,13 @@ requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
 [project]
-name = "renamerr"
+name = "renamarr"
 version = "2.0.0"
 description = "Simple, safe renamer for movies, TV shows and audiobooks (with MP3 to M4B)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Renamerr contributors" }]
+authors = [{ name = "Renamarr contributors" }]
 dependencies = [
   "mutagen>=1.47,<2",
 ]
@@ -18,10 +18,10 @@ dependencies = [
 dev = ["pytest>=8", "ruff>=0.9"]
 
 [project.scripts]
-renamerr = "renamerr.main:main"
+renamarr = "renamarr.main:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/renamerr"]
+packages = ["src/renamarr"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

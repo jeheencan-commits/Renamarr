@@ -1,8 +1,8 @@
 # Change the two "/srv/media" paths on the left to your own folders.
 services:
-  renamerr:
+  renamarr:
     build: .
-    container_name: renamerr
+    container_name: renamarr
     ports:
       - "8787:8787"
     volumes:

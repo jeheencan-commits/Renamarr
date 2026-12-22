@@ -1,4 +1,4 @@
-from renamerr import fileops
+from renamarr import fileops
 
 
 def test_apply_and_undo(tmp_path):
