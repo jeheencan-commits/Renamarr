@@ -61,7 +61,7 @@ def library(tmp_path):
 def test_whole_flow_names(library):
     items = videos.scan(library)
     videos.match_all(items, FakeSources())
-    videos.build_names(items, DEFAULT_TEMPLATES)
+    videos.build_names(items, DEFAULT_TEMPLATES, loose_into_folders=True)
     by_name = {i.path.name: i for i in items}
     dark = by_name["Dark.S01E02.GERMAN.DL.1080p.WEB.x264-GRP.mkv"]
     assert dark.status == "ready"
@@ -74,6 +74,19 @@ def test_whole_flow_names(library):
     assert by_name["Unknown Thing 2020.mkv"].status == "problem"
     moves = videos.moves_for(dark, library)
     assert moves[1][1].name == "Dark - S01E02 - Lies.en.srt"
+
+
+def test_loose_files_only_renamed_by_default(library):
+    items = videos.scan(library)
+    videos.match_all(items, FakeSources())
+    videos.build_names(items, DEFAULT_TEMPLATES)
+    by_name = {i.path.name: i for i in items}
+    # loose in the opened folder: file name only, stays where it is
+    assert by_name["The.Matrix.1999.1080p.BluRay.x264-YIFY.mkv"].new_rel == "The Matrix (1999).mkv"
+    assert by_name["Breaking Bad - 3x07.mkv"].new_rel == "Breaking Bad - S03E07 - One Minute.mkv"
+    # already in a folder: follows the rule's folders
+    assert by_name["Dark.S01E02.GERMAN.DL.1080p.WEB.x264-GRP.mkv"].new_rel == \
+        "Dark (2017)/Season 01/Dark - S01E02 - Lies.mkv"
 
 
 def test_no_key_explains_what_to_do(library):
@@ -90,7 +103,7 @@ def test_typed_name_wins(library):
     unknown = next(i for i in items if i.path.name.startswith("Unknown"))
     videos.set_override(unknown, {"custom": "My Films/Unknown Thing (2020)"})
     videos.build_names(items, DEFAULT_TEMPLATES)
-    assert matrix.new_rel == "The Matrix - Special Edition (1999)/The Matrix - Special Edition (1999).mkv"
+    assert matrix.new_rel == "The Matrix - Special Edition (1999).mkv"
     assert unknown.status == "ready" and unknown.new_rel == "My Films/Unknown Thing (2020).mkv"
 
 

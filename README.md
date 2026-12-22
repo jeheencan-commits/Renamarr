@@ -62,7 +62,7 @@ The app's **Help** page explains every screen and button step by step.
 | [Google Books](https://books.google.com) | Audiobook names | Free | Optional |
 | [Open Library](https://openlibrary.org) | Audiobook names | Free | None |
 
-Each is used through its official public API, and only names, years and episode titles are read. You can also add your own book websites (Audible, Goodreads, and so on) under **Settings → Book websites**. Renamarr only opens those pages in your browser.
+Each is used through its official public API, and only names, years and episode titles are read. The **Look up** window on the Audiobooks page also has buttons that open Audible, Goodreads and others in your browser. Renamarr only opens those pages.
 
 ## How to use it
 

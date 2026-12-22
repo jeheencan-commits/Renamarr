@@ -175,7 +175,7 @@ class App:
             videos.match_all(items, self.sources())
         except ProviderError as exc:
             raise UserError(str(exc)) from exc
-        videos.build_names(items, self.settings["templates"])
+        videos.build_names(items, self.settings["templates"], self.settings["loose_into_folders"])
         with self.lock:
             self.video_root = root
             self.video_items = {str(i.path): i for i in items}
@@ -225,7 +225,7 @@ class App:
             if match.get("kind") == "tv" and target.season is None and target.episodes:
                 target.season = 1
             videos.set_match(target, match, service, confident=True)
-        videos.build_names(targets, self.settings["templates"])
+        videos.build_names(targets, self.settings["templates"], self.settings["loose_into_folders"])
         return self._video_list()
 
     def video_edit(self, body: dict[str, Any]) -> dict[str, Any]:
@@ -246,7 +246,7 @@ class App:
                 except ProviderError:
                     service = None
                 videos.set_match(item, item.match, service, confident=True)
-        videos.build_names([item], self.settings["templates"])
+        videos.build_names([item], self.settings["templates"], self.settings["loose_into_folders"])
         return self._video_list()
 
     def video_apply(self, body: dict[str, Any]) -> dict[str, Any]:
@@ -274,7 +274,7 @@ class App:
 
     def _rename_all(self) -> None:
         templates = self.settings["templates"]
-        videos.build_names(list(self.video_items.values()), templates)
+        videos.build_names(list(self.video_items.values()), templates, self.settings["loose_into_folders"])
         for book in self.book_items.values():
             books.build_name(book, templates)
 

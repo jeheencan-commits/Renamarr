@@ -196,12 +196,10 @@ blockquote{margin:0;padding:12px 16px;border-left:4px solid var(--brand);backgro
     <div class="subnav" id="settings-tabs">
       <button data-sub="services" class="on">Online services</button>
       <button data-sub="naming">Naming rules</button>
-      <button data-sub="booklinks">Book websites</button>
       <button data-sub="m4bset">MP3 → M4B</button>
     </div>
     <div id="sub-services"></div>
     <div id="sub-naming" style="display:none"></div>
-    <div id="sub-booklinks" style="display:none"></div>
     <div id="sub-m4bset" style="display:none"></div>
   </section>
 
@@ -273,6 +271,16 @@ blockquote{margin:0;padding:12px 16px;border-left:4px solid var(--brand);backgro
         <li>Use <b>Try it</b> to paste a messy file name and see what Renamarr would make of it.</li>
         <li>Press <b>Save naming rules</b>.</li>
       </ol>
+
+      <h3>7. Should a loose file get its own folder?</h3>
+      <p>A <b>loose</b> file sits straight in the folder you opened, not in a folder of its own (for example <span class="mono">Movies/Inception.2010.mkv</span>).</p>
+      <ol>
+        <li>Open <b>Settings</b> → <b>Naming rules</b> and scroll to <b>Movies and episodes sitting loose in the folder</b>.</li>
+        <li><b>Leave it unticked (default)</b> if you only want the file renamed where it is: <span class="mono">Inception (2010).mkv</span>.</li>
+        <li><b>Tick it</b> if you want each loose file moved into its own folder. The folder comes from the naming rule: everything before the last <code>/</code> becomes folders. With the movie rule <code>{title} ({year})/{title} ({year})</code> you get <span class="mono">Inception (2010)/Inception (2010).mkv</span>. With the TV rule you get the show folder and a Season folder.</li>
+        <li>It saves as soon as you click. Open Movies &amp; TV again to see the new names.</li>
+      </ol>
+      <p class="muted">Files that are already inside a folder always follow the naming rule, so their folder gets the new name too.</p>
     </div>
   </section>
 
@@ -418,6 +426,12 @@ function folderTree(path, cls="", endIsFolder=true) {
   }).join("") + "</div>";
 }
 function counts(items) { const c = {all:items.length, ready:0, check:0, problem:0}; items.forEach(i => c[i.status]++); return c; }
+function tickBar(kind, n, total) {
+  return `<div class="filters"><span class="muted">Tick:</span>
+    <button id="${kind}-tick" title="Tick every file shown below">All shown (${total})</button>
+    <button id="${kind}-untick" title="Untick everything, then tick the ones you want">None</button>
+    <span class="muted">${n} ticked</span></div>`;
+}
 function filterBar(kind, items) {
   const c = counts(items), cur = state[kind + "filter"];
   const names = {all:"All", ready:"Ready", check:"Check", problem:"Problem"};
@@ -464,9 +478,13 @@ function renderVideo() {
   if (!d) { el.innerHTML = ""; return; }
   if (!d.items.length) { el.innerHTML = `<div class="notice ok">All done here. Nothing left to rename in this folder.</div>`; return; }
   const items = sortVideo(d.items.filter(i => state.vfilter === "all" || i.status === state.vfilter));
-  const n = [...state.vsel].filter(id => d.items.some(i => i.id === id && i.new)).length;
-  el.innerHTML = filterBar("v", d.items) + `<table><thead><tr>
-    <th style="width:34px"><input type="checkbox" id="v-all" title="Tick all shown"></th>
+  const pickable = items.filter(i => i.new);
+  // Only ticked files that are shown right now count, so a filter never renames hidden files.
+  state.vshown = pickable.filter(i => state.vsel.has(i.id)).map(i => i.id);
+  const n = state.vshown.length, allOn = pickable.length > 0 && n === pickable.length;
+  const hidden = [...state.vsel].filter(id => !state.vshown.includes(id)).length;
+  el.innerHTML = filterBar("v", d.items) + tickBar("v", n, pickable.length) + `<table><thead><tr>
+    <th style="width:34px"><input type="checkbox" id="v-all" title="Tick or untick everything shown" ${allOn?"checked":""}></th>
     ${sortHead("status","Status")}${sortHead("now","Now")}${sortHead("new","Will become")}${sortHead("match","Matched to")}</tr></thead><tbody>
     ${items.map(i => `<tr>
       <td><input type="checkbox" data-vsel="${esc(i.id)}" ${state.vsel.has(i.id)?"checked":""} ${i.new?"":"disabled"}></td>
@@ -479,13 +497,16 @@ function renderVideo() {
           ${i.kind==="episode"?`<button class="btn small" data-ep="${esc(i.id)}">Fix episode</button>`:""}
           <button class="btn small" data-type="${esc(i.id)}">Type name</button></div></td>
     </tr>`).join("")}</tbody></table>
-    <div class="actionbar"><div class="grow"><b>${n}</b> of ${d.items.length} file(s) ticked
-      <div class="muted">The file is renamed and moved into the new folders, inside <span class="mono">${esc(d.root)}</span>, unless you choose another folder:</div></div>
+    <div class="actionbar"><div class="grow"><b>${n}</b> of ${items.length} shown file(s) ticked${hidden?` <span class="muted">(${hidden} ticked file(s) hidden by the filter won't be touched)</span>`:""}
+      <div class="muted">${INFO.settings.loose_into_folders ? "Loose files get their own folder" : "Loose files are only renamed, no new folder"} (change in Settings → Naming rules). Everything stays inside <span class="mono">${esc(d.root)}</span> unless you choose another folder:</div></div>
       <input type="text" id="v-dest" placeholder="(same folder)" style="max-width:280px" value="${esc(state.vdest||"")}">
       <button class="btn" data-browse="v-dest">Browse…</button>
       <button class="btn primary big" id="v-apply" ${n?"":"disabled"}>Rename ${n} file${n===1?"":"s"}</button></div>`;
   $$("[data-vsel]", el).forEach(cb => cb.onchange = () => { cb.checked ? state.vsel.add(cb.dataset.vsel) : state.vsel.delete(cb.dataset.vsel); renderVideo(); });
-  $("#v-all").onchange = e => { items.forEach(i => { if (i.new) e.target.checked ? state.vsel.add(i.id) : state.vsel.delete(i.id); }); renderVideo(); };
+  $("#v-all").indeterminate = n > 0 && !allOn;
+  $("#v-all").onchange = () => { pickable.forEach(i => allOn ? state.vsel.delete(i.id) : state.vsel.add(i.id)); renderVideo(); };
+  $("#v-tick").onclick = () => { pickable.forEach(i => state.vsel.add(i.id)); renderVideo(); };
+  $("#v-untick").onclick = () => { state.vsel.clear(); renderVideo(); };
   $$("[data-sort]", el).forEach(th => th.onclick = () => { const k = th.dataset.sort; state.vsort = {key:k, dir: state.vsort.key === k ? -state.vsort.dir : 1}; renderVideo(); });
   $$("[data-change]", el).forEach(b => b.onclick = () => changeMatch(b.dataset.change));
   $$("[data-ep]", el).forEach(b => b.onclick = () => fixEpisode(b.dataset.ep));
@@ -494,7 +515,7 @@ function renderVideo() {
   $("#v-apply").onclick = applyVideo;
 }
 async function applyVideo() {
-  const ids = [...state.vsel]; const btn = $("#v-apply"); btn.disabled = true; btn.textContent = "Renaming…";
+  const ids = [...(state.vshown || [])]; const btn = $("#v-apply"); btn.disabled = true; btn.textContent = "Renaming…";
   try {
     const r = await api("video/apply", {ids, dest:($("#v-dest").value || "").trim()});
     state.video = {root:r.root, items:r.items}; state.vsel.clear(); renderVideo(); doneMessage(r.result, "renamed");
@@ -604,10 +625,12 @@ function renderBooks() {
   if (!d.items.length) { el.innerHTML = `<div class="notice ok">No books left in this folder.</div>`; return; }
   const items = d.items.filter(i => state.bfilter === "all" || i.status === state.bfilter);
   const inp = (i, f, w, ph="") => `<input class="cell-input" type="text" data-bid="${esc(i.id)}" data-f="${f}" value="${esc(i[f])}" placeholder="${ph}" style="width:${w}">`;
-  const sel = [...state.bsel].filter(id => d.items.some(i => i.id === id && i.status !== "problem"));
-  const n = sel.length;
-  el.innerHTML = filterBar("b", d.items) + `<table><thead><tr>
-    <th style="width:34px"><input type="checkbox" id="b-all"></th><th>Status</th><th>Now</th>
+  const pickable = items.filter(i => i.status !== "problem");
+  state.bshown = pickable.filter(i => state.bsel.has(i.id)).map(i => i.id);
+  const n = state.bshown.length, allOn = pickable.length > 0 && n === pickable.length;
+  const hidden = [...state.bsel].filter(id => !state.bshown.includes(id)).length;
+  el.innerHTML = filterBar("b", d.items) + tickBar("b", n, pickable.length) + `<table><thead><tr>
+    <th style="width:34px"><input type="checkbox" id="b-all" title="Tick or untick everything shown" ${allOn?"checked":""}></th><th>Status</th><th>Now</th>
     <th>Author</th><th>Series</th><th style="width:60px">#</th><th>Title</th><th>Rename files →</th><th>Organize folders →</th></tr></thead><tbody>
     ${items.map(i => `<tr>
       <td><input type="checkbox" data-bsel="${esc(i.id)}" ${state.bsel.has(i.id)?"checked":""} ${i.status==="problem"?"disabled":""}></td>
@@ -620,14 +643,17 @@ function renderBooks() {
       <td>${i.new ? folderTree(i.new, "new") : '<span class="muted">—</span>'}</td></tr>`).join("")}
     </tbody></table>
     <div class="actionbar">
-      <div class="grow"><b>${n}</b> of ${d.items.length} book(s) ticked
+      <div class="grow"><b>${n}</b> of ${items.length} shown book(s) ticked${hidden?` <span class="muted">(${hidden} ticked book(s) hidden by the filter won't be touched)</span>`:""}
         <div class="muted">Organize moves books inside <span class="mono">${esc(d.root)}</span> unless you choose your Audiobookshelf folder:</div></div>
       <input type="text" id="b-dest" placeholder="(same folder)" style="max-width:260px" value="${esc(state.bdest||"")}">
       <button class="btn" data-browse="b-dest">Browse…</button>
       <button class="btn primary big" id="b-rename" ${n?"":"disabled"} title="Only renames the audio files, in their current folder">Rename files</button>
       <button class="btn primary big" id="b-organize" ${n?"":"disabled"} title="Moves each book into Author / Series / Title folders">Organize folders</button></div>`;
   $$("[data-bsel]", el).forEach(cb => cb.onchange = () => { cb.checked ? state.bsel.add(cb.dataset.bsel) : state.bsel.delete(cb.dataset.bsel); renderBooks(); });
-  $("#b-all").onchange = e => { items.forEach(i => { if (i.status !== "problem") e.target.checked ? state.bsel.add(i.id) : state.bsel.delete(i.id); }); renderBooks(); };
+  $("#b-all").indeterminate = n > 0 && !allOn;
+  $("#b-all").onchange = () => { pickable.forEach(i => allOn ? state.bsel.delete(i.id) : state.bsel.add(i.id)); renderBooks(); };
+  $("#b-tick").onclick = () => { pickable.forEach(i => state.bsel.add(i.id)); renderBooks(); };
+  $("#b-untick").onclick = () => { state.bsel.clear(); renderBooks(); };
   $$("[data-bid]", el).forEach(input => input.onchange = () => editBook(input.dataset.bid, {[input.dataset.f]: input.value}));
   $$("[data-look]", el).forEach(b => b.onclick = () => lookupBook(b.dataset.look));
   $("#b-dest").oninput = e => state.bdest = e.target.value;
@@ -643,7 +669,7 @@ async function editBook(id, fields) {
   } catch (err) { flash(err.message); }
 }
 async function applyBooks(action) {
-  const ids = [...state.bsel];
+  const ids = [...(state.bshown || [])];
   try {
     const r = await api("books/apply", {ids, action, dest:($("#b-dest").value || "").trim()});
     state.books = {root:r.root, items:r.items, search_links:r.search_links}; state.bsel = new Set(r.items.filter(i => i.status === "ready").map(i => i.id));
@@ -660,7 +686,7 @@ function lookupBook(id) {
       <select id="ls" style="width:150px"><option value="google_books">Google Books</option><option value="openlibrary">Open Library</option></select>
       <button class="btn primary" id="lgo">Search</button></div>
     <p class="muted" style="margin:10px 0 4px">Or open a website in your browser and copy the name from there:</p>
-    <div class="row" id="llinks">${links.map((l, n) => `<button class="btn small" data-link="${n}">${esc(l.name)} ↗</button>`).join("") || '<span class="muted">Add websites on Settings → Book websites.</span>'}</div>
+    <div class="row" id="llinks">${links.map((l, n) => `<button class="btn small" data-link="${n}">${esc(l.name)} ↗</button>`).join("") || '<span class="muted">—</span>'}</div>
     <div id="lres" style="margin-top:10px"></div>
     <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Close</button></div>`;
   openModal();
@@ -767,7 +793,7 @@ async function saveSettings(changes, msg) {
   try { INFO = await api("settings", changes); renderSettings(); flash(msg, "ok"); }
   catch (err) { flash(err.message); }
 }
-function renderSettings() { renderServices(); renderNaming(); renderBookLinks(); renderM4bSettings(); }
+function renderSettings() { renderServices(); renderNaming(); renderM4bSettings(); }
 function renderServices() {
   const set = INFO.settings.services_set || {}, choice = INFO.settings.source_choice;
   const group = (title, filter) => `<h3 style="margin-top:6px">${title}</h3>` + Object.entries(INFO.services).filter(([, s]) => filter(s)).map(([id, s]) => `
@@ -803,6 +829,13 @@ function renderNaming() {
     ${Object.keys(TEMPLATE_NAMES).map(k => `<div style="margin-bottom:14px"><label><b>${TEMPLATE_NAMES[k]}</b> <span class="muted">${esc(INFO.template_help[k])}</span></label>
       <input type="text" data-tpl="${k}" value="${esc(s.templates[k])}"><div class="example mono" data-ex="${k}">→ ${esc(INFO.examples[k])}</div></div>`).join("")}
     <div class="row"><button class="btn primary" id="save-templates">Save naming rules</button><button class="btn" id="reset-templates">Back to defaults</button></div></div>
+    <div class="card"><h3>Movies and episodes sitting loose in the folder</h3>
+      <p class="muted">A "loose" file sits straight in the folder you opened, not in a folder of its own, for example <span class="mono">Movies/Amelie.2001.1080p.mkv</span>.</p>
+      <label class="inline"><input type="checkbox" id="loose" ${s.loose_into_folders?"checked":""}> Put each loose file into its own folder, made by the naming rule above</label>
+      <div class="muted" style="margin-top:8px">
+        <div><b>Off (default):</b> only the file name changes. <span class="mono">Amelie.2001.1080p.mkv</span> → <span class="mono">${esc(INFO.examples.movie.split("/").pop())}.mkv</span>, in the same place.</div>
+        <div><b>On:</b> the folders from the rule are made too. → <span class="mono">${esc(INFO.examples.movie)}.mkv</span></div>
+        <div>Files that are already inside a folder always follow the rule, so their folder gets the new name.</div></div></div>
     <div class="card"><h3>Try it</h3><p class="muted">Paste any messy file name (you can add folders in front with <code>/</code>). Renamarr shows what it reads from it and the new name your rules would make, before any online lookup.</p>
       <div class="row"><div class="grow"><input type="text" id="sb-in" placeholder="e.g. the.office.us.S02E03.GERMAN.720p.HDTV.x264-GRP.mkv"></div><button class="btn primary" id="sb-go">Try it</button></div>
       <div id="sb-out" style="margin-top:10px"></div></div>`;
@@ -811,6 +844,7 @@ function renderNaming() {
     try { const r = await api("examples", {templates:typed()}); Object.entries(r.examples).forEach(([k, v]) => { const el = $(`[data-ex="${k}"]`); if (el) el.textContent = "→ " + v; }); } catch (e) {}
   }, 250); });
   $("#save-templates").onclick = () => saveSettings({templates:typed()}, "Naming rules saved.");
+  $("#loose").onchange = e => saveSettings({loose_into_folders:e.target.checked}, e.target.checked ? "Loose files will get their own folder." : "Loose files will only be renamed.");
   $("#reset-templates").onclick = () => saveSettings({templates:INFO.default_templates}, "Naming rules reset.");
   const go = async () => {
     try {
@@ -824,23 +858,6 @@ function renderNaming() {
     } catch (err) { $("#sb-out").innerHTML = `<div class="notice err">${esc(err.message)}</div>`; }
   };
   $("#sb-go").onclick = go; $("#sb-in").onkeydown = e => { if (e.key === "Enter") go(); };
-}
-function renderBookLinks() {
-  const links = INFO.settings.search_links;
-  $("#sub-booklinks").innerHTML = `<div class="card"><p class="lead">Websites you can open from <b>Look up</b> on the Audiobooks page, to find a book's correct name. Renamarr just opens the page in your browser; it doesn't copy anything from these sites. Put <code>{query}</code> where the search words go.</p>
-    <div id="links">${links.map((l, n) => `<div class="row" style="margin-bottom:8px"><input type="text" data-ln="${n}" value="${esc(l.name)}" style="width:180px" placeholder="Name">
-      <div class="grow"><input type="url" data-lu="${n}" value="${esc(l.url)}" placeholder="https://example.com/search?q={query}"></div>
-      <button class="btn small" data-ldel="${n}" title="Remove">✕</button></div>`).join("")}</div>
-    <div class="row"><button class="btn" id="l-add">＋ Add a website</button><button class="btn primary" id="l-save">Save websites</button></div></div>`;
-  const read = () => $$("[data-ln]").map(i => ({name:i.value, url:$(`[data-lu="${i.dataset.ln}"]`).value}));
-  $("#l-add").onclick = () => { INFO.settings.search_links = [...read(), {name:"", url:"https://"}]; renderBookLinks(); };
-  $$("[data-ldel]").forEach(b => b.onclick = () => { const l = read(); l.splice(+b.dataset.ldel, 1); INFO.settings.search_links = l; renderBookLinks(); });
-  $("#l-save").onclick = () => {
-    const l = read().filter(x => x.url.trim());
-    if (l.some(x => !x.url.startsWith("https://"))) return flash("Each website address must start with https://");
-    if (l.some(x => !x.url.includes("{query}"))) return flash("Put {query} in each address, where the search words go.");
-    saveSettings({search_links:l}, "Websites saved.");
-  };
 }
 function renderM4bSettings() {
   const s = INFO.settings;

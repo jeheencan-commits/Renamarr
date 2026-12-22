@@ -43,6 +43,9 @@ DEFAULTS: dict[str, Any] = {
     # Book websites the person can open with one click to look a name up by hand.
     "search_links": DEFAULT_SEARCH_LINKS,
     "templates": dict(DEFAULT_TEMPLATES),
+    # A movie or episode sitting loose in the chosen folder (not in a folder of its own):
+    # False = only rename the file where it is. True = also make the folders from the naming rule.
+    "loose_into_folders": False,
     # Where originals go when MP3s are joined into an M4B. Never inside the library,
     # so Audiobookshelf doesn't see the book twice.
     "backup_dir": "",

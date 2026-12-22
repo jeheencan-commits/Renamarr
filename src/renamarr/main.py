@@ -53,7 +53,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=int(os.environ.get("RENAMARR_PORT", "8787")))
     parser.add_argument("--no-browser", action="store_true", help="Don't open a browser window.")
     parser.add_argument("--version", action="version", version=f"Renamarr {__version__}")
+    parser.add_argument("--icon-path", action="store_true",
+                        help="Print where the app icon is (used by the installers).")
     args = parser.parse_args(argv)
+    if args.icon_path:
+        from importlib import resources
+
+        print(resources.files("renamarr").joinpath("web/icon-256.png"))
+        return 0
 
     try:
         server = serve(args.host, args.port)
