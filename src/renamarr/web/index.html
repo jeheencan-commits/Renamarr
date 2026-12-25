@@ -235,6 +235,8 @@ blockquote{margin:0;padding:12px 16px;border-left:4px solid var(--brand);backgro
           <span class="pill check">Check</span> have a quick look,
           <span class="pill problem">Problem</span> needs your help (the reason is shown under it).</li>
         <li>Read the <b>Now</b> and <b>Will become</b> columns. Folders are on top; the file is underneath, inside them.</li>
+        <li>A yellow <b>Check</b> means Renamarr is not fully sure. If the match and new name look right, press <b>✓ Accept</b> (or <b>Accept all shown Check</b> at the top).</li>
+        <li>Tip: press the <b>Check</b> filter, fix or accept each one, and they stay on screen. Then press <b>Rename</b> to rename only those.</li>
         <li>Wrong movie or show? Press <b>Change match</b> on that row and pick the right one.</li>
         <li>Wrong season or episode number? Press <b>Fix episode</b>.</li>
         <li>Want your own name (for example an English title of a foreign film)? Press <b>Type name</b>.</li>
@@ -441,6 +443,9 @@ function filterBar(kind, items) {
 document.addEventListener("click", e => {
   const f = e.target.closest("[data-filter]"); if (!f) return;
   const [kind, val] = f.dataset.filter.split(":"); state[kind + "filter"] = val;
+  // Remember which entries this filter showed, so they stay in view after you fix them.
+  const list = kind === "v" ? state.video : state.books;
+  state[kind + "pin"] = new Set((list ? list.items : []).filter(i => i.status === val).map(i => i.id));
   kind === "v" ? renderVideo() : renderBooks();
 });
 function doneMessage(result, verb) {
@@ -457,7 +462,7 @@ function serviceOptions(kind, selected) {
 $("#video-scan").onclick = async () => {
   flash(""); busy($("#video-results"), "Reading file names and looking them up online… big folders can take a minute.");
   try {
-    state.video = await api("video/scan", {folder:$("#video-folder").value.trim()});
+    state.video = await api("video/scan", {folder:$("#video-folder").value.trim()}); state.vpin = new Set();
     state.vsel = new Set(state.video.items.filter(i => i.status === "ready" && i.new).map(i => i.id));
     renderVideo();
   } catch (err) { $("#video-results").innerHTML = ""; flash(err.message); }
@@ -477,13 +482,16 @@ function renderVideo() {
   const el = $("#video-results"); const d = state.video;
   if (!d) { el.innerHTML = ""; return; }
   if (!d.items.length) { el.innerHTML = `<div class="notice ok">All done here. Nothing left to rename in this folder.</div>`; return; }
-  const items = sortVideo(d.items.filter(i => state.vfilter === "all" || i.status === state.vfilter));
+  const pin = state.vpin || new Set();
+  const items = sortVideo(d.items.filter(i => state.vfilter === "all" || i.status === state.vfilter || pin.has(i.id)));
   const pickable = items.filter(i => i.new);
   // Only ticked files that are shown right now count, so a filter never renames hidden files.
   state.vshown = pickable.filter(i => state.vsel.has(i.id)).map(i => i.id);
   const n = state.vshown.length, allOn = pickable.length > 0 && n === pickable.length;
   const hidden = [...state.vsel].filter(id => !state.vshown.includes(id)).length;
-  el.innerHTML = filterBar("v", d.items) + tickBar("v", n, pickable.length) + `<table><thead><tr>
+  const nCheck = items.filter(i => i.status === "check" && i.new).length;
+  el.innerHTML = filterBar("v", d.items) + tickBar("v", n, pickable.length).replace("</div>",
+      nCheck ? `<button id="v-accept-all" title="Accept every 'Check' entry shown">✓ Accept all ${nCheck} shown Check</button></div>` : "</div>") + `<table><thead><tr>
     <th style="width:34px"><input type="checkbox" id="v-all" title="Tick or untick everything shown" ${allOn?"checked":""}></th>
     ${sortHead("status","Status")}${sortHead("now","Now")}${sortHead("new","Will become")}${sortHead("match","Matched to")}</tr></thead><tbody>
     ${items.map(i => `<tr>
@@ -493,6 +501,7 @@ function renderVideo() {
       <td>${i.new ? tree(i.new, "new") : '<span class="muted">—</span>'}</td>
       <td>${i.match ? `<b>${esc(i.match.title)}</b> ${i.match.year?`(${i.match.year})`:""}${i.match.original_title && i.match.original_title !== i.match.title ? `<div class="muted">${esc(i.match.original_title)}</div>`:""}<div class="muted">${i.match.kind==="tv"?"TV show":"Movie"}${i.season!=null&&i.match.kind==="tv"&&i.episodes.length?` · S${pad(i.season)}E${pad(i.episodes[0])}`:""} · ${esc((INFO.services[i.match.provider]||{}).name||"")}</div>` : `<span class="muted">Not matched</span>`}
         <div class="row" style="margin-top:6px;gap:6px">
+          ${i.status==="check" && i.new ? `<button class="btn small primary" data-accept="${esc(i.id)}" title="The match and new name look right">✓ Accept</button>` : ""}
           <button class="btn small" data-change="${esc(i.id)}">Change match</button>
           ${i.kind==="episode"?`<button class="btn small" data-ep="${esc(i.id)}">Fix episode</button>`:""}
           <button class="btn small" data-type="${esc(i.id)}">Type name</button></div></td>
@@ -509,10 +518,19 @@ function renderVideo() {
   $("#v-untick").onclick = () => { state.vsel.clear(); renderVideo(); };
   $$("[data-sort]", el).forEach(th => th.onclick = () => { const k = th.dataset.sort; state.vsort = {key:k, dir: state.vsort.key === k ? -state.vsort.dir : 1}; renderVideo(); });
   $$("[data-change]", el).forEach(b => b.onclick = () => changeMatch(b.dataset.change));
+  $$("[data-accept]", el).forEach(b => b.onclick = () => acceptVideo([b.dataset.accept]));
+  if ($("#v-accept-all")) $("#v-accept-all").onclick = () => acceptVideo(items.filter(i => i.status === "check" && i.new).map(i => i.id));
   $$("[data-ep]", el).forEach(b => b.onclick = () => fixEpisode(b.dataset.ep));
   $$("[data-type]", el).forEach(b => b.onclick = () => typeName(b.dataset.type));
   $("#v-dest").oninput = e => state.vdest = e.target.value;
   $("#v-apply").onclick = applyVideo;
+}
+async function acceptVideo(ids) {
+  if (!ids.length) return;
+  try {
+    state.video = await api("video/accept", {ids});
+    ids.forEach(id => state.vsel.add(id)); renderVideo();
+  } catch (err) { flash(err.message); }
 }
 async function applyVideo() {
   const ids = [...(state.vshown || [])]; const btn = $("#v-apply"); btn.disabled = true; btn.textContent = "Renaming…";
@@ -614,7 +632,7 @@ function typeName(id) {
 $("#books-scan").onclick = async () => {
   flash(""); busy($("#books-results"), "Reading audiobook tags…");
   try {
-    state.books = await api("books/scan", {folder:$("#books-folder").value.trim()});
+    state.books = await api("books/scan", {folder:$("#books-folder").value.trim()}); state.bpin = new Set();
     state.bsel = new Set(state.books.items.filter(i => i.status === "ready").map(i => i.id));
     renderBooks();
   } catch (err) { $("#books-results").innerHTML = ""; flash(err.message); }
@@ -623,7 +641,8 @@ function renderBooks() {
   const el = $("#books-results"); const d = state.books;
   if (!d) { el.innerHTML = ""; return; }
   if (!d.items.length) { el.innerHTML = `<div class="notice ok">No books left in this folder.</div>`; return; }
-  const items = d.items.filter(i => state.bfilter === "all" || i.status === state.bfilter);
+  const bpin = state.bpin || new Set();
+  const items = d.items.filter(i => state.bfilter === "all" || i.status === state.bfilter || bpin.has(i.id));
   const inp = (i, f, w, ph="") => `<input class="cell-input" type="text" data-bid="${esc(i.id)}" data-f="${f}" value="${esc(i[f])}" placeholder="${ph}" style="width:${w}">`;
   const pickable = items.filter(i => i.status !== "problem");
   state.bshown = pickable.filter(i => state.bsel.has(i.id)).map(i => i.id);

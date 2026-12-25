@@ -177,3 +177,14 @@ def test_new_launch_leaves_same_version_running():
         server.shutdown()
         server.server_close()
     assert replace_old_copy(port) is False  # nothing running there
+
+
+def test_accept_check_item(tmp_path):
+    app = App(Settings(tmp_path / "s.json"))
+    item = videos.VideoItem(path=tmp_path / "A.mkv", root=tmp_path, kind="movie", title="A", year=None,
+                            season=None, episodes=[], hint="")
+    item.status, item.new_rel = "check", "A (2000).mkv"
+    app.video_items = {str(item.path): item}
+    app.video_root = tmp_path
+    out = app.video_accept({"ids": [str(item.path)]})
+    assert out["items"][0]["status"] == "ready"
