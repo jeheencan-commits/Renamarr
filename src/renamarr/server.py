@@ -249,6 +249,14 @@ class App:
         videos.build_names([item], self.settings["templates"], self.settings["loose_into_folders"])
         return self._video_list()
 
+    def video_accept(self, body: dict[str, Any]) -> dict[str, Any]:
+        """The person says a 'Check' match is right as it is."""
+        for item_id in body.get("ids") or []:
+            item = self.video_items.get(str(item_id))
+            if item is not None and item.status == "check" and item.new_rel:
+                item.status, item.reason = "ready", "Accepted by you."
+        return self._video_list()
+
     def video_apply(self, body: dict[str, Any]) -> dict[str, Any]:
         ids = body.get("ids") or []
         if self.video_root is None or not ids:
@@ -416,7 +424,7 @@ ROUTES = {
     "/api/sandbox": "sandbox", "/api/examples": "examples",
     "/api/m4b/inspect": "m4b_inspect", "/api/m4b/convert": "m4b_convert",
     "/api/m4b/job": "m4b_job",
-    "/api/history": "history", "/api/undo": "undo", "/api/quit": "quit",
+    "/api/history": "history", "/api/undo": "undo", "/api/video/accept": "video_accept", "/api/quit": "quit",
 }
 
 
